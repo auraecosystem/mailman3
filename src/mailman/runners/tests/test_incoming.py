@@ -88,3 +88,8 @@ To: test@example.com
         self._in.run()
         items = get_queue_messages('out', expected_count=1)
         self.assertEqual(items[0].msgdata.get('marker'), 'owner')
+
+    def test_reject_invalid_address(self):
+        # A message with an invalid email address is dropped.
+        self._msg.replace_header('From', 'invalid email address')
+        self._in._dispose(self._mlist, self._msg, {})

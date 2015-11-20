@@ -30,7 +30,8 @@ from contextlib import suppress
 from mailman.core.chains import process
 from mailman.core.runner import Runner
 from mailman.database.transaction import transaction
-from mailman.interfaces.address import ExistingAddressError
+from mailman.interfaces.address import (
+    ExistingAddressError, InvalidEmailAddressError)
 from mailman.interfaces.usermanager import IUserManager
 from public import public
 from zope.component import getUtility
@@ -49,8 +50,11 @@ class IncomingRunner(Runner):
         user_manager = getUtility(IUserManager)
         with transaction():
             for sender in msg.senders:
-                with suppress(ExistingAddressError):
-                    user_manager.create_address(sender)
+                try:
+                    with suppress(ExistingAddressError):
+                        user_manager.create_address(sender)
+                except InvalidEmailAddressError:
+                    return False
         # Process the message through the mailing list's start chain.
         start_chain = (mlist.owner_chain
                        if msgdata.get('to_owner', False)
