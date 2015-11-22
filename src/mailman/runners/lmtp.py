@@ -46,6 +46,7 @@ from mailman.config import config
 from mailman.core.runner import Runner
 from mailman.database.transaction import transactional
 from mailman.email.message import Message
+from mailman.interfaces.address import IEmailValidator
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.runner import RunnerInterrupt
 from mailman.utilities.datetime import now
@@ -143,6 +144,10 @@ class LMTPHandler:
             return ERR_550_MID
         if msg.defects:
             return ERR_501
+        email_validator = getUtility(IEmailValidator)
+        for sender in msg.senders:
+            if not email_validator.is_valid(sender):
+                return ERR_501
         msg.original_size = len(envelope.content)
         add_message_hash(msg)
         msg['X-MailFrom'] = envelope.mail_from

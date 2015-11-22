@@ -165,6 +165,20 @@ Subject: This will be recognized as a join command.
         get_queue_messages('in', expected_count=0)
         get_queue_messages('command', expected_count=1)
 
+    def test_invalid_address(self):
+        # Trying to send a message with an invalid sender address is an error
+        with self.assertRaises(smtplib.SMTPDataError) as cm:
+            self._lmtp.sendmail('anne@example.com',
+                                ['test@example.com'], """\
+From: invalid sender address@example.com
+To: test@example.com
+Subject: An interesting message
+Message-ID: <aardvark>
+
+""")
+        self.assertEqual(cm.exception.smtp_code, 501)
+        self.assertEqual(cm.exception.smtp_error, b'Message has defects')
+
 
 class TestBugs(unittest.TestCase):
     """Test some LMTP related bugs."""
