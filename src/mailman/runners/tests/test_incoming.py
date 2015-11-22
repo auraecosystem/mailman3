@@ -24,7 +24,7 @@ from mailman.chains.base import TerminalChainBase
 from mailman.config import config
 from mailman.runners.incoming import IncomingRunner
 from mailman.testing.helpers import (
-    get_queue_messages, make_testable_runner,
+    LogFileMark, get_queue_messages, make_testable_runner,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import ConfigLayer
 
@@ -90,6 +90,14 @@ To: test@example.com
         self.assertEqual(items[0].msgdata.get('marker'), 'owner')
 
     def test_reject_invalid_address(self):
-        # A message with an invalid email address is dropped.
-        self._msg.replace_header('From', 'invalid email address')
-        self._in._dispose(self._mlist, self._msg, {})
+        # A message with an invalid email address must be dropped.
+        self._msg.replace_header('From', 'invalid email address@example.com')
+        msgdata = dict(listid='test.example.com')
+        config.switchboards['in'].enqueue(self._msg, msgdata)
+        mark = LogFileMark('mailman.error')
+        self._in.run()
+        for queue in config.switchboards:
+            msgs = get_queue_messages(queue)
+            self.assertEqual(len(msgs), 0, 'Queue {} has {} messages'.format(
+                             queue, len(msgs)))
+        self.assertFalse('Traceback' in mark.read())
