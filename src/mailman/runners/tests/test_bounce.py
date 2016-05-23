@@ -25,7 +25,8 @@ from mailman.config import config
 from mailman.interfaces.bounce import (
     BounceContext, IBounceProcessor, UnrecognizedBounceDisposition)
 from mailman.interfaces.member import MemberRole
-from mailman.interfaces.styles import IStyle, IStyleManager
+from mailman.interfaces.stylemanager import IStyleManager
+from mailman.interfaces.styletmanager import IStyletManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.bounce import BounceRunner
 from mailman.testing.helpers import (
@@ -33,7 +34,6 @@ from mailman.testing.helpers import (
     specialized_message_from_string as message_from_string)
 from mailman.testing.layers import ConfigLayer
 from zope.component import getUtility
-from zope.interface import implementer
 
 
 class TestBounceRunner(unittest.TestCase):
@@ -218,21 +218,6 @@ Message-Id: <third>
         self.assertEqual(items[0].msg['to'], 'postmaster@example.com')
 
 
-# Create a style for the mailing list which sets the absolute minimum
-# attributes.  In particular, this will not set the bogus `bounce_processing`
-# attribute which the default style set (before LP: #876774 was fixed).
-
-@implementer(IStyle)
-class TestStyle:
-    """See `IStyle`."""
-
-    name = 'test'
-
-    def apply(self, mailing_list):
-        """See `IStyle`."""
-        mailing_list.preferred_language = 'en'
-
-
 class TestBounceRunnerBug876774(unittest.TestCase):
     """Test LP: #876774.
 
@@ -243,15 +228,24 @@ class TestBounceRunnerBug876774(unittest.TestCase):
     attribute is not persisted, the src/mailman/database/mailman.sql file
     doesn't define it.
     """
+
     layer = ConfigLayer
 
     def setUp(self):
-        self._style = TestStyle()
+        # Create a style for the mailing list which sets the absolute
+        # minimum attributes.  In particular, this will not set the bogus
+        # `bounce_processing` attribute which the default style set
+        # (before LP: #876774 was fixed).
+        self._stylet = getUtility(IStyletManager).register(
+            'TestStylet', {'preferred_language': 'en'})
+        config.db.store.flush()
         self._style_manager = getUtility(IStyleManager)
-        self._style_manager.register(self._style)
-        self.addCleanup(self._style_manager.unregister, self._style)
+        self._style = self._style_manager.register('TestStyle',
+                                                   [self._stylet.stylet_id])
+        config.db.store.flush()
         # Now we can create the mailing list.
-        self._mlist = create_list('test@example.com', style_name='test')
+        self._mlist = create_list('test@example.com',
+                                  style_id=self._style.style_id)
         self._bounceq = config.switchboards['bounces']
         self._processor = getUtility(IBounceProcessor)
         self._runner = make_testable_runner(BounceRunner, 'bounces')

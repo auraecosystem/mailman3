@@ -28,7 +28,7 @@ from mailman.interfaces.domain import (
     BadDomainSpecificationError, IDomainManager)
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.member import MemberRole
-from mailman.interfaces.styles import IStyleManager
+from mailman.interfaces.stylemanager import IStyleManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.utilities.modules import call_name
 from zope.component import getUtility
@@ -38,7 +38,7 @@ log = logging.getLogger('mailman.error')
 
 
 @public
-def create_list(fqdn_listname, owners=None, style_name=None):
+def create_list(fqdn_listname, owners=None, style_id=None):
     """Create the named list and apply styles.
 
     The mailing may not exist yet, but the domain specified in `fqdn_listname`
@@ -48,9 +48,9 @@ def create_list(fqdn_listname, owners=None, style_name=None):
     :type fqdn_listname: string
     :param owners: The mailing list owners.
     :type owners: list of string email addresses
-    :param style_name: The name of the style to apply to the newly created
-        list.  If not given, the default is taken from the configuration file.
-    :type style_name: string
+    :param style_id: The ID of the style to apply to the newly created list.
+        If not given, the default is taken from the configuration file.
+    :type style_id: int
     :return: The new mailing list.
     :rtype: `IMailingList`
     :raises BadDomainSpecificationError: when the hostname part of
@@ -67,10 +67,15 @@ def create_list(fqdn_listname, owners=None, style_name=None):
     if domain not in getUtility(IDomainManager):
         raise BadDomainSpecificationError(domain)
     mlist = getUtility(IListManager).create(fqdn_listname)
-    style = getUtility(IStyleManager).get(
-        config.styles.default if style_name is None else style_name)
-    if style is not None:
-        style.apply(mlist)
+    if style_id is not None:
+        getUtility(IStyleManager).apply(style_id, mlist)
+    else:
+        style = getUtility(IStyleManager).get_style(config.styles.default,
+                                                    None, None)
+        if style is not None:
+            getUtility(IStyleManager).apply(style.style_id, mlist)
+        else:
+            _apply_base_style(mlist)
     # Coordinate with the MTA, as defined in the configuration file.
     call_name(config.mta.incoming).create(mlist)
     # Create any owners that don't yet exist, and subscribe all addresses as
@@ -95,3 +100,13 @@ def remove_list(mlist):
     getUtility(IListManager).delete(mlist)
     # Do the MTA-specific list deletion tasks
     call_name(config.mta.incoming).delete(mlist)
+
+
+def _apply_base_style(mlist):
+    for name in ('Identity', 'BasicOperation', 'Bounces', 'Public',
+                 'Discussion', 'Moderation'):
+        attrib_dict = getattr(AttributeDictionaries, name)
+        mlist.style_id = None
+        for attr, val in attrib_dict.items():
+            if val is not None:
+                setattr(mlist, attr, val)

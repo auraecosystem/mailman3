@@ -25,6 +25,7 @@ from mailman.app.lifecycle import create_list, remove_list
 from mailman.interfaces.address import InvalidEmailAddressError
 from mailman.interfaces.domain import BadDomainSpecificationError
 from mailman.interfaces.listmanager import IListManager
+from mailman.interfaces.stylemanager import NoSuchStyleError
 from mailman.testing.layers import ConfigLayer
 from zope.component import getUtility
 
@@ -53,11 +54,8 @@ class TestLifecycle(unittest.TestCase):
         os.chmod(mlist.data_path, 0o777)
 
     def test_create_no_such_style(self):
-        mlist = create_list('ant@example.com', style_name='bogus')
-        # The MailmanList._preferred_language column isn't set so there's no
-        # valid mapping to an ILanguage.  Therefore this call will produce a
-        # KeyError.
-        self.assertRaises(KeyError, getattr, mlist, 'preferred_language')
+        self.assertRaises(NoSuchStyleError, create_list,
+                          fqdn_listname='ant@example.com', style_id=-1)
 
     def test_remove_list_without_data_path(self):
         mlist = create_list('ant@example.com')

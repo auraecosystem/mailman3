@@ -31,6 +31,7 @@ import mailman.core.logging
 
 from mailman import public
 from mailman.interfaces.database import IDatabaseFactory
+from mailman.interfaces.stylemanager import IStyleManager
 from mailman.utilities.modules import call_name
 from pkg_resources import resource_string as resource_bytes
 from zope.component import getUtility
@@ -138,6 +139,7 @@ def initialize_2(debug=False, propagate_logs=None, testing=False):
     * Chains
     * Pipelines
     * Commands
+    * Populate default styles
 
     :param debug: Should the database layer be put in debug mode?
     :type debug: boolean
@@ -165,6 +167,7 @@ def initialize_2(debug=False, propagate_logs=None, testing=False):
     initialize_chains()
     initialize_pipelines()
     initialize_commands()
+    getUtility(IStyleManager).populate()
 
 
 @public

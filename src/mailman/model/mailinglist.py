@@ -21,6 +21,7 @@ import os
 
 from mailman import public
 from mailman.config import config
+from mailman.core.i18n import _
 from mailman.database.model import Model
 from mailman.database.transaction import dbconnection
 from mailman.database.types import Enum, SAUnicode
@@ -81,6 +82,7 @@ class MailingList(Model):
     list_name = Column(SAUnicode, index=True)
     mail_host = Column(SAUnicode, index=True)
     _list_id = Column('list_id', SAUnicode, index=True, unique=True)
+    style_id = Column(Integer)
     allow_list_posts = Column(Boolean)
     include_rfc2369_headers = Column(Boolean)
     advertised = Column(Boolean)
@@ -189,6 +191,8 @@ class MailingList(Model):
         listname, at, hostname = fqdn_listname.partition('@')
         assert hostname, 'Bad list name: {0}'.format(fqdn_listname)
         self.list_name = listname
+        self.display_name = listname.capitalize()
+        self.subject_prefix = _('[$self.display_name] ')
         self.mail_host = hostname
         self._list_id = '{0}.{1}'.format(listname, hostname)
         # For the pending database

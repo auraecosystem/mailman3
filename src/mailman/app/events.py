@@ -22,7 +22,7 @@ from mailman.app import (
     domain, membership, moderator, registrar, subscriptions)
 from mailman.core import i18n, switchboard
 from mailman.languages import manager as language_manager
-from mailman.styles import manager as style_manager
+from mailman.model import stylemanager
 from mailman.utilities import passwords
 from zope import event
 
@@ -38,7 +38,8 @@ def initialize():
         moderator.handle_ListDeletingEvent,
         passwords.handle_ConfigurationUpdatedEvent,
         registrar.handle_ConfirmationNeededEvent,
-        style_manager.handle_ConfigurationUpdatedEvent,
+        stylemanager.handle_StyletUpdatedEvent,
+        stylemanager.handle_StyleUpdatedEvent,
         subscriptions.handle_ListDeletingEvent,
         switchboard.handle_ConfigurationUpdatedEvent,
         ])

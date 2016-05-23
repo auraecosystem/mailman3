@@ -105,9 +105,14 @@
     />
 
   <utility
-   provides="mailman.interfaces.styles.IStyleManager"
-   factory="mailman.styles.manager.StyleManager"
-   />
+   provides="mailman.interfaces.styletmanager.IStyletManager"
+   factory="mailman.model.styletmanager.StyletManager"
+  />
+
+  <utility
+   provides="mailman.interfaces.stylemanager.IStyleManager"
+   factory="mailman.model.stylemanager.StyleManager"
+  />
 
   <utility
     provides="mailman.interfaces.subscriptions.ISubscriptionService"
