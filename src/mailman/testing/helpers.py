@@ -41,7 +41,6 @@ from mailman.database.transaction import transaction
 from mailman.email.message import Message
 from mailman.interfaces.member import MemberRole
 from mailman.interfaces.messages import IMessageStore
-from mailman.interfaces.styles import IStyleManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.digest import DigestRunner
 from mailman.utilities.mailbox import Mailbox
@@ -469,11 +468,6 @@ def reset_the_world():
         for filename in filenames:
             os.remove(os.path.join(dirpath, filename))
         shutil.rmtree(dirpath)
-    # Remove all the cache subdirectories, recursively.
-    for dirname in os.listdir(config.CACHE_DIR):
-        shutil.rmtree(os.path.join(config.CACHE_DIR, dirname))
-    # Reset the global style manager.
-    getUtility(IStyleManager).populate()
     # Remove all dynamic header-match rules.
     config.chains['header-match'].flush()
 
