@@ -15,17 +15,15 @@
 # You should have received a copy of the GNU General Public License along with
 # GNU Mailman.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Building blocks for styles.
+"""Attribute dictionaries for default stylets.
 
-Use these to compose higher level styles.  Their apply() methods deliberately
-have no super() upcall.  You need to explicitly call all base class apply()
-methods in your compositional derived class.
+Building blocks for styles. Use these stylets to compose higher level styles
+as well as our two default styles.
 """
 
 
 from datetime import timedelta
 from mailman import public
-from mailman.core.i18n import _
 from mailman.interfaces.action import Action, FilterAction
 from mailman.interfaces.archiver import ArchivePolicy
 from mailman.interfaces.autorespond import ResponseAction
@@ -37,208 +35,117 @@ from mailman.interfaces.nntp import NewsgroupModeration
 
 
 @public
-class Identity:
-    """Set basic identify attributes."""
+class AttributeDictionaries:
+    """For stylet controlling basic identify."""
+    Identity = {'display_name': None,
+                'include_rfc2369_headers': True,
+                'volume': 1,
+                'post_id': 1,
+                'description': '',
+                'info': '',
+                'preferred_language': 'en',
+                'subject_prefix': None,
+                'encode_ascii_prefixes': False}
 
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        mlist.display_name = mlist.list_name.capitalize()
-        mlist.include_rfc2369_headers = True
-        mlist.volume = 1
-        mlist.post_id = 1
-        mlist.description = ''
-        mlist.info = ''
-        mlist.preferred_language = 'en'
-        mlist.subject_prefix = _('[$mlist.display_name] ')
-        mlist.encode_ascii_prefixes = (
-            mlist.preferred_language.charset != 'us-ascii')
+    """For stylet controlling basic operational attributes."""
+    BasicOperation = {'emergency': False,
+                      'personalize': Personalization.none,
+                      'default_member_action': Action.defer,
+                      'default_nonmember_action': Action.hold,
+                      'subscription_policy': SubscriptionPolicy.confirm,
+                      'admin_immed_notify': True,
+                      'admin_notify_mchanges': False,
+                      'respond_to_post_requests': True,
+                      'obscure_addresses': True,
+                      'collapse_alternatives': True,
+                      'convert_html_to_plaintext': False,
+                      'filter_action': FilterAction.discard,
+                      'filter_content': False,
+                      'digests_enabled': True,
+                      'digest_is_default': False,
+                      'mime_is_default_digest': False,
+                      'digest_size_threshold': 30,
+                      'digest_send_periodic': True,
+                      'digest_header_uri': None,
+                      'digest_footer_uri':
+                      'mailman:///$listname/$language/footer-generic.txt',
+                      'digest_volume_frequency': DigestFrequency.monthly,
+                      'next_digest_number': 1,
+                      'linked_newsgroup': '',
+                      'gateway_to_news': False,
+                      'gateway_to_mail': False,
+                      'nntp_prefix_subject_too': True,
+                      'newsgroup_moderation': NewsgroupModeration.none,
+                      'topics': [],
+                      'topics_enabled': False,
+                      'topics_bodylines_limit': 5,
+                      'header_uri': None,
+                      'footer_uri':
+                      'mailman:///$listname/$language/footer-generic.txt',
+                      'scrub_nondigest': False}
 
+    """For stylet controlling settings for basic bounce processing."""
+    Bounces = {'forward_unrecognized_bounces_to':
+               UnrecognizedBounceDisposition.administrators,
+               'process_bounces': True,
+               'bounce_score_threshold': 5.0,
+               'bounce_info_stale_after': timedelta(days=7),
+               'bounce_you_are_disabled_warnings': 3,
+               'bounce_you_are_disabled_warnings_interval': timedelta(days=7),
+               'bounce_notify_owner_on_disable': True,
+               'bounce_notify_owner_on_removal': True,
+               'autorespond_owner': ResponseAction.none,
+               'autoresponse_owner_text': '',
+               'autorespond_postings': ResponseAction.none,
+               'autoresponse_postings_text': '',
+               'autorespond_requests': ResponseAction.none,
+               'autoresponse_request_text': '',
+               'autoresponse_grace_period': timedelta(days=90),
+               'posting_chain': 'default-posting-chain',
+               'posting_pipeline': 'default-posting-pipeline',
+               'owner_chain': 'default-owner-chain',
+               'owner_pipeline': 'default-owner-pipeline'}
 
-@public
-class BasicOperation:
-    """Set basic operational attributes."""
+    """For stylet controlling settings for public mailing lists."""
+    Public = {'advertised': True,
+              'reply_goes_to_list': ReplyToMunging.no_munging,
+              'reply_to_address': '',
+              'first_strip_reply_to': False,
+              'archive_policy': ArchivePolicy.public}
 
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        mlist.emergency = False
-        mlist.personalize = Personalization.none
-        mlist.default_member_action = Action.defer
-        mlist.default_nonmember_action = Action.hold
-        mlist.subscription_policy = SubscriptionPolicy.confirm
-        # Notify the administrator of pending requests and membership changes.
-        mlist.admin_immed_notify = True
-        mlist.admin_notify_mchanges = False
-        mlist.respond_to_post_requests = True
-        mlist.obscure_addresses = True
-        mlist.collapse_alternatives = True
-        mlist.convert_html_to_plaintext = False
-        mlist.filter_action = FilterAction.discard
-        mlist.filter_content = False
-        # Digests.
-        mlist.digests_enabled = True
-        mlist.digest_is_default = False
-        mlist.mime_is_default_digest = False
-        mlist.digest_size_threshold = 30          # KB
-        mlist.digest_send_periodic = True
-        mlist.digest_volume_frequency = DigestFrequency.monthly
-        mlist.next_digest_number = 1
-        # NNTP gateway
-        mlist.nntp_host = ''
-        mlist.linked_newsgroup = ''
-        mlist.gateway_to_news = False
-        mlist.gateway_to_mail = False
-        mlist.nntp_prefix_subject_too = True
-        # In patch #401270, this was called newsgroup_is_moderated, but the
-        # semantics weren't quite the same.
-        mlist.newsgroup_moderation = NewsgroupModeration.none
-        # Topics
-        #
-        # `topics' is a list of 4-tuples of the following form:
-        #
-        #     (name, pattern, description, emptyflag)
-        #
-        # name is a required arbitrary string displayed to the user when they
-        # get to select their topics of interest
-        #
-        # pattern is a required verbose regular expression pattern which is
-        # used as IGNORECASE.
-        #
-        # description is an optional description of what this topic is
-        # supposed to match
-        #
-        # emptyflag is a boolean used internally in the admin interface to
-        # signal whether a topic entry is new or not (new ones which do not
-        # have a name or pattern are not saved when the submit button is
-        # pressed).
-        mlist.topics = []
-        mlist.topics_enabled = False
-        mlist.topics_bodylines_limit = 5
-        # This is a mapping between user "names" (i.e. addresses) and
-        # information about which topics that user is interested in.  The
-        # values are a list of topic names that the user is interested in,
-        # which should match the topic names in mlist.topics above.
-        #
-        # If the user has not selected any topics of interest, then the rule
-        # is that they will get all messages, and they will not have an entry
-        # in this dictionary.
-        mlist.topics_userinterest = {}
-        # scrub regular delivery
-        mlist.scrub_nondigest = False
+    """For stylet controlling settings for announce-only lists."""
+    Announcement = {'allow_list_posts': False,
+                    'send_welcome_message': True,
+                    'send_goodbye_message': True,
+                    'anonymous_list': False,
+                    'welcome_message_uri': 'mailman:///welcome.txt',
+                    'goodbye_message_uri': ''}
 
+    """For stylet controlling settings for standard discussion lists."""
+    Discussion = {'allow_list_posts': True,
+                  'send_welcome_message': True,
+                  'send_goodbye_message': True,
+                  'anonymous_list': False,
+                  'welcome_message_uri': 'mailman:///welcome.txt',
+                  'goodbye_message_uri': ''}
 
-@public
-class Bounces:
-    """Basic bounce processing."""
-
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        # Bounces
-        mlist.forward_unrecognized_bounces_to = (
-            UnrecognizedBounceDisposition.administrators)
-        mlist.process_bounces = True
-        mlist.bounce_score_threshold = 5.0
-        mlist.bounce_info_stale_after = timedelta(days=7)
-        mlist.bounce_you_are_disabled_warnings = 3
-        mlist.bounce_you_are_disabled_warnings_interval = timedelta(days=7)
-        mlist.bounce_notify_owner_on_disable = True
-        mlist.bounce_notify_owner_on_removal = True
-        # Autoresponder
-        mlist.autorespond_owner = ResponseAction.none
-        mlist.autoresponse_owner_text = ''
-        mlist.autorespond_postings = ResponseAction.none
-        mlist.autoresponse_postings_text = ''
-        mlist.autorespond_requests = ResponseAction.none
-        mlist.autoresponse_request_text = ''
-        mlist.autoresponse_grace_period = timedelta(days=90)
-        # This holds legacy member related information.  It's keyed by the
-        # member address, and the value is an object containing the bounce
-        # score, the date of the last received bounce, and a count of the
-        # notifications left to send.
-        mlist.bounce_info = {}
-        # New style delivery status
-        mlist.delivery_status = {}
-        # The processing chain that messages posted to this mailing list get
-        # processed by.
-        mlist.posting_chain = 'default-posting-chain'
-        # The default pipeline to send accepted messages through to the
-        # mailing list's members.
-        mlist.posting_pipeline = 'default-posting-pipeline'
-        # The processing chain that messages posted to this mailing list's
-        # -owner address gets processed by.
-        mlist.owner_chain = 'default-owner-chain'
-        # The default pipeline to send -owner email through.
-        mlist.owner_pipeline = 'default-owner-pipeline'
-
-
-@public
-class Public:
-    """Settings for public mailing lists."""
-
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        mlist.advertised = True
-        mlist.reply_goes_to_list = ReplyToMunging.no_munging
-        mlist.reply_to_address = ''
-        mlist.first_strip_reply_to = False
-        mlist.archive_policy = ArchivePolicy.public
-
-
-@public
-class Announcement:
-    """Settings for announce-only lists."""
-
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        mlist.allow_list_posts = False
-        mlist.send_welcome_message = True
-        mlist.send_goodbye_message = True
-        mlist.anonymous_list = False
-
-
-@public
-class Discussion:
-    """Settings for standard discussion lists."""
-
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        mlist.allow_list_posts = True
-        mlist.send_welcome_message = True
-        mlist.send_goodbye_message = True
-        mlist.anonymous_list = False
-
-
-@public
-class Moderation:
-    """Settings for basic moderation."""
-
-    def apply(self, mailing_list):
-        # For cut-n-paste convenience.
-        mlist = mailing_list
-        mlist.max_num_recipients = 10
-        mlist.max_message_size = 40               # KB
-        mlist.require_explicit_destination = True
-        mlist.bounce_matching_headers = """
-# Lines that *start* with a '#' are comments.
-to: friend@public.com
-message-id: relay.comanche.denmark.eu
-from: list@listme.com
-from: .*@uplinkpro.com
-"""
-        mlist.header_matches = []
-        mlist.administrivia = True
-        # Member moderation.
-        mlist.member_moderation_notice = ''
-        mlist.accept_these_nonmembers = []
-        mlist.hold_these_nonmembers = []
-        mlist.reject_these_nonmembers = []
-        mlist.discard_these_nonmembers = []
-        mlist.forward_auto_discards = True
-        mlist.nonmember_rejection_notice = ''
-        # automatic discarding
-        mlist.max_days_to_hold = 0
+    """For stylet controlling settings for basic moderation."""
+    Moderation = {'max_num_recipients': 10,
+                  'max_message_size': 40,
+                  'require_explicit_destination': True,
+                  'bounce_matching_headers':
+                  """# Lines that *start* with a '#' are comments.
+                  to: friend@public.com
+                  message-id: relay.comanche.denmark.eu
+                  from: list@listme.com
+                  from: .*@uplinkpro.com""",
+                  'header_matches': [],
+                  'administrivia': True,
+                  'member_moderation_notice': '',
+                  'accept_these_nonmembers': [],
+                  'hold_these_nonmembers': [],
+                  'reject_these_nonmembers': [],
+                  'discard_these_nonmembers': [],
+                  'forward_auto_discards': True,
+                  'nonmember_rejection_notice': '',
+                  'max_days_to_hold': 0}
