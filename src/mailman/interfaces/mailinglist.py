@@ -20,6 +20,7 @@
 from enum import Enum
 from mailman import public
 from mailman.interfaces.member import MemberRole
+from mailman.interfaces.styleable import IStyleable
 from zope.interface import Attribute, Interface
 
 
@@ -58,22 +59,13 @@ class SubscriptionPolicy(Enum):
 
 
 @public
-class IMailingList(Interface):
+class IMailingList(IStyleable):
     """A mailing list."""
 
     # List identity
 
     created_at = Attribute(
         """The date and time that the mailing list was created.""")
-
-    list_name = Attribute("""\
-        The read-only short name of the mailing list.  Note that where a
-        Mailman installation supports multiple domains, this short name may
-        not be unique.  Use the fqdn_listname attribute for a guaranteed
-        unique id for the mailing list.  This short name is always the local
-        part of the posting email address.  For example, if messages are
-        posted to mylist@example.com, then the list_name is 'mylist'.
-        """)
 
     mail_host = Attribute("""\
         The read-only domain name 'hosting' this mailing list.  This is always
@@ -98,66 +90,9 @@ class IMailingList(Interface):
     domain = Attribute(
         """The `IDomain` that this mailing list is defined in.""")
 
-    display_name = Attribute("""\
-        The short human-readable descriptive name for the mailing list.  This
-        is used in locations such as the message footers and as the default
-        value for the Subject prefix.
-        """)
-
-    description = Attribute("""\
-        A terse phrase identifying this mailing list.
-
-        This description is used when the mailing list is listed with other
-        mailing lists, or in headers, and so forth.  It should be as succinct
-        as you can get it, while still identifying what the list is.""")
-
-    info = Attribute("""\
-        A longer description of this mailing list.  This can be any arbitrary
-        text, up to a database-specific maximum length.
-        """)
-
-    preferred_language = Attribute("""\
-        The default language for communications on this mailing list.
-
-        When the list sends out notifications, it will be in this language,
-        unless the recipient is a known user and that user has a preferred
-        language.
-        """)
-
-    subject_prefix = Attribute("""\
-        The text to insert at the front of the Subject field.
-
-        When messages posted to this mailing list are sent to the list
-        subscribers, the Subject header may be rewritten to include an
-        identifying prefix.  Typically this prefix will appear in square
-        brackets and the default value inside the brackets is taken as the
-        list's display name.  However, any value can be used, including the
-        empty string to prevent Subject header rewriting.
-        """)
-
-    allow_list_posts = Attribute(
-        """Flag specifying posts to the list are generally allowed.
-
-        This controls the value of the RFC 2369 List-Post header.  This is
-        usually set to True, except for announce-only lists.  When False, the
-        List-Post is set to NO as per the RFC.
-        """)
-
-    include_rfc2369_headers = Attribute(
-        """Flag specifying whether to include any RFC 2369 header, including
-        the RFC 2919 List-ID header.""")
-
-    anonymous_list = Attribute(
-        """Flag controlling whether messages to this list are anonymized.
-
-        Anonymizing messages is not perfect, however setting this flag removes
-        the sender of the message (in the From, Sender, and Reply-To fields)
-        and replaces these with the list's posting address.
-        """)
-
-    advertised = Attribute(
-        """Advertise this mailing list when people ask for an overview of the
-        available mailing lists.""")
+    style_id = Attribute(
+        """The id of the style which is currently being used by the mailing
+        list.""")
 
     # Contact addresses
 
@@ -253,9 +188,6 @@ class IMailingList(Interface):
         to this mailing list, regardless of whether they have their deliver
         disabled or not, or of the type of digest they are to receive.""")
 
-    subscription_policy = Attribute(
-        """The policy for subscribing new members to the list.""")
-
     subscribers = Attribute(
         """An iterator over all IMembers subscribed to this list, with any
         role.
@@ -291,13 +223,6 @@ class IMailingList(Interface):
 
     # Delivery.
 
-    archive_policy = Attribute(
-        """The policy for archiving messages to this mailing list.
-
-        The value is an `ArchivePolicy` enum.  Use this to archive the mailing
-        list publicly, privately, or not at all.
-        """)
-
     last_post_at = Attribute(
         """The date and time a message was last posted to the mailing list.""")
 
@@ -305,41 +230,10 @@ class IMailingList(Interface):
         """A monotonically increasing integer sequentially assigned to each
         list posting.""")
 
-    personalize = Attribute(
-        """The type of personalization that is applied to postings.""")
-
-    reply_goes_to_list = Attribute(
-        """Reply-To: header munging policy.""")
-
     # Digests.
-
-    digests_enabled = Attribute(
-        """Whether or not digests are enabled for this mailing list.""")
-
-    digest_size_threshold = Attribute(
-        """The maximum (approximate) size in kilobytes of the digest currently
-        being collected.""")
-
-    digest_send_periodic = Attribute(
-        """Should a digest be sent by the `mailman send_digest` command even
-        when the size threshold hasn't yet been met?""")
-
-    digest_volume_frequency = Attribute(
-        """How often should a new digest volume be started?""")
 
     digest_last_sent_at = Attribute(
         """The date and time a digest of this mailing list was last sent.""")
-
-    volume = Attribute(
-        """A monotonically increasing integer sequentially assigned to each
-        new digest volume.  The volume number may be bumped either
-        automatically (i.e. on a defined schedule) or manually.  When the
-        volume number is bumped, the digest number is always reset to 1.""")
-
-    next_digest_number = Attribute(
-        """A sequence number for a specific digest in a given volume.  When
-        the digest volume number is bumped, the digest number is reset to
-        1.""")
 
     def send_one_last_digest_to(address, delivery_mode):
         """Make sure to send one last digest to an address.
@@ -362,137 +256,36 @@ class IMailingList(Interface):
         digest recipients are cleared.
         """)
 
-    # Autoresponses.
+    # Web access.
 
-    autoresponse_grace_period = Attribute(
-        """Time period (in days) between automatic responses.
+    scheme = Attribute(
+        """The protocol scheme used to contact this list's server.
 
-        When this mailing list is set to send an auto-response for messages
-        sent to mailing list posts, the mailing list owners, or the `-request`
-        address, such reponses will not be sent to the same user more than
-        once during the grace period.  Set to zero (or a negative value) for
-        no grace period (i.e. auto-respond to every message).
-        """)
+        The web server on this protocol provides the web interface for this
+        mailing list.  The protocol scheme should be 'http' or 'https'.""")
 
-    autorespond_owner = Attribute(
-        """How should the mailing list automatically respond to messages sent
-        to the -owner or -moderator address?
+    web_host = Attribute(
+        """This list's web server's domain.
 
-        Options are:
-        * No response sent
-        * Send a response and discard the original messge
-        * Send a response and continue processing the original message
-        """)
+        The read-only domain name of the host to contact for interacting with
+        the web interface of the mailing list.""")
 
-    autoresponse_owner_text = Attribute(
-        """The text sent in an autoresponse to the owner or moderator.""")
+    def script_url(target, context=None):
+        """Return the url to the given script target.
 
-    autorespond_postings = Attribute(
-        """How should the mailing list automatically respond to messages sent
-        to the list's posting address?
-
-        Options are:
-        * No response sent
-        * Send a response and discard the original messge
-        * Send a response and continue processing the original message
-        """)
-
-    autoresponse_postings_text = Attribute(
-        """The text sent in an autoresponse to the list's posting address.""")
-
-    autorespond_requests = Attribute(
-        """How should the mailing list automatically respond to messages sent
-        to the list's `-request` address?
-
-        Options are:
-        * No response sent
-        * Send a response and discard the original messge
-        * Send a response and continue processing the original message
-        """)
-
-    autoresponse_request_text = Attribute(
-        """The text sent in an autoresponse to the list's `-request`
-        address.""")
+        If 'context' is not given, or is None, then an absolute url is
+        returned.  If context is given, it must be an IMailingListRequest
+        object, and the returned url will be relative to that object's
+        'location' attribute.
+        """
 
     # Processing.
-
-    posting_chain = Attribute(
-        """This mailing list's posting moderation chain.
-
-        When messages are posted to a mailing list, it first goes through a
-        moderation chain to determine whether the message will be accepted.
-        This attribute names a chain for postings, which must exist.
-        """)
-
-    posting_pipeline = Attribute(
-        """This mailing list's posting pipeline.
-
-        Every mailing list has a processing pipeline that messages flow
-        through once they've been accepted for posting to the mailing list.
-        This attribute names a pipeline for postings, which must exist.
-        """)
-
-    owner_chain = Attribute(
-        """This mailing list's owner moderation chain.
-
-        When messages are posted to the owners of a mailing list, it first
-        goes through a moderation chain to determine whether the message will
-        be accepted.  This attribute names a chain for postings, which must
-        exist.
-        """)
-
-    owner_pipeline = Attribute(
-        """This mailing list's owner posting pipeline.
-
-        Every mailing list has a processing pipeline that messages flow
-        through once they've been accepted for posting to the owners of a
-        mailing list.  This attribute names a pipeline for postings, which
-        must exist.
-        """)
 
     data_path = Attribute(
         """The file system path to list-specific data.
 
         An example of list-specific data is the temporary digest mbox file
         that gets created to accumlate messages for the digest.
-        """)
-
-    administrivia = Attribute(
-        """Flag controlling `administrivia` checks.
-
-        Administrivia tests check whether postings to the mailing list are
-        really meant for the -request address.  Examples include messages with
-        `help`, `subscribe`, `unsubscribe`, and other commands.  When such
-        messages are incorrectly posted to the general mailing list, they are
-        just noise, and when this flag is set will be intercepted and in
-        general held for moderator approval.
-        """)
-
-    filter_content = Attribute(
-        """Flag specifying whether to filter a message's content.
-
-        Filtering is performed on MIME type and file name extension.
-        """)
-
-    filter_action = Attribute(
-        """Action to take when the top-level content-type is filtered.
-
-        The value is a `FilterAction` enum.
-        """)
-
-    convert_html_to_plaintext = Attribute(
-        """Flag specifying whether text/html parts should be converted.
-
-        When True, after filtering, if there are any text/html parts left in
-        the original message, they are converted to text/plain.
-        """)
-
-    collapse_alternatives = Attribute(
-        """Flag specifying whether multipart/alternatives should be collapsed.
-
-        After all MIME content filtering is complete, collapsing alternatives
-        replaces the outer multipart/alternative parts with the first
-        subpart.
         """)
 
     filter_types = Attribute(
@@ -523,68 +316,6 @@ class IMailingList(Interface):
         Pass extensions are consulted after filter extensions, and only if
         `pass_extensions` is non-empty.
         """)
-
-    # Moderation.
-
-    default_member_action = Attribute(
-        """The default action to take for postings from members.
-
-        When an address is subscribed to the mailing list, this attribute sets
-        the initial moderation action (as an `Action`).  When the action is
-        `Action.defer` (the default), then normal posting decisions are made.
-        When the action is `Action.accept`, the postings are accepted without
-        any other checks.
-        """)
-
-    default_nonmember_action = Attribute(
-        """The default action to take for postings from nonmembers.
-
-        When a nonmember address posts to the mailing list, this attribute
-        sets the initial moderation action (as an `Action`).  When the action
-        is `Action.defer` (the default), then normal posting decisions are
-        made.  When the action is `Action.accept`, the postings are accepted
-        without any other checks.
-        """)
-
-    newsgroup_moderation = Attribute(
-        """The moderation policy for the linked newsgroup, if there is one.""")
-
-    # Bounces.
-
-    forward_unrecognized_bounces_to = Attribute(
-        """What to do when a bounce contains no recognizable addresses.
-
-        This is an enumeration which specifies what to do with such bounce
-        messages.  They can be discarded, forward to the list owner, or
-        forwarded to the site owner.
-        """)
-
-    process_bounces = Attribute(
-        """Whether or not the mailing list processes bounces.""")
-
-    # Notifications.
-
-    admin_immed_notify = Attribute(
-        """Flag controlling immediate notification of requests.
-
-        List moderators normally get daily notices about pending
-        administrative requests.  This flag controls whether moderators also
-        receive immediate notification of such pending requests.
-        """)
-
-    admin_notify_mchanges = Attribute(
-        """Flag controlling notification of joins and leaves.
-
-        List moderators can receive notifications for every member that joins
-        or leaves their mailing lists.  This flag controls those
-        notifications.
-        """)
-
-    send_welcome_message = Attribute(
-        """Flag indicating whether a welcome message should be sent.""")
-
-    send_goodbye_message = Attribute(
-        """Flag indicating whether a goodbye message should be sent.""")
 
 
 @public
