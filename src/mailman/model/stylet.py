@@ -22,17 +22,17 @@ from mailman.database.model import Model
 from mailman.database.transaction import dbconnection, transaction
 from mailman.database.types import Enum
 from mailman.interfaces.action import Action, FilterAction
-from mailman.interfaces.autorespond import ResponseAction
 from mailman.interfaces.archiver import ArchivePolicy
+from mailman.interfaces.autorespond import ResponseAction
 from mailman.interfaces.bounce import UnrecognizedBounceDisposition
 from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.mailinglist import (
     Personalization, ReplyToMunging, SubscriptionPolicy)
 from mailman.interfaces.nntp import NewsgroupModeration
+from mailman.interfaces.styleable import IStyleable, Viewability
 from mailman.interfaces.stylet import (
     BadStyletSpecificationError, IStylet, StyletAlreadyExistsError,
     StyletUpdateError, StyletUpdatedEvent)
-from mailman.interfaces.styleable import IStyleable, Viewability
 from sqlalchemy import (
     Boolean, Column, Float, Integer, Interval, PickleType, Unicode)
 from sqlalchemy.event import listen

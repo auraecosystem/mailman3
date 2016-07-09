@@ -43,13 +43,13 @@ class TestStylet(unittest.TestCase):
 
     def test_create_duplicate_stylet(self):
         with self.assertRaises(StyletAlreadyExistsError) as cm:
-            new_stylet = getUtility(IStyletManager).register(
+            getUtility(IStyletManager).register(
                 'test', {'goodbye_message_uri': 'someuri'})
         self.assertEqual(cm.exception.name, self.stylet.name)
 
     def test_create_stylet_with_invalid_attributes(self):
         with self.assertRaises(BadStyletSpecificationError) as cm:
-            new_stylet = getUtility(IStyletManager).register(
+            getUtility(IStyletManager).register(
                 'new', {'goodbye_message_uri': 'newuri',
                         'invalid_attribute': 'value',
                         'a_invalid_attribute': 5})

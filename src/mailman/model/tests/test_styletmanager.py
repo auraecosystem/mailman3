@@ -109,7 +109,6 @@ class TestStyletManager(unittest.TestCase):
         stylet = getUtility(IStyletManager).register(
             'immutable', {'goodbye_message_uri': 'uri'})
         stylet.is_immutable = True
-        config.db.store.flush()
         getUtility(IStyletManager).unregister(stylet.stylet_id)
 
     def test_unregister_a_stylet_in_use(self):

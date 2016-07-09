@@ -19,18 +19,18 @@
 
 from mailman import public
 from mailman.database.model import Model
--from mailman.database.transaction import dbconnection, transaction
--from mailman.interfaces.styleable import IStyleable, Viewability
+from mailman.database.transaction import dbconnection, transaction
+from mailman.interfaces.styleable import Viewability
+from mailman.interfaces.stylemanager import NoSuchStyleError
 from mailman.interfaces.styles import (
     IStyle, StyleAlreadyExistsError, StyleUpdateError, StyleUpdatedEvent)
-from mailman.interfaces.stylemanager import NoSuchStyleError
 from mailman.interfaces.styletmanager import IStyletManager, NoSuchStyletError
 from sqlalchemy import Boolean, Column, Integer, PickleType, Unicode
 from sqlalchemy.event import listen
 from sqlalchemy.orm import Session
 from zope.component import getUtility
-from zope.interface import implementer
 from zope.event import notify
+from zope.interface import implementer
 
 
 @public
@@ -182,12 +182,6 @@ class Style(Model):
                 raise StyleUpdateError(self.style_id)
         super().__setattr__(attribute, value)
 
-<<<<<<< HEAD
-
-def style_updated_event_listener(mapper, connection, target):
-    notify(StyleUpdatedEvent(target.style_id))
-=======
->>>>>>> f50b918... Test
 
 def style_update_event_listener(session, flush_context):
     for obj in session.dirty:

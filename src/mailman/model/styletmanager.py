@@ -19,9 +19,9 @@
 
 from mailman import public
 from mailman.database.transaction import dbconnection
+from mailman.interfaces.stylemanager import IStyleManager
 from mailman.interfaces.styletmanager import (
     IStyletManager, NoSuchStyletError, StyletInUseError)
-from mailman.interfaces.stylemanager import IStyleManager
 from mailman.model.stylet import Stylet
 from zope.component import getUtility
 from zope.interface import implementer

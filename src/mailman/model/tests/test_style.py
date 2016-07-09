@@ -20,10 +20,10 @@
 import unittest
 
 from mailman.database.transaction import transaction
+from mailman.interfaces.styleable import Viewability
+from mailman.interfaces.stylemanager import IStyleManager, NoSuchStyleError
 from mailman.interfaces.styles import (
     StyleAlreadyExistsError, StyleUpdateError, StyleUpdatedEvent)
-from mailman.interfaces.styleable import IStyleable, Viewability
-from mailman.interfaces.stylemanager import IStyleManager, NoSuchStyleError
 from mailman.interfaces.styletmanager import IStyletManager, NoSuchStyletError
 from mailman.testing.helpers import event_subscribers
 from mailman.testing.layers import ConfigLayer
@@ -35,7 +35,7 @@ class TestStyle(unittest.TestCase):
 
     def setUp(self):
         self._events = []
-    	getUtility(IStyleManager).populate()
+        getUtility(IStyleManager).populate()
         self.stylet1 = getUtility(IStyletManager).register(
             'test1', {'advertised': True, 'allow_list_posts': True,
                       'digests_enabled': True, 'display_name': 'test',

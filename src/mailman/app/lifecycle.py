@@ -30,6 +30,7 @@ from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.member import MemberRole
 from mailman.interfaces.stylemanager import IStyleManager
 from mailman.interfaces.usermanager import IUserManager
+from mailman.styles.base import AttributeDictionaries
 from mailman.utilities.modules import call_name
 from zope.component import getUtility
 

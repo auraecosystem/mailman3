@@ -20,7 +20,7 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
-from mailman.interfaces.stylemanager import(
+from mailman.interfaces.stylemanager import (
     IStyleManager, NoSuchStyleError, StyleInUseError)
 from mailman.interfaces.styletmanager import IStyletManager
 from mailman.testing.layers import ConfigLayer

@@ -18,7 +18,7 @@
 """A manager for styles."""
 
 from mailman import public
-from mailman.database.transaction import dbconnection, transaction
+from mailman.database.transaction import dbconnection
 from mailman.interfaces.stylemanager import (
     IStyleManager, NoSuchStyleError, StyleInUseError)
 from mailman.interfaces.styles import StyleUpdatedEvent
@@ -28,8 +28,8 @@ from mailman.model.mailinglist import MailingList
 from mailman.model.style import Style
 from mailman.model.stylet import Stylet
 from mailman.styles.base import AttributeDictionaries
-from zope.event import notify
 from zope.component import getUtility
+from zope.event import notify
 from zope.interface import implementer
 
 
