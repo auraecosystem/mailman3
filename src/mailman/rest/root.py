@@ -29,7 +29,7 @@ from mailman.rest.bans import BannedEmail, BannedEmails
 from mailman.rest.domains import ADomain, AllDomains
 from mailman.rest.helpers import (
     BadRequest, NotFound, child, etag, no_content, not_found, okay)
-from mailman.rest.lists import AList, AllLists, Styles
+from mailman.rest.lists import AList, AllLists
 from mailman.rest.members import AMember, AllMembers, FindMembers
 from mailman.rest.preferences import ReadOnlyPreferences
 from mailman.rest.queues import AQueue, AQueueFile, AllQueues
@@ -195,14 +195,11 @@ class TopLevel:
     @child()
     def lists(self, context, segments):
         """/<api>/lists
-           /<api>/lists/styles
            /<api>/lists/<list>
            /<api>/lists/<list>/...
         """
         if len(segments) == 0:
             return AllLists()
-        elif len(segments) == 1 and segments[0] == 'styles':
-            return Styles(), []
         else:
             # list-id is preferred, but for backward compatibility,
             # fqdn_listname is also accepted.

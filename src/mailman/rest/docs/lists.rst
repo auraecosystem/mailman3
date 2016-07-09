@@ -159,43 +159,6 @@ the posting address is not).
     volume: 1
 
 
-Apply a style at list creation time
------------------------------------
-
-:ref:`List styles <list-styles>` allow you to more easily create mailing lists
-of a particular type, e.g. discussion lists.  We can see which styles are
-available, and which is the default style.
-
-    >>> dump_json('http://localhost:9001/3.0/lists/styles')
-    default: legacy-default
-    http_etag: "..."
-    style_names: ['legacy-announce', 'legacy-default']
-
-When creating a list, if we don't specify a style to apply, the default style
-is used.  However, we can provide a style name in the POST data to choose a
-different style.
-
-    >>> dump_json('http://localhost:9001/3.0/lists', {
-    ...           'fqdn_listname': 'cat@example.com',
-    ...           'style_name': 'legacy-announce',
-    ...           })
-    content-length: 0
-    content-type: application/json; charset=UTF-8
-    date: ...
-    location: http://localhost:9001/3.0/lists/cat.example.com
-    ...
-
-We can tell that the list was created using the `legacy-announce` style,
-because announce lists don't allow posting by the general public.
-
-    >>> cat = list_manager.get('cat@example.com')
-    >>> cat.allow_list_posts
-    False
-
-.. Abort the Storm transaction.
-    >>> transaction.abort()
-
-
 Deleting lists via the API
 ==========================
 

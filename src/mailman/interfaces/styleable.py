@@ -67,14 +67,6 @@ class IStyleable(Interface):
         """Flag specifying whether to include any RFC 2369 header, including
         the RFC 2919 List-ID header.""")
 
-    list_name = Attribute(
-        """The read-only short name of the mailing list.  Note that where a
-        Mailman installation supports multiple domains, this short name may
-        not be unique.  Use the fqdn_listname attribute for a guaranteed
-        unique id for the mailing list.  This short name is always the local
-        part of the posting email address.  For example, if messages are
-        posted to mylist@example.com, then the list_name is 'mylist'.""")
-
     subject_prefix = Attribute(
         """The text to insert at the front of the Subject field. When messages
         posted to this mailing list are sent to the list subscribers, the
@@ -534,3 +526,29 @@ class IStyleable(Interface):
         """Flag controlling whether the topics are enabled or not. If set to
         False then even if topics are defined Mailman would not do any topic
         matching.""")
+
+    # Status: Documentation required/Yet To Be Disscussed
+    mime_is_default_digest = Attribute('')
+    digest_is_default = Attribute('')
+    obscure_addresses = Attribute('')
+    respond_to_post_requests = Attribute('')
+    gateway_to_mail = Attribute('')
+    scrub_nondigest = Attribute('')
+    bounce_notify_owner_on_disable = Attribute('')
+    bounce_score_threshold = Attribute('')
+    bounce_you_are_disabled_warnings_interval = Attribute('')
+    bounce_notify_owner_on_removal = Attribute('')
+    bounce_you_are_disabled_warnings = Attribute('')
+    bounce_info_stale_after = Attribute('')
+    post_id = Attribute('')
+    encode_ascii_prefixes = Attribute('')
+    preferred_language = Attribute('')
+    info = Attribute('')
+    accept_these_nonmembers = Attribute('')
+    reject_these_nonmembers = Attribute('')
+    hold_these_nonmembers = Attribute('')
+    forward_auto_discards = Attribute('')
+    nonmember_rejection_notice = Attribute('')
+    member_moderation_notice = Attribute('')
+    discard_these_nonmembers = Attribute('')
+    max_days_to_hold = Attribute('')

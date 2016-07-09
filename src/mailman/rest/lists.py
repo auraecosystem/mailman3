@@ -22,13 +22,11 @@ from mailman import public
 from mailman.app.digests import (
     bump_digest_number_and_volume, maybe_send_digest_now)
 from mailman.app.lifecycle import create_list, remove_list
-from mailman.config import config
 from mailman.interfaces.domain import BadDomainSpecificationError
 from mailman.interfaces.listmanager import (
     IListManager, ListAlreadyExistsError)
 from mailman.interfaces.mailinglist import IListArchiverSet
 from mailman.interfaces.member import MemberRole
-from mailman.interfaces.styles import IStyleManager
 from mailman.interfaces.subscriptions import ISubscriptionService
 from mailman.rest.bans import BannedEmails
 from mailman.rest.header_matches import HeaderMatches
@@ -389,18 +387,3 @@ class ListDigest:
         if values.get('send', False):
             maybe_send_digest_now(self._mlist, force=True)
         accepted(response)
-
-
-@public
-class Styles:
-    """Simple resource representing all list styles."""
-
-    def __init__(self):
-        manager = getUtility(IStyleManager)
-        style_names = sorted(style.name for style in manager.styles)
-        self._resource = dict(
-            style_names=style_names,
-            default=config.styles.default)
-
-    def on_get(self, request, response):
-        okay(response, etag(self._resource))

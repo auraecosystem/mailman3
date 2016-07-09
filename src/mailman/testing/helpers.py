@@ -468,6 +468,9 @@ def reset_the_world():
         for filename in filenames:
             os.remove(os.path.join(dirpath, filename))
         shutil.rmtree(dirpath)
+    # Remove all the cache subdirectories, recursively.
+    for dirname in os.listdir(config.CACHE_DIR):
+        shutil.rmtree(os.path.join(config.CACHE_DIR, dirname))
     # Remove all dynamic header-match rules.
     config.chains['header-match'].flush()
 
