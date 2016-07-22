@@ -36,6 +36,7 @@ from mailman.interfaces.styleable import IStyleable, Viewability
 from sqlalchemy import (
     Boolean, Column, Float, Integer, Interval, PickleType, Unicode)
 from sqlalchemy.event import listen
+from sqlalchemy.orm import Session
 from zope.event import notify
 from zope.interface import implementer
 
@@ -232,9 +233,9 @@ class Stylet(Model):
         super().__setattr__(attribute, value)
 
 
-@public
-def stylet_after_update_event_listener(mapper, connection, target):
-    notify(StyletUpdatedEvent(target.stylet_id))
+def stylet_update_event_listener(session, flush_context):
+    for obj in session.dirty:
+        if isinstance(obj, Stylet) and session.is_modified(obj):
+            notify(StyletUpdatedEvent(obj.stylet_id))
 
-
-listen(Stylet, 'after_update', stylet_after_update_event_listener)
+listen(Session, 'after_flush', stylet_update_event_listener)

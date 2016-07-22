@@ -27,6 +27,7 @@ from mailman.interfaces.stylemanager import NoSuchStyleError
 from mailman.interfaces.styletmanager import IStyletManager, NoSuchStyletError
 from sqlalchemy import Boolean, Column, Integer, PickleType, Unicode
 from sqlalchemy.event import listen
+from sqlalchemy.orm import Session
 from zope.component import getUtility
 from zope.interface import implementer
 from zope.event import notify
@@ -181,8 +182,16 @@ class Style(Model):
                 raise StyleUpdateError(self.style_id)
         super().__setattr__(attribute, value)
 
+<<<<<<< HEAD
 
 def style_updated_event_listener(mapper, connection, target):
     notify(StyleUpdatedEvent(target.style_id))
+=======
+>>>>>>> f50b918... Test
 
-listen(Style, 'after_update', style_updated_event_listener)
+def style_update_event_listener(session, flush_context):
+    for obj in session.dirty:
+        if isinstance(obj, Style) and session.is_modified(obj):
+            notify(StyleUpdatedEvent(obj.style_id))
+
+listen(Session, 'after_flush', style_update_event_listener)

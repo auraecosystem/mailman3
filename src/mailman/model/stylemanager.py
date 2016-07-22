@@ -135,11 +135,10 @@ class StyleManager:
         style = self.get_by_style_id(style_id)
         if style is None:
             raise NoSuchStyleError(style_id)
-        with transaction():
-            mlist.style_id = style_id
-            attributes = style.attributes
-            for attribute in attributes.keys():
-                setattr(mlist, attribute, attributes[attribute])
+        mlist.style_id = style_id
+        attributes = style.attributes
+        for attribute in attributes.keys():
+            setattr(mlist, attribute, attributes[attribute])
 
 
 @public
@@ -158,6 +157,6 @@ def handle_StyleUpdatedEvent(event):
         return
     style_manager = getUtility(IStyleManager)
     for mlist in style_manager.get_mailing_lists(event.style_id):
-        style_manager.apply(event.style_id)
+        style_manager.apply(event.style_id, mlist)
     for style in style_manager.get_children(event.style_id):
         notify(StyleUpdatedEvent(style.style_id))
