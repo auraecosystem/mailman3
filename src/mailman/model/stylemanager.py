@@ -101,8 +101,9 @@ class StyleManager:
             return
         for name in ('Announcement', 'BasicOperation', 'Bounces', 'Discussion',
                      'Identity', 'Moderation', 'Public'):
-            getUtility(IStyletManager).register(
+            stylet = getUtility(IStyletManager).register(
                 name, getattr(AttributeDictionaries, name))
+            stylet.is_immutable = True
         stylets = []
         for name in ('Identity', 'BasicOperation', 'Bounces', 'Public',
                      'Discussion', 'Moderation'):

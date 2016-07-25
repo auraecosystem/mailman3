@@ -33,6 +33,9 @@ from zope.event import notify
 from zope.interface import implementer
 
 
+styles_updated = []
+
+
 @public
 @implementer(IStyle)
 class Style(Model):
@@ -125,7 +128,7 @@ class Style(Model):
     @property
     def stylets(self):
         """See 'IStyle'."""
-        return self._stylets[:]
+        return self._stylets.copy()
 
     @stylets.setter
     def stylets(self, stylet_list):
@@ -186,6 +189,15 @@ class Style(Model):
 def style_update_event_listener(session, flush_context):
     for obj in session.dirty:
         if isinstance(obj, Style) and session.is_modified(obj):
-            notify(StyleUpdatedEvent(obj.style_id))
+            styles_updated.append(obj.style_id)
+
+
+def style_after_update_event_listener(session, flush_context):
+    global styles_updated
+    for style_id in styles_updated:
+        notify(StyleUpdatedEvent(style_id))
+    styles_updated = []
+
 
 listen(Session, 'after_flush', style_update_event_listener)
+listen(Session, 'after_flush_postexec', style_after_update_event_listener)

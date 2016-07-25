@@ -41,6 +41,9 @@ from zope.event import notify
 from zope.interface import implementer
 
 
+stylets_updated = []
+
+
 @public
 @implementer(IStylet)
 class Stylet(Model):
@@ -236,6 +239,15 @@ class Stylet(Model):
 def stylet_update_event_listener(session, flush_context):
     for obj in session.dirty:
         if isinstance(obj, Stylet) and session.is_modified(obj):
-            notify(StyletUpdatedEvent(obj.stylet_id))
+            stylets_updated.append(obj.stylet_id)
+
+
+def stylet_after_update_event_listener(session, flush_context):
+    global stylets_updated
+    for stylet_id in stylets_updated:
+        notify(StyletUpdatedEvent(stylet_id))
+    stylets_updated = []
+
 
 listen(Session, 'after_flush', stylet_update_event_listener)
+listen(Session, 'after_flush_postexec', stylet_after_update_event_listener)
