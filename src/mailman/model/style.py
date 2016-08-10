@@ -20,12 +20,13 @@
 from mailman import public
 from mailman.database.model import Model
 from mailman.database.transaction import dbconnection, transaction
+from mailman.database.types import SAUnicode
 from mailman.interfaces.styleable import Viewability
 from mailman.interfaces.stylemanager import NoSuchStyleError
 from mailman.interfaces.styles import (
     IStyle, StyleAlreadyExistsError, StyleUpdateError, StyleUpdatedEvent)
 from mailman.interfaces.styletmanager import IStyletManager, NoSuchStyletError
-from sqlalchemy import Boolean, Column, Integer, PickleType, Unicode
+from sqlalchemy import Boolean, Column, Integer, PickleType
 from sqlalchemy.event import listen
 from sqlalchemy.orm import Session
 from zope.component import getUtility
@@ -45,11 +46,11 @@ class Style(Model):
 
     # Style identity.
     style_id = Column(Integer, primary_key=True)
-    _name = Column('name', Unicode, index=True, nullable=False)
+    _name = Column('name', SAUnicode, index=True, nullable=False)
     _parent_id = Column('parent_id', Integer)
     _stylets = Column('stylets', PickleType)
-    list_id = Column(Unicode, index=True)
-    domain = Column(Unicode, index=True)
+    list_id = Column(SAUnicode, index=True)
+    domain = Column(SAUnicode, index=True)
     is_immutable = Column(Boolean)
 
     @dbconnection

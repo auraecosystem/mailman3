@@ -20,7 +20,7 @@
 from mailman import public
 from mailman.database.model import Model
 from mailman.database.transaction import dbconnection, transaction
-from mailman.database.types import Enum
+from mailman.database.types import Enum, SAUnicode
 from mailman.interfaces.action import Action, FilterAction
 from mailman.interfaces.archiver import ArchivePolicy
 from mailman.interfaces.autorespond import ResponseAction
@@ -34,7 +34,7 @@ from mailman.interfaces.stylet import (
     BadStyletSpecificationError, IStylet, StyletAlreadyExistsError,
     StyletUpdateError, StyletUpdatedEvent)
 from sqlalchemy import (
-    Boolean, Column, Float, Integer, Interval, PickleType, Unicode)
+    Boolean, Column, Float, Integer, Interval, PickleType)
 from sqlalchemy.event import listen
 from sqlalchemy.orm import Session
 from zope.event import notify
@@ -53,24 +53,24 @@ class Stylet(Model):
 
     # Stylet identity
     stylet_id = Column(Integer, primary_key=True)
-    _name = Column('name', Unicode, index=True, nullable=False)
-    list_id = Column(Unicode, index=True)
-    domain = Column(Unicode, index=True)
+    _name = Column('name', SAUnicode, index=True, nullable=False)
+    list_id = Column(SAUnicode, index=True)
+    domain = Column(SAUnicode, index=True)
     is_immutable = Column(Boolean)
 
     # Attributes related to List identity.
     advertised = Column(Boolean)
     allow_list_posts = Column(Boolean)
     anonymous_list = Column(Boolean)
-    description = Column(Unicode)
-    display_name = Column(Unicode)
+    description = Column(SAUnicode)
+    display_name = Column(SAUnicode)
     encode_ascii_prefixes = Column(Boolean)
     include_rfc2369_headers = Column(Boolean)
-    info = Column(Unicode)
-    list_name = Column(Unicode)
+    info = Column(SAUnicode)
+    list_name = Column(SAUnicode)
     post_id = Column(Integer)
-    preferred_language = Column(Unicode)
-    subject_prefix = Column(Unicode)
+    preferred_language = Column(SAUnicode)
+    subject_prefix = Column(SAUnicode)
     subscription_policy = Column(Enum(SubscriptionPolicy))
 
     # Attributes related to delivery.
@@ -78,7 +78,7 @@ class Stylet(Model):
     first_strip_reply_to = Column(Boolean)
     personalize = Column(Enum(Personalization))
     reply_goes_to_list = Column(Enum(ReplyToMunging))
-    reply_to_address = Column(Unicode)
+    reply_to_address = Column(SAUnicode)
 
     # Attributes related to digests.
     digests_enabled = Column(Boolean)
@@ -95,9 +95,9 @@ class Stylet(Model):
     autorespond_postings = Column(Enum(ResponseAction))
     autorespond_requests = Column(Enum(ResponseAction))
     autoresponse_grace_period = Column(Interval)
-    autoresponse_owner_text = Column(Unicode)
-    autoresponse_postings_text = Column(Unicode)
-    autoresponse_request_text = Column(Unicode)
+    autoresponse_owner_text = Column(SAUnicode)
+    autoresponse_postings_text = Column(SAUnicode)
+    autoresponse_request_text = Column(SAUnicode)
 
     # Attributes related to Processing.
     administrivia = Column(Boolean)
@@ -106,10 +106,10 @@ class Stylet(Model):
     filter_action = Column(Enum(FilterAction))
     filter_content = Column(Boolean)
     header_matches = Column(PickleType)
-    owner_chain = Column(Unicode)
-    owner_pipeline = Column(Unicode)
-    posting_chain = Column(Unicode)
-    posting_pipeline = Column(Unicode)
+    owner_chain = Column(SAUnicode)
+    owner_pipeline = Column(SAUnicode)
+    posting_chain = Column(SAUnicode)
+    posting_pipeline = Column(SAUnicode)
     respond_to_post_requests = Column(Boolean)
 
     # Attributes related to Moderation.
@@ -128,7 +128,7 @@ class Stylet(Model):
 
     # Attributes related to Bounces.
     bounce_info_stale_after = Column(Interval)
-    bounce_matching_headers = Column(Unicode)
+    bounce_matching_headers = Column(SAUnicode)
     bounce_notify_owner_on_disable = Column(Boolean)
     bounce_notify_owner_on_removal = Column(Boolean)
     bounce_score_threshold = Column(Integer)
@@ -141,19 +141,19 @@ class Stylet(Model):
     # Attributes related to Notifications.
     admin_immed_notify = Column(Boolean)
     admin_notify_mchanges = Column(Boolean)
-    goodbye_message_uri = Column(Unicode)
-    member_moderation_notice = Column(Unicode)
-    nonmember_rejection_notice = Column(Unicode)
+    goodbye_message_uri = Column(SAUnicode)
+    member_moderation_notice = Column(SAUnicode)
+    nonmember_rejection_notice = Column(SAUnicode)
     require_explicit_destination = Column(Boolean)
     send_goodbye_message = Column(Boolean)
     send_welcome_message = Column(Boolean)
-    welcome_message_uri = Column(Unicode)
+    welcome_message_uri = Column(SAUnicode)
 
     # Attributes related to Decorators.
-    footer_uri = Column(Unicode)
-    header_uri = Column(Unicode)
-    digest_footer_uri = Column(Unicode)
-    digest_header_uri = Column(Unicode)
+    footer_uri = Column(SAUnicode)
+    header_uri = Column(SAUnicode)
+    digest_footer_uri = Column(SAUnicode)
+    digest_header_uri = Column(SAUnicode)
 
     # Attributes related to Topics.
     topics = Column(PickleType)
@@ -164,7 +164,7 @@ class Stylet(Model):
     nntp_prefix_subject_too = Column(Boolean)
     gateway_to_mail = Column(Boolean)
     gateway_to_news = Column(Boolean)
-    linked_newsgroup = Column(Unicode)
+    linked_newsgroup = Column(SAUnicode)
 
     # Miscellaneous
     obscure_addresses = Column(Boolean)
