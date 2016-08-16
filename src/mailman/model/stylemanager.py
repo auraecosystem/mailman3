@@ -19,6 +19,7 @@
 
 from mailman import public
 from mailman.database.transaction import dbconnection
+from mailman.interfaces.mailinglist import IAcceptableAliasSet
 from mailman.interfaces.stylemanager import (
     IStyleManager, NoSuchStyleError, StyleInUseError)
 from mailman.interfaces.styles import StyleUpdatedEvent
@@ -138,6 +139,12 @@ class StyleManager:
             raise NoSuchStyleError(style_id)
         mlist.style_id = style_id
         attributes = style.attributes
+        acceptable_aliases = attributes.pop('accpetable_aliases', None)
+        if acceptable_aliases is not None:
+            alias_set = IAcceptableAliasSet(mlist)
+            alias_set.clear()
+            for alias in acceptable_aliases:
+                alias_set.add(alias)
         for attribute in attributes.keys():
             setattr(mlist, attribute, attributes[attribute])
 

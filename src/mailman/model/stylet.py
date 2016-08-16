@@ -59,6 +59,7 @@ class Stylet(Model):
     is_immutable = Column(Boolean)
 
     # Attributes related to List identity.
+    acceptable_aliases = Column(PickleType)
     advertised = Column(Boolean)
     allow_list_posts = Column(Boolean)
     anonymous_list = Column(Boolean)

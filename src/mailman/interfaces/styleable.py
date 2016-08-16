@@ -36,6 +36,15 @@ class Viewability(Enum):
 class IStyleable(Interface):
     # Attributes related to List identity
 
+    acceptable_aliases = Attribute(
+        """Alias names which qualify as explicit to or cc destination names
+        for this list. Alternate addresses that are acceptable when
+        `require_explicit_destination' is enabled. This option takes a
+        list of regular expressions, one per line, which is matched
+        against every recipient address in the message. The matching is
+        performed with Python's re.match() function, meaning they are
+        anchored to the start of the string.""")
+
     advertised = Attribute(
         """Advertise this mailing list when people ask for an overview of the
         available mailing lists.""")
