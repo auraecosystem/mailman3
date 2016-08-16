@@ -34,15 +34,15 @@ class TestStyletManager(unittest.TestCase):
         self.stylet1 = getUtility(IStyletManager).register(
             'test1', {'advertised': True, 'max_message_size': 5})
         self.stylet2 = getUtility(IStyletManager).register(
-            'test2', {'footer_uri': 'someuri', 'header_uri': 'anotheruri'},
+            'test2', {'member_moderation_notice': 'text', 'advertised': False},
             list_id='test')
         self.stylet3 = getUtility(IStyletManager).register(
-            'test3', {'goodbye_message_uri': 'myuri'}, domain='tester.com')
+            'test3', {'allow_list_posts': True}, domain='tester.com')
         self.stylet4 = getUtility(IStyletManager).register(
             'test1', {'allow_list_posts': False}, list_id='test')
         self.stylet5 = getUtility(IStyletManager).register(
             'test4', {'advertised': False, 'max_message_size': 5,
-                      'header_uri': 'someuri'})
+                      'member_moderation_notice': 'notice'})
         self.base_style = getUtility(IStyleManager).get_style('Legacy Default',
                                                               list_id=None,
                                                               domain=None)
@@ -107,7 +107,7 @@ class TestStyletManager(unittest.TestCase):
 
     def test_unregister_an_immutable_stylet(self):
         stylet = getUtility(IStyletManager).register(
-            'immutable', {'goodbye_message_uri': 'uri'})
+            'immutable', {'advertised': False})
         stylet.is_immutable = True
         getUtility(IStyletManager).unregister(stylet.stylet_id)
 

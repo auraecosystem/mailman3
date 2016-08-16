@@ -35,11 +35,10 @@ class TestStyleManager(unittest.TestCase):
         self.stylet1 = getUtility(IStyletManager).register(
             'test1', {'advertised': True, 'allow_list_posts': True,
                       'digests_enabled': True, 'display_name': 'test',
-                      'footer_uri': 'oneuri', 'goodbye_message_uri': 'uri',
-                      'header_uri': 'onemoreuri', 'topics_enabled': True})
+                      'max_message_size': 5, 'topics_enabled': True})
         self.stylet2 = getUtility(IStyletManager).register(
             'test2', {'digests_enabled': True, 'volume': 5,
-                      'advertised': False, 'footer_uri': 'otheruri',
+                      'advertised': False, 'member_moderation_notice': 'text',
                       'topics_enabled': False, 'allow_list_posts': True})
         self.base_style = getUtility(IStyleManager).get_style('Legacy Default',
                                                               list_id=None,

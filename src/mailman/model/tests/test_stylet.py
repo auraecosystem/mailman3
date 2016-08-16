@@ -36,7 +36,7 @@ class TestStylet(unittest.TestCase):
     def setUp(self):
         self._events = []
         self.stylet = getUtility(IStyletManager).register(
-            'test', {'goodbye_message_uri': 'someuri'})
+            'test', {'advertised': True})
 
     def _record_event(self, event):
         self._events.append(event)
@@ -44,13 +44,13 @@ class TestStylet(unittest.TestCase):
     def test_create_duplicate_stylet(self):
         with self.assertRaises(StyletAlreadyExistsError) as cm:
             getUtility(IStyletManager).register(
-                'test', {'goodbye_message_uri': 'someuri'})
+                'test', {'advertised': True})
         self.assertEqual(cm.exception.name, self.stylet.name)
 
     def test_create_stylet_with_invalid_attributes(self):
         with self.assertRaises(BadStyletSpecificationError) as cm:
             getUtility(IStyletManager).register(
-                'new', {'goodbye_message_uri': 'newuri',
+                'new', {'send_goodbye_message': False,
                         'invalid_attribute': 'value',
                         'a_invalid_attribute': 5})
         self.assertEqual(len(cm.exception.attributes), 2)
@@ -61,22 +61,22 @@ class TestStylet(unittest.TestCase):
         # Test that updating a stylet fires the expected events.
         with event_subscribers(self._record_event):
             with transaction():
-                self.stylet.goodbye_message_uri = 'anotheruri'
-                self.stylet.header_uri = 'onemoreuri'
+                self.stylet.advertised = True
+                self.stylet.send_welcome_message = False
         self.assertEqual(len(self._events), 1)
         self.assertIsInstance(self._events[0], StyletUpdatedEvent)
         self.assertEqual(self._events[0].stylet_id, self.stylet.stylet_id)
 
     def test_cannot_change_immutable_stylet(self):
         im_stylet = getUtility(IStyletManager).register(
-            'immutable', {'goodbye_message_uri': 'someuri'})
+            'immutable', {'send_goodbye_message': False})
         im_stylet.is_immutable = True
         with self.assertRaises(StyletUpdateError) as cm:
-            im_stylet.goodbye_message_uri = 'anotheruri'
-            im_stylet.header_uri = 'onemoreuri'
+            im_stylet.send_goodbye_message = True
+            im_stylet.advertised = True
         self.assertEqual(cm.exception.stylet_id, im_stylet.stylet_id)
-        self.assertEqual(im_stylet.goodbye_message_uri, 'someuri')
-        self.assertEqual(im_stylet.header_uri, None)
+        self.assertEqual(im_stylet.send_goodbye_message, False)
+        self.assertEqual(im_stylet.advertised, None)
 
     def test_cannot_set_stylet_name_attribute(self):
         with self.assertRaises(AttributeError):
@@ -85,7 +85,7 @@ class TestStylet(unittest.TestCase):
 
     def test_new_name_of_an_existing_stylet_must_be_unique(self):
         test_stylet = getUtility(IStyletManager).register(
-            'changeme', {'goodbye_message_uri': 'someuri'})
+            'changeme', {'send_goodbye_message': False})
         with self.assertRaises(StyletAlreadyExistsError) as cm:
             test_stylet.rename('test')
         self.assertEqual(cm.exception.name, 'test')
@@ -101,18 +101,18 @@ class TestStylet(unittest.TestCase):
         test_stylet = getUtility(IStyletManager).register(
             'changeme', {'advertised': True,
                          'max_message_size': 5,
-                         'footer_uri': 'footer'})
+                         'member_moderation_notice': 'notice'})
         attributes = test_stylet.attributes
         self.assertEqual(len(attributes), 3)
         self.assertEqual(attributes, {'advertised': True,
                                       'max_message_size': 5,
-                                      'footer_uri': 'footer'})
+                                      'member_moderation_notice': 'notice'})
 
     def test_viewability(self):
         stylet_1 = getUtility(IStyletManager).register(
             'test_stylet', {'advertised': True}, list_id='test')
         stylet_2 = getUtility(IStyletManager).register(
-            'test_stylet2', {'header_uri': 'uri'}, domain='tester.com')
+            'test_stylet2', {'max_message_size': 5}, domain='tester.com')
         self.assertEqual(self.stylet.viewability, Viewability.system_wide)
         self.assertEqual(stylet_1.viewability, Viewability.list_specific)
         self.assertEqual(stylet_2.viewability, Viewability.domain_wide)

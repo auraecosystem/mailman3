@@ -67,6 +67,15 @@ class IMailingList(IStyleable):
     created_at = Attribute(
         """The date and time that the mailing list was created.""")
 
+    list_name = Attribute("""\
+        The read-only short name of the mailing list.  Note that where a
+        Mailman installation supports multiple domains, this short name may
+        not be unique.  Use the fqdn_listname attribute for a guaranteed
+        unique id for the mailing list.  This short name is always the local
+        part of the posting email address.  For example, if messages are
+        posted to mylist@example.com, then the list_name is 'mylist'.
+        """)
+
     mail_host = Attribute("""\
         The read-only domain name 'hosting' this mailing list.  This is always
         the domain name part of the posting email address, and it may bear no

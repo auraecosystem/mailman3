@@ -66,9 +66,6 @@ class AttributeDictionaries:
                       'mime_is_default_digest': False,
                       'digest_size_threshold': 30,
                       'digest_send_periodic': True,
-                      'digest_header_uri': None,
-                      'digest_footer_uri':
-                      'mailman:///$listname/$language/footer-generic.txt',
                       'digest_volume_frequency': DigestFrequency.monthly,
                       'next_digest_number': 1,
                       'linked_newsgroup': '',
@@ -79,9 +76,6 @@ class AttributeDictionaries:
                       'topics': [],
                       'topics_enabled': False,
                       'topics_bodylines_limit': 5,
-                      'header_uri': None,
-                      'footer_uri':
-                      'mailman:///$listname/$language/footer-generic.txt',
                       'scrub_nondigest': False}
 
     """For stylet controlling settings for basic bounce processing."""
@@ -117,17 +111,13 @@ class AttributeDictionaries:
     Announcement = {'allow_list_posts': False,
                     'send_welcome_message': True,
                     'send_goodbye_message': True,
-                    'anonymous_list': False,
-                    'welcome_message_uri': 'mailman:///welcome.txt',
-                    'goodbye_message_uri': ''}
+                    'anonymous_list': False}
 
     """For stylet controlling settings for standard discussion lists."""
     Discussion = {'allow_list_posts': True,
                   'send_welcome_message': True,
                   'send_goodbye_message': True,
-                  'anonymous_list': False,
-                  'welcome_message_uri': 'mailman:///welcome.txt',
-                  'goodbye_message_uri': ''}
+                  'anonymous_list': False}
 
     """For stylet controlling settings for basic moderation."""
     Moderation = {'max_num_recipients': 10,
@@ -139,7 +129,6 @@ class AttributeDictionaries:
                   message-id: relay.comanche.denmark.eu
                   from: list@listme.com
                   from: .*@uplinkpro.com""",
-                  'header_matches': [],
                   'administrivia': True,
                   'member_moderation_notice': '',
                   'accept_these_nonmembers': [],

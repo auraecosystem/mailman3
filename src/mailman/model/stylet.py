@@ -68,7 +68,6 @@ class Stylet(Model):
     encode_ascii_prefixes = Column(Boolean)
     include_rfc2369_headers = Column(Boolean)
     info = Column(SAUnicode)
-    list_name = Column(SAUnicode)
     post_id = Column(Integer)
     preferred_language = Column(SAUnicode)
     subject_prefix = Column(SAUnicode)
@@ -106,7 +105,6 @@ class Stylet(Model):
     convert_html_to_plaintext = Column(Boolean)
     filter_action = Column(Enum(FilterAction))
     filter_content = Column(Boolean)
-    header_matches = Column(PickleType)
     owner_chain = Column(SAUnicode)
     owner_pipeline = Column(SAUnicode)
     posting_chain = Column(SAUnicode)
@@ -142,19 +140,11 @@ class Stylet(Model):
     # Attributes related to Notifications.
     admin_immed_notify = Column(Boolean)
     admin_notify_mchanges = Column(Boolean)
-    goodbye_message_uri = Column(SAUnicode)
     member_moderation_notice = Column(SAUnicode)
     nonmember_rejection_notice = Column(SAUnicode)
     require_explicit_destination = Column(Boolean)
     send_goodbye_message = Column(Boolean)
     send_welcome_message = Column(Boolean)
-    welcome_message_uri = Column(SAUnicode)
-
-    # Attributes related to Decorators.
-    footer_uri = Column(SAUnicode)
-    header_uri = Column(SAUnicode)
-    digest_footer_uri = Column(SAUnicode)
-    digest_header_uri = Column(SAUnicode)
 
     # Attributes related to Topics.
     topics = Column(PickleType)
