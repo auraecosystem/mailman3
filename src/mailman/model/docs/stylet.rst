@@ -9,13 +9,13 @@ as stylet_id.
     >>> from zope.component import getUtility
     >>> from mailman.interfaces.styletmanager import IStyletManager
     >>> stylet = getUtility(IStyletManager).register(
-    ...     'test_stylet', {'advertised': True,
-    ...                     'send_goodbye_message': False,
-    ...                     'max_message_size': 5})
+    ...     'stylet', {'advertised': True,
+    ...                'send_goodbye_message': False,
+    ...                'max_message_size': 5})
     >>> print(stylet.stylet_id)
     1
     >>> print(stylet.name)
-    test_stylet
+    stylet
 
 
 Viewability and naming
@@ -58,7 +58,7 @@ just like we have registered three stylets having same name 'test_stylet' but
 different viewabilities.
 
     >>> try:
-    >>>     new_stylet = getUtility(IStyletManager).register(
+    ...     new_stylet = getUtility(IStyletManager).register(
     ...         'test_stylet', {'max_message_size': 2}, domain='example.com')
     ... except Exception as e:
     ...     print(e)
@@ -68,7 +68,7 @@ But we can register a stylet having the name 'test_stylet but associated to
 some other domain.
 
     >>> try:
-    >>>     new_stylet = getUtility(IStyletManager).register(
+    ...     new_stylet = getUtility(IStyletManager).register(
     ...         'test_stylet', {'max_message_size': 2}, domain='example.org')
     ... except Exception as e:
     ...     print(e)
@@ -84,7 +84,7 @@ A stylet can be renamed to have a new name.  The new name should also follow
 the existing rules for the naming of a stylet.
 
     >>> print(stylet.name)
-    test_stylet
+    stylet
     >>> stylet.rename('changed_name')
     >>> print(stylet.name)
     changed_name
@@ -100,17 +100,17 @@ anyone(even it can't be made mutable).
     False
     >>> stylet.is_immutable = True
     >>> try:
-    >>>     stylet.advertised = False
-    >>> catch Exception as e:
-    >>>     print(e)
+    ...     stylet.advertised = False
+    ... except Exception as e:
+    ...     print(e)
     An immutable stylet cannot be changed.
 
 An immutable can't be renamed as well.
 
     >>> try:
-    >>>     stylet.rename('no_change')
-    >>> catch Exception as e:
-    >>>     print(e)
+    ...     stylet.rename('no_change')
+    ... except Exception as e:
+    ...     print(e)
     An immutable stylet cannot be changed.
 
 
@@ -122,5 +122,7 @@ accessed using the 'attributes' attribute.  Its a dict containning all
 the styleable attributes for which this stylet defines a value as key 
 value pairs.
 
-    >>> print(stylet.attributes)
-    {'advertised': True, 'send_goodbye_message': True, 'max_message_size': 5}
+    >>> print(stylet.attributes == {'advertised': True,
+    ...                             'send_goodbye_message': False,
+    ...                             'max_message_size': 5})
+    True
