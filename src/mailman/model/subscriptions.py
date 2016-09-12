@@ -30,6 +30,7 @@ from mailman.model.member import Member
 from mailman.model.user import User
 from mailman.utilities.queries import QuerySequence
 from operator import attrgetter
+from sqlalchemy.orm import aliased
 from sqlalchemy.orm.exc import MultipleResultsFound, NoResultFound
 from zope.component import getUtility
 from zope.interface import implementer
@@ -137,6 +138,20 @@ class SubscriptionService:
             # sites don't have to import from SQLAlchemy, resulting in a layer
             # violation.
             raise TooManyMembersError(subscriber, list_id, role)
+
+    @dbconnection
+    def find_emails(self, store, subscriber, list_id):
+        """See `ISubscriptionService`"""
+        if subscriber is None or list_id is None:
+            return None
+        a1, a2 = aliased(Address), aliased(Address)
+        q_address = store.query(a1).join(
+            Member, Member.address_id == a1.id).join(
+            a2, a1.user_id == a2.user_id)
+        # apply email and list id filters
+        q_address = q_address.filter(
+            Member.list_id == list_id, a2.email == subscriber).all()
+        return q_address
 
     def __iter__(self):
         yield from self.get_members()

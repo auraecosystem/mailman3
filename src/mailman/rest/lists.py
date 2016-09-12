@@ -30,6 +30,7 @@ from mailman.interfaces.mailinglist import IListArchiverSet
 from mailman.interfaces.member import MemberRole
 from mailman.interfaces.styles import IStyleManager
 from mailman.interfaces.subscriptions import ISubscriptionService
+from mailman.rest.addresses import AddressEmails
 from mailman.rest.bans import BannedEmails
 from mailman.rest.header_matches import HeaderMatches
 from mailman.rest.helpers import (
@@ -57,6 +58,13 @@ def member_matcher(segments):
         # Not a valid role.
         return None
     return (), dict(role=role, email=segments[1]), ()
+
+
+def email_matcher(segments):
+    if len(segments) != 2 or segments[0] != 'emails':
+        return None
+    else:
+        return (), dict(email=segments[1]), ()
 
 
 def roster_matcher(segments):
@@ -149,6 +157,18 @@ class AList(_ListBase):
         if member is None:
             return NotFound(), []
         return AMember(member.member_id)
+
+    @child(email_matcher)
+    def emails(self, context, segments, email):
+        """Return the list of all emails of a user
+        subscibed to the list"""
+        if self._mlist is None:
+            return NotFound(), []
+        emails = getUtility(ISubscriptionService).find_emails(
+            email, self._mlist.list_id)
+        if emails is None:
+            return NotFound(), []
+        return AddressEmails(emails)
 
     @child(roster_matcher)
     def roster(self, context, segments, role):

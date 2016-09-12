@@ -146,6 +146,21 @@ class ISubscriptionService(Interface):
             more than one membership.
         """
 
+    def find_emails(subscriber, list_id):
+        """An user can have multiple emails. Search for all emails of a user
+        attached to the given email address and subscibed to the given
+        list_id.
+
+        :param subscriber: The email address of the user.
+        :type subscriber: string
+        :param list_id: The list id of the mailing list to search for the
+            subscriber's all subscribed emails.
+        :type list_id: string
+        :return: The list of address matching the given criteria
+            or empty list if no address match the criteria.
+        :rtype: list of 'IAddress' or []
+        """
+
     def __iter__():
         """See `get_members()`."""
 

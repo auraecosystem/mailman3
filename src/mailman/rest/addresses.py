@@ -259,3 +259,23 @@ class AddressMemberships(MemberCollection):
         return sorted((member for member in user.memberships.members
                        if member.address == self._address),
                       key=membership_key)
+
+
+@public
+class AddressEmails(_AddressBase):
+    """The emails from list of `IAddress`"""
+
+    def __init__(self, addresses):
+        """
+        :param addresses: list or a single `IAddress` object
+        :type addresses: list or String
+        """
+        super().__init__()
+        if not isinstance(addresses, list):
+            self._addresses = addresses
+        else:
+            self._addresses = list(addresses)
+
+    def on_get(self, request, response):
+        emails = dict(emails=[address.email for address in self._addresses])
+        okay(response, etag(emails))
