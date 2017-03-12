@@ -31,6 +31,8 @@ class Confirm:
 
     name = 'confirm'
     argument_description = 'token'
+    min_args = 1
+    max_args = 1
     description = _('Confirm a subscription request.')
     short_description = description
 

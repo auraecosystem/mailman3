@@ -192,12 +192,17 @@ class CommandRunner(Runner):
             if command is None:
                 print(_('No such command: $command_name'), file=results)
             else:
-                status = command.process(
-                    mlist, msg, msgdata, parts, results)
-                assert status in ContinueProcessing, (
-                    'Invalid status: %s' % status)
-                if status == ContinueProcessing.no:
-                    break
+                if len(parts) < command.min_args:
+                    print(_('Missing required arguments for command:'
+                            ' $command_name, $command.argument_description'),
+                          file=results)
+                else:
+                    status = command.process(
+                        mlist, msg, msgdata, parts, results)
+                    assert status in ContinueProcessing, (
+                        'Invalid status: %s' % status)
+                    if status == ContinueProcessing.no:
+                        break
         # All done.  Strip blank lines and send the response.
         lines = [line.strip() for line in finder.command_lines if line]
         if len(lines) > 0:

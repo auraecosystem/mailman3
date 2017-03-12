@@ -44,6 +44,10 @@ class IEmailCommand(Interface):
 
     argument_description = Attribute('Description of command arguments.')
 
+    min_args = Attribute("Minimal number of required command arguments.")
+
+    max_args = Attribute("Maximum number of command arguments.")
+
     description = Attribute('Command help.')
 
     def process(mlist, msg, msgdata, arguments, results):

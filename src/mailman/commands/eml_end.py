@@ -30,6 +30,8 @@ class End:
 
     name = 'end'
     argument_description = ''
+    min_args = 0
+    max_args = 0
     description = _('Stop processing commands.')
     short_description = description
 

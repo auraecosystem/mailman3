@@ -58,6 +58,8 @@ class Join:
     name = 'join'
     # XXX 2012-02-29 BAW: DeliveryMode.summary is not yet supported.
     argument_description = '[digest=<no|mime|plain>]'
+    min_args = 0
+    max_args = 1
     description = _("""\
 You will be asked to confirm your subscription request and you may be issued a
 provisional password.
@@ -148,6 +150,8 @@ class Leave:
 
     name = 'leave'
     argument_description = ''
+    min_args = 0
+    max_args = 0
     description = _("""Leave this mailing list.
 
 You may be asked to confirm your request.""")

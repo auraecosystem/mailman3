@@ -35,6 +35,8 @@ class Help:
 
     name = 'help'
     argument_description = '[command]'
+    min_args = 0
+    max_args = 1
     description = _('Get help about available email commands.')
     short_description = description
 

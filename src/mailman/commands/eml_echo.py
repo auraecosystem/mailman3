@@ -33,6 +33,8 @@ class Echo:
 
     name = 'echo'
     argument_description = '[args]'
+    min_args = 0
+    max_args = -1
     description = _('Echo back your arguments.')
     short_description = description
 

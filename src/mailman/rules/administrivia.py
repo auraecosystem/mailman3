@@ -24,24 +24,6 @@ from mailman.interfaces.rules import IRule
 from public import public
 from zope.interface import implementer
 
-# The list of email commands we search for in the Subject header and payload.
-# We probably should get this information from the actual implemented
-# commands.
-EMAIL_COMMANDS = {
-    # keyword: (minimum #args, maximum #args)
-    'confirm':     (1, 1),
-    'help':        (0, 0),
-    'info':        (0, 0),
-    'lists':       (0, 0),
-    'options':     (0, 0),
-    'password':    (2, 2),
-    'remove':      (0, 0),
-    'set':         (3, 3),
-    'subscribe':   (0, 3),
-    'unsubscribe': (0, 1),
-    'who':         (0, 2),
-    }
-
 
 @public
 @implementer(IRule)
@@ -84,10 +66,12 @@ class Administrivia:
         # if it looks like a command with the min-to-max number of arguments.
         for line in lines_to_check:
             words = [word.lower() for word in line.split()]
-            if words[0] not in EMAIL_COMMANDS:
+            if words[0] not in config.commands:
                 # This is not an administrivia command.
                 continue
-            minargs, maxargs = EMAIL_COMMANDS[words[0]]
-            if minargs <= len(words) - 1 <= maxargs:
+            command = config.commands.get(words[0])
+            count = len(words) - 1
+            if command.min_args <= count \
+                    and (count <= command.max_args or command.max_args == -1):
                 return True
         return False
