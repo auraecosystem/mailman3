@@ -22,7 +22,8 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
-from mailman.testing.helpers import call_api, get_queue_messages
+from mailman.testing.helpers import (
+    call_api, generate_api_url, get_queue_messages)
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
@@ -36,7 +37,7 @@ Message-ID: <ant>
 """
 
 
-class TestQueues(unittest.TestCase):
+class QueuesTests(object):
     layer = RESTLayer
 
     def setUp(self):
@@ -46,13 +47,13 @@ class TestQueues(unittest.TestCase):
     def test_missing_queue(self):
         # Trying to print a missing queue gives a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/queues/notaq')
+            call_api(generate_api_url(self.api_version, '/queues/notaq'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_no_such_list(self):
         # POSTing to a queue with a bad list-id gives a 400.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/queues/bad', {
+            call_api(generate_api_url(self.api_version, '/queues/bad'), {
                 'list_id': 'nosuchlist.example.com',
                 'text': TEXT,
                 })
@@ -62,14 +63,16 @@ class TestQueues(unittest.TestCase):
         # Injecting a message leaves the message in the queue.
         starting_messages = get_queue_messages('bad')
         self.assertEqual(len(starting_messages), 0)
-        content, response = call_api('http://localhost:9001/3.0/queues/bad', {
+        content, response = call_api(generate_api_url(
+            self.api_version, '/queues/bad'), {
             'list_id': 'test.example.com',
             'text': TEXT})
         self.assertEqual(response.status_code, 201)
         location = response.headers['location']
         filebase = location.split('/')[-1]
         # The message is in the 'bad' queue.
-        content, response = call_api('http://localhost:9001/3.0/queues/bad')
+        content, response = call_api(generate_api_url(
+            self.api_version, '/queues/bad'))
         files = content['files']
         self.assertEqual(len(files), 1)
         self.assertEqual(files[0], filebase)
@@ -91,7 +94,8 @@ class TestQueues(unittest.TestCase):
 
     def test_delete_file(self):
         # Inject a file, then delete it.
-        content, response = call_api('http://localhost:9001/3.0/queues/bad', {
+        content, response = call_api(generate_api_url(
+            self.api_version, '/queues/bad'), {
             'list_id': 'test.example.com',
             'text': TEXT})
         location = response.headers['location']
@@ -100,3 +104,11 @@ class TestQueues(unittest.TestCase):
         content, response = call_api(location, method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(len(config.switchboards['bad'].files), 0)
+
+
+class TestQueues30(QueuesTests, unittest.TestCase):
+    api_version = '3.0'
+
+
+class TestQueues31(QueuesTests, unittest.TestCase):
+    api_version = '3.1'

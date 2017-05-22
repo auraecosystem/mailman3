@@ -25,19 +25,19 @@ from mailman.config import config
 from mailman.core.system import system
 from mailman.database.transaction import transaction
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import call_api
+from mailman.testing.helpers import call_api, generate_api_url
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class TestRoot(unittest.TestCase):
+class RootTests(object):
     layer = RESTLayer
 
     def test_root_system_backward_compatibility(self):
         # The deprecated path for getting system version information points
         # you to the new URL.
-        url = 'http://localhost:9001/3.0/system'
+        url = generate_api_url(self.api_version, '/system')
         new = '{}/versions'.format(url)
         json, response = call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)
@@ -46,7 +46,7 @@ class TestRoot(unittest.TestCase):
 
     def test_system_versions(self):
         # System version information is available via REST.
-        url = 'http://localhost:9001/3.0/system/versions'
+        url = generate_api_url(self.api_version, '/system/versions')
         json, response = call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)
         self.assertEqual(json['python_version'], system.python_version)
@@ -55,25 +55,27 @@ class TestRoot(unittest.TestCase):
     def test_path_under_root_does_not_exist(self):
         # Accessing a non-existent path under root returns a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/does-not-exist')
+            call_api(generate_api_url(self.api_version, '/does-not-exist'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_system_url_not_preferences(self):
         # /system/foo where `foo` is not `preferences`.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/foo')
+            call_api(generate_api_url(self.api_version, '/system/foo'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_system_preferences_are_read_only(self):
         # /system/preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/preferences', {
+            call_api(generate_api_url(
+                self.api_version, '/system/preferences'), {
                      'acknowledge_posts': True,
                      }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         # /system/preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/preferences', {
+            call_api(generate_api_url(
+                self.api_version, '/system/preferences'), {
                 'acknowledge_posts': False,
                 'delivery_mode': 'regular',
                 'delivery_status': 'enabled',
@@ -92,7 +94,7 @@ class TestRoot(unittest.TestCase):
 
     def test_no_basic_auth(self):
         # If Basic Auth credentials are missing, it is a 401 error.
-        response = requests.get('http://localhost:9001/3.0/system')
+        response = requests.get(generate_api_url(self.api_version, '/system'))
         self.assertEqual(response.status_code, 401)
         json = response.json()
         self.assertEqual(json['title'], '401 Unauthorized')
@@ -101,7 +103,7 @@ class TestRoot(unittest.TestCase):
     def test_unauthorized(self):
         # Bad Basic Auth credentials results in a 401 error.
         response = requests.get(
-            'http://localhost:9001/3.0/system',
+            generate_api_url(self.api_version, '/system'),
             auth=('baduser', 'badpass'))
         self.assertEqual(response.status_code, 401)
         json = response.json()
@@ -112,71 +114,91 @@ class TestRoot(unittest.TestCase):
         # Only <api>/reserved/uids/orphans is a defined resource.  DELETEing
         # anything else gives a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/reserved/uids/assigned',
+            call_api(generate_api_url(
+                self.api_version, '/reserved/uids/assigned'),
                      method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_system_pipelines_are_exposed(self):
-        json, response = call_api('http://localhost:9001/3.0/system/pipelines')
+        json, response = call_api(generate_api_url(
+            self.api_version, '/system/pipelines'))
         self.assertEqual(json['pipelines'], sorted(config.pipelines))
 
     def test_system_pipelines_bad_request(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/pipelines/bogus')
+            call_api(generate_api_url(
+                self.api_version, '/system/pipelines/bogus'))
         self.assertEqual(cm.exception.code, 400)
 
     def test_system_pipelines_are_read_only(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/pipelines', {
+            call_api(generate_api_url(self.api_version, '/system/pipelines'), {
                 'pipelines': ['pipeline_1', 'pipeline_2']
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/pipelines', {
+            call_api(generate_api_url(self.api_version, '/system/pipelines'), {
                 'pipelines': ['pipeline_1', 'pipeline_2']
                 }, method='PUT')
         self.assertEqual(cm.exception.code, 405)
 
     def test_system_chains_are_exposed(self):
-        json, response = call_api('http://localhost:9001/3.0/system/chains')
+        json, response = call_api(generate_api_url(
+            self.api_version, '/system/chains'))
         self.assertEqual(json['chains'], sorted(config.chains))
 
     def test_system_chains_bad_request(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/chains/bogus')
+            call_api(generate_api_url(self.api_version, '/system/chains/bogus'))
         self.assertEqual(cm.exception.code, 400)
 
     def test_system_chains_are_read_only(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/chains', {
+            call_api(generate_api_url(self.api_version, '/system/chains'), {
                 'chains': ['chain_1', 'chain_2']
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/system/chains', {
+            call_api(generate_api_url(self.api_version, '/system/chains'), {
                 'chains': ['chain_1', 'chain_2']
                 }, method='PUT')
         self.assertEqual(cm.exception.code, 405)
 
 
-class TestSiteTemplates(unittest.TestCase):
+class TestSiteTemplates(object):
     """Test /uris"""
 
     layer = RESTLayer
 
-    def test_no_templates_for_api_30(self):
+
+class TestRoot30(RootTests, unittest.TestCase):
+    api_version = '3.0'
+
+
+class TestRoot31(RootTests, unittest.TestCase):
+    api_version = '3.1'
+
+
+class TestSiteTemplates30(TestSiteTemplates, unittest.TestCase):
+    api_version = '3.0'
+
+    def test_no_templates(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/uris')
+            call_api(generate_api_url(self.api_version, '/uris'))
         self.assertEqual(cm.exception.code, 404)
+
+
+class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
+    api_version = '3.1'
 
     def test_path_too_long(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.1/uris/foo/bar')
+            call_api(generate_api_url(self.api_version, '/uris/foo/bar'))
         self.assertEqual(cm.exception.code, 400)
 
     def test_get_unknown_uri(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.1/uris/not:a:template')
+            call_api(generate_api_url(self.api_version, '/uris/not:a:template'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_all_uris(self):
@@ -191,32 +213,32 @@ class TestSiteTemplates(unittest.TestCase):
                 'a user', 'the password',
                 )
         json, response = call_api(
-            'http://localhost:9001/3.1/uris')
+            generate_api_url(self.api_version, '/uris'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['start'], 0)
         self.assertEqual(json['total_size'], 2)
         self.assertEqual(
             json['self_link'],
-            'http://localhost:9001/3.1/uris')
+            generate_api_url(self.api_version, '/uris'))
         self.assertEqual(json['entries'], [
             {'http_etag': '"063fd6635a6035a4b7e939a304fcbd16571aa662"',
              'name': 'list:user:notice:goodbye',
              'password': 'the password',
-             'self_link': ('http://localhost:9001/3.1'
-                           '/uris/list:user:notice:goodbye'),
+             'self_link': (generate_api_url(
+                 self.api_version, '/uris/list:user:notice:goodbye')),
              'uri': 'http://example.com/goodbye',
              'username': 'a user',
              },
             {'http_etag': '"5c4ec63b2a0a50f96483ec85b94b80ee092af792"',
              'name': 'list:user:notice:welcome',
-             'self_link': ('http://localhost:9001/3.1'
-                           '/uris/list:user:notice:welcome'),
+             'self_link': (generate_api_url(
+                 self.api_version, '/uris/list:user:notice:welcome')),
              'uri': 'http://example.com/welcome',
              }])
 
     def test_patch_uris(self):
         json, response = call_api(
-            'http://localhost:9001/3.1/uris', {
+            generate_api_url(self.api_version, '/uris'), {
                 'list:user:notice:welcome': 'http://example.org/welcome',
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 }, method='PATCH')
@@ -233,7 +255,7 @@ class TestSiteTemplates(unittest.TestCase):
 
     def test_patch_uris_with_credentials(self):
         json, response = call_api(
-            'http://localhost:9001/3.1/uris', {
+            generate_api_url(self.api_version, '/uris'), {
                 'list:user:notice:welcome': 'http://example.org/welcome',
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 'password': 'some password',
@@ -253,7 +275,7 @@ class TestSiteTemplates(unittest.TestCase):
     def test_patch_uris_with_partial_credentials(self):
         with self.assertRaises(HTTPError) as cm:
             call_api(
-                'http://localhost:9001/3.1/uris', {
+                generate_api_url(self.api_version, '/uris'), {
                     'list:user:notice:welcome': 'http://example.org/welcome',
                     'list:user:notice:goodbye': 'http://example.org/goodbye',
                     'username': 'anne.person',
@@ -262,7 +284,7 @@ class TestSiteTemplates(unittest.TestCase):
 
     def test_put_all_uris(self):
         json, response = call_api(
-            'http://localhost:9001/3.1/uris', {
+            generate_api_url(self.api_version, '/uris'), {
                 'domain:admin:notice:new-list': '',
                 'list:admin:action:post': '',
                 'list:admin:action:subscribe': '',
@@ -323,7 +345,7 @@ class TestSiteTemplates(unittest.TestCase):
                 'a user', 'the password',
                 )
         json, response = call_api(
-            'http://localhost:9001/3.1/uris',
+            generate_api_url(self.api_version, '/uris'),
             method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertIsNone(manager.raw('list:user:notice:welcome', None))
@@ -334,32 +356,32 @@ class TestSiteTemplates(unittest.TestCase):
             getUtility(ITemplateManager).set(
                 'list:user:notice:welcome', None,
                 'http://example.com/welcome')
-        json, response = call_api(
-            'http://localhost:9001/3.1/uris/list:user:notice:welcome')
+        json, response = call_api(generate_api_url(
+            self.api_version, '/uris/list:user:notice:welcome'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json, {
             'http_etag': '"86e360d83197561d50826ad6d15e9c30923b82d6"',
-            'self_link': ('http://localhost:9001/3.1'
-                          '/uris/list:user:notice:welcome'),
+            'self_link': (generate_api_url(
+                self.api_version, '/uris/list:user:notice:welcome')),
             'uri': 'http://example.com/welcome',
             })
 
     def test_get_a_bad_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.1/uris/list:user:notice:notemplate')
+            call_api(generate_api_url(
+                self.api_version, '/uris/list:user:notice:notemplate'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_unset_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.1/uris/list:user:notice:welcome')
+            call_api(generate_api_url(
+                self.api_version, '/uris/list:user:notice:welcome'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_url_with_too_many_parameters(self):
         with self.assertRaises(HTTPError) as cm:
             call_api(
-                'http://localhost:9001/3.1/uris', {
+                generate_api_url(self.api_version, '/uris'), {
                     'list:user:notice:welcome': 'http://example.org/welcome',
                     'list:user:notice:goodbye': 'http://example.org/goodbye',
                     'secret': 'some password',

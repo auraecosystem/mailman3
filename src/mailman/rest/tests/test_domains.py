@@ -24,13 +24,13 @@ from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import call_api
+from mailman.testing.helpers import call_api, generate_api_url
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class TestDomains(unittest.TestCase):
+class DomainsTests(object):
     layer = RESTLayer
 
     def setUp(self):
@@ -45,14 +45,15 @@ class TestDomains(unittest.TestCase):
             owner=['someone@example.com', 'secondowner@example.com'],
             )
         content, response = call_api(
-            'http://localhost:9001/3.0/domains', data, method="POST")
+            generate_api_url(self.api_version, '/domains'), data,
+            method="POST")
         self.assertEqual(response.status_code, 201)
 
     def test_patch_domain_description(self):
         # Patch the example.com description.
         data = {'description': 'Patched example domain'}
         content, response = call_api(
-            'http://localhost:9001/3.0/domains/example.com',
+            generate_api_url(self.api_version, '/domains/example.com'),
             data,
             method='PATCH')
         self.assertEqual(response.status_code, 204)
@@ -80,7 +81,7 @@ class TestDomains(unittest.TestCase):
         # Patch the example.com owner.
         data = {'owner': 'anne@example.com'}
         content, response = call_api(
-            'http://localhost:9001/3.0/domains/example.com',
+            generate_api_url(self.api_version, '/domains/example.com'),
             data,
             method='PATCH')
         self.assertEqual(response.status_code, 204)
@@ -94,7 +95,7 @@ class TestDomains(unittest.TestCase):
         # Patch the example.com owner.
         data = {'owner': ['anne@example.com', 'other@example.net']}
         content, response = call_api(
-            'http://localhost:9001/3.0/domains/example.com',
+            generate_api_url(self.api_version, '/domains/example.com'),
             data,
             method='PATCH')
         self.assertEqual(response.status_code, 204)
@@ -109,7 +110,7 @@ class TestDomains(unittest.TestCase):
         data = {'mail_host': 'example.net'}
         with self.assertRaises(HTTPError) as cm:
             call_api(
-                'http://localhost:9001/3.0/domains/example.com',
+                generate_api_url(self.api_version, '/domains/example.com'),
                 data,
                 method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -117,7 +118,7 @@ class TestDomains(unittest.TestCase):
     def test_domain_create_with_single_owner(self):
         # Creating domain with single owner should not raise InvalidEmailError.
         content, response = call_api(
-            'http://localhost:9001/3.0/domains', dict(
+            generate_api_url(self.api_version, '/domains'), dict(
                 mail_host='example.net',
                 owner='anne@example.com',
                 ),
@@ -146,42 +147,44 @@ class TestDomains(unittest.TestCase):
     def test_bogus_endpoint_extension(self):
         # /domains/<domain>/lists/<anything> is not a valid endpoint.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.com'
-                     '/lists/wrong')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/lists/wrong'))
         self.assertEqual(cm.exception.code, 400)
 
     def test_bogus_endpoint(self):
         # /domains/<domain>/<!lists> does not exist.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.com/wrong')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/wrong'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_lists_are_deleted_when_domain_is_deleted(self):
         # /domains/<domain> DELETE removes all associated mailing lists.
         with transaction():
             create_list('ant@example.com')
-        content, response = call_api(
-            'http://localhost:9001/3.0/domains/example.com', method='DELETE')
+        content, response = call_api(generate_api_url(
+            self.api_version, '/domains/example.com'), method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertIsNone(getUtility(IListManager).get('ant@example.com'))
 
     def test_missing_domain(self):
         # You get a 404 if you try to access a nonexisting domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/does-not-exist.com')
+            call_api(generate_api_url(
+                self.api_version, '/domains/does-not-exist.com'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_missing_domain_lists(self):
         # You get a 404 if you try to access the mailing lists of a
         # nonexisting domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.0/domains/does-not-exist.com/lists')
+            call_api(generate_api_url(
+                self.api_version, '/domains/does-not-exist.com/lists'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_create_existing_domain(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains', dict(
+            call_api(generate_api_url(self.api_version, '/domains'), dict(
                 mail_host='example.com',
                 ))
         self.assertEqual(cm.exception.code, 400)
@@ -189,87 +192,120 @@ class TestDomains(unittest.TestCase):
     def test_double_delete(self):
         # You cannot delete a domain twice.
         content, response = call_api(
-            'http://localhost:9001/3.0/domains/example.com',
+            generate_api_url(self.api_version, '/domains/example.com'),
             method='DELETE')
         self.assertEqual(response.status_code, 204)
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.com',
+            call_api(generate_api_url(self.api_version, '/domains/example.com'),
                      method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
 
-class TestDomainOwners(unittest.TestCase):
+class DomainOwnersTests(object):
     layer = RESTLayer
 
     def test_get_missing_domain_owners(self):
         # Try to get the owners of a missing domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.net/owners')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.net/owners'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_domain_owners_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.0/domains/example.com/owners/bogus')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/owners/bogus'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_post_to_missing_domain_owners(self):
         # Try to add owners to a missing domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.net/owners', (
-                ('owner', 'dave@example.com'), ('owner', 'elle@example.com'),
-                ))
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.net/owners'), (
+                         ('owner', 'dave@example.com'),
+                         ('owner', 'elle@example.com'),
+                     ))
         self.assertEqual(cm.exception.code, 404)
 
     def test_delete_missing_domain_owners(self):
         # Try to delete the owners of a missing domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.net/owners',
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.net/owners'),
                      method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_post(self):
         # Send POST data with an invalid attribute.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.com/owners', (
-                ('guy', 'dave@example.com'), ('gal', 'elle@example.com'),
-                ))
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/owners'), (
+                         ('guy', 'dave@example.com'),
+                         ('gal', 'elle@example.com'),
+                     ))
         self.assertEqual(cm.exception.code, 400)
 
     def test_bad_delete(self):
         # Send DELETE with any data.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.com/owners', {
-                'owner': 'dave@example.com',
-                }, method='DELETE')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/owners'), {
+                         'owner': 'dave@example.com',
+                     }, method='DELETE')
         self.assertEqual(cm.exception.code, 400)
 
 
-class TestDomainTemplates(unittest.TestCase):
+class DomainTemplatesTests(object):
     """Test /domains/<mail-host>/uris"""
 
     layer = RESTLayer
 
-    def test_no_templates_for_api_30(self):
+
+class TestDomains30(DomainsTests, unittest.TestCase):
+    api_version = '3.0'
+
+
+class TestDomains31(DomainsTests, unittest.TestCase):
+    api_version = '3.1'
+
+
+class TestDomainOwners30(DomainOwnersTests, unittest.TestCase):
+    api_version = '3.0'
+
+
+class TestDomainOwners31(DomainOwnersTests, unittest.TestCase):
+    api_version = '3.1'
+
+
+class TestDomainTemplates30(DomainTemplatesTests, unittest.TestCase):
+    api_version = '3.0'
+
+    def test_no_templates(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/domains/example.com/uris')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/uris'))
         self.assertEqual(cm.exception.code, 404)
+
+
+class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
+    api_version = '3.1'
 
     def test_no_templates_for_missing_list(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.1/domains/example.org/uris')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.org/uris'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_path_too_long(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.1/domains/example.com/uris'
-                     '/foo/bar')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/uris/foo/bar'))
         self.assertEqual(cm.exception.code, 400)
 
     def test_get_unknown_uri(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.1/domains/example.com/uris'
-                     '/not:a:template')
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/uris/not:a:template'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_all_uris(self):
@@ -284,32 +320,34 @@ class TestDomainTemplates(unittest.TestCase):
                 'a user', 'the password',
                 )
         resource, response = call_api(
-            'http://localhost:9001/3.1/domains/example.com/uris')
+            generate_api_url(self.api_version, '/domains/example.com/uris'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(resource['start'], 0)
         self.assertEqual(resource['total_size'], 2)
         self.assertEqual(
             resource['self_link'],
-            'http://localhost:9001/3.1/domains/example.com/uris')
+            generate_api_url(self.api_version, '/domains/example.com/uris'))
         self.assertEqual(resource['entries'], [
             {'http_etag': '"e877ff896db0f2e280660ac16b9401f7925a53b9"',
              'name': 'list:user:notice:goodbye',
              'password': 'the password',
-             'self_link': ('http://localhost:9001/3.1/domains/example.com'
-                           '/uris/list:user:notice:goodbye'),
+             'self_link': (generate_api_url(
+                 self.api_version,
+                 '/domains/example.com/uris/list:user:notice:goodbye')),
              'uri': 'http://example.com/goodbye',
              'username': 'a user',
              },
             {'http_etag': '"8dac25601c3419e98e2c05df1d962a2252b67ce6"',
              'name': 'list:user:notice:welcome',
-             'self_link': ('http://localhost:9001/3.1/domains/example.com'
-                           '/uris/list:user:notice:welcome'),
+             'self_link': (generate_api_url(
+                 self.api_version,
+                 '/domains/example.com/uris/list:user:notice:welcome')),
              'uri': 'http://example.com/welcome',
              }])
 
     def test_patch_uris(self):
         resource, response = call_api(
-            'http://localhost:9001/3.1/domains/example.com/uris', {
+            generate_api_url(self.api_version, '/domains/example.com/uris'), {
                 'list:user:notice:welcome': 'http://example.org/welcome',
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 }, method='PATCH')
@@ -326,7 +364,7 @@ class TestDomainTemplates(unittest.TestCase):
 
     def test_patch_uris_with_credentials(self):
         resource, response = call_api(
-            'http://localhost:9001/3.1/domains/example.com/uris', {
+            generate_api_url(self.api_version, '/domains/example.com/uris'), {
                 'list:user:notice:welcome': 'http://example.org/welcome',
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 'password': 'some password',
@@ -345,8 +383,8 @@ class TestDomainTemplates(unittest.TestCase):
 
     def test_patch_uris_with_partial_credentials(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.1/domains/example.com/uris', {
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/uris'), {
                     'list:user:notice:welcome': 'http://example.org/welcome',
                     'list:user:notice:goodbye': 'http://example.org/goodbye',
                     'username': 'anne.person',
@@ -355,7 +393,7 @@ class TestDomainTemplates(unittest.TestCase):
 
     def test_put_all_uris(self):
         resource, response = call_api(
-            'http://localhost:9001/3.1/domains/example.com/uris', {
+            generate_api_url(self.api_version, '/domains/example.com/uris'), {
                 'domain:admin:notice:new-list': '',
                 'list:admin:action:post': '',
                 'list:admin:action:subscribe': '',
@@ -416,7 +454,7 @@ class TestDomainTemplates(unittest.TestCase):
                 'a user', 'the password',
                 )
         resource, response = call_api(
-            'http://localhost:9001/3.1/domains/example.com/uris',
+            generate_api_url(self.api_version, '/domains/example.com/uris'),
             method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertIsNone(
@@ -429,38 +467,40 @@ class TestDomainTemplates(unittest.TestCase):
             getUtility(ITemplateManager).set(
                 'list:user:notice:welcome', 'example.com',
                 'http://example.com/welcome')
-        resource, response = call_api(
-            'http://localhost:9001/3.1/domains/example.com/uris'
-            '/list:user:notice:welcome')
+        resource, response = call_api(generate_api_url(
+            self.api_version,
+            '/domains/example.com/uris/list:user:notice:welcome'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(resource, {
             'http_etag': '"8884a0b3d675b4cb9899a7825daac9db88b70bed"',
-            'self_link': ('http://localhost:9001/3.1/domains/example.com'
-                          '/uris/list:user:notice:welcome'),
+            'self_link': (generate_api_url(
+                self.api_version,
+                '/domains/example.com/uris/list:user:notice:welcome')),
             'uri': 'http://example.com/welcome',
             })
 
     def test_get_a_bad_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.1/domains/example.com/uris'
-                '/list:user:notice:notemplate')
+            call_api(generate_api_url(
+                self.api_version,
+                '/domains/example.com/uris/list:user:notice:notemplate'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_unset_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.1/domains/example.com/uris'
-                '/list:user:notice:welcome')
+            call_api(generate_api_url(
+                self.api_version,
+                '/domains/example.com/uris/list:user:notice:welcome'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_url_with_too_many_parameters(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.1/domains/example.com/uris', {
+            call_api(generate_api_url(
+                self.api_version, '/domains/example.com/uris'), {
                     'list:user:notice:welcome': 'http://example.org/welcome',
                     'list:user:notice:goodbye': 'http://example.org/goodbye',
                     'secret': 'some password',
                     'person': 'anne.person',
                     }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
+

@@ -20,36 +20,34 @@
 import unittest
 
 from mailman.core.system import system
-from mailman.testing.helpers import call_api
+from mailman.testing.helpers import call_api, generate_api_url
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class TestAPIVersion(unittest.TestCase):
+class APIVersionTests(object):
     layer = RESTLayer
 
-    def test_api_31(self):
-        # API version 3.1 was introduced in Mailman 3.1.
-        url = 'http://localhost:9001/3.1/system'
+    def test_api(self):
+        # API version 3.0 is still supported.
+        url = generate_api_url(self.api_version, '/system')
         new = '{}/versions'.format(url)
         json, response = call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)
         self.assertEqual(json['python_version'], system.python_version)
-        self.assertEqual(json['api_version'], '3.1')
+        self.assertEqual(json['api_version'], self.api_version)
         self.assertEqual(json['self_link'], new)
 
-    def test_api_30(self):
-        # API version 3.0 is still supported.
-        url = 'http://localhost:9001/3.0/system'
-        new = '{}/versions'.format(url)
-        json, response = call_api(url)
-        self.assertEqual(json['mailman_version'], system.mailman_version)
-        self.assertEqual(json['python_version'], system.python_version)
-        self.assertEqual(json['api_version'], '3.0')
-        self.assertEqual(json['self_link'], new)
+
+class TestAPI30Version(APIVersionTests, unittest.TestCase):
+    api_version = '3.0'
 
     def test_bad_api(self):
         # There is no API version earlier than 3.0.
         with self.assertRaises(HTTPError) as cm:
             call_api('http://localhost:9001/2.9/system')
         self.assertEqual(cm.exception.code, 404)
+
+
+class TestAPI31Version(APIVersionTests, unittest.TestCase):
+    api_version = '3.1'

@@ -19,16 +19,24 @@
 
 import unittest
 
-from mailman.testing.helpers import call_api
+from mailman.testing.helpers import (call_api, generate_api_url)
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class TestOwners(unittest.TestCase):
+class OwnersTests(object):
     layer = RESTLayer
 
     def test_bogus_trailing_path(self):
         # Nothing is allowed after the top-level /owners resource.
         with self.assertRaises(HTTPError) as cm:
-            call_api('http://localhost:9001/3.0/owners/anne')
+            call_api(generate_api_url(self.api_version, '/owners/anne'))
         self.assertEqual(cm.exception.code, 400)
+
+
+class TestOwners30(OwnersTests, unittest.TestCase):
+    api_version = '3.0'
+
+
+class TestOwners31(OwnersTests, unittest.TestCase):
+    api_version = '3.1'

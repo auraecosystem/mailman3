@@ -24,13 +24,13 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
-from mailman.testing.helpers import call_api
+from mailman.testing.helpers import call_api, generate_api_url
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
-class TestBasicREST(unittest.TestCase):
+class BasicRESTTests(object):
     """Test basic REST integration and functionality."""
 
     layer = RESTLayer
@@ -41,7 +41,8 @@ class TestBasicREST(unittest.TestCase):
 
     def test_comma_fields(self):
         json, response = call_api(
-            'http://localhost:9001/3.0/lists/test@example.com/config',
+            generate_api_url(
+                self.api_version, '/lists/test@example.com/config'),
             dict(description='A description with , to check stuff'),
             method='PATCH')
         # This fails with Falcon 0.2; passes with Falcon 0.3.
@@ -54,5 +55,14 @@ class TestBasicREST(unittest.TestCase):
         # Use urllib.request since requests will encode the URL, defeating the
         # purpose of this test (i.e. we want the literal space, not %20).
         with self.assertRaises(HTTPError) as cm:
-            urlopen('http://localhost:9001/3.0/lists/test @example.com')
+            urlopen(generate_api_url(
+                self.api_version, '/{}/lists/test @example.com'))
         self.assertEqual(cm.exception.code, 400)
+
+
+class TestBasicREST30(BasicRESTTests, unittest.TestCase):
+    api_version = '3.0'
+
+
+class TestBasicREST31(BasicRESTTests, unittest.TestCase):
+    api_version = '3.1'

@@ -272,6 +272,13 @@ def wait_for_webservice(hostname=None, port=None):
 
 
 @public
+def generate_api_url(api_version, path, baseurl=None):
+    if baseurl is None:
+        baseurl = 'http://localhost:9001'
+    return "/".join([baseurl, api_version, path.lstrip('/')])
+
+
+@public
 def call_api(url, data=None, method=None, username=None, password=None):
     """'Call a URL with a given HTTP method and return the resulting object.
 
