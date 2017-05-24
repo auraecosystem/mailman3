@@ -32,6 +32,15 @@ from zope.component import getUtility
 class AddressesTestCases(object):
     layer = RESTLayer
 
+    def get_user_id_from_address(self, address):
+        with transaction():
+            user = getUtility(IUserManager).get_user(address)
+        if self.api_version == '3.0':
+            user_id = user.user_id.int
+        elif self.api_version == '3.1':
+            user_id = user.user_id.hex
+        return user_id
+
     def setUp(self):
         with transaction():
             self._mlist = create_list('test@example.com')
@@ -277,13 +286,13 @@ class AddressesTestCases(object):
         # An address which is already linked to a user has a 'user' key in the
         # JSON representation.
         with transaction():
-            getUtility(IUserManager).create_user('anne@example.com')
-        json, response = call_api(
-            generate_api_url(self.api_version, '/addresses/anne@example.com'))
-        import pprint
-        pprint.pprint(json)
+            user = getUtility(IUserManager).create_user('anne@example.com')
+        user_id = self.get_user_id_from_address('anne@example.com')
+        json, response = call_api(generate_api_url(
+            self.api_version, '/addresses/anne@example.com'))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(json['user'], generate_api_url(self.api_version, '/users/1'))
+        self.assertEqual(json['user'], generate_api_url(
+            self.api_version, '/users/{}'.format(user_id)))
 
     def test_address_without_user(self):
         # The 'user' key is missing from the JSON representation of an address
@@ -311,17 +320,18 @@ class AddressesTestCases(object):
         user_manager = getUtility(IUserManager)
         with transaction():
             user_manager.create_user('anne@example.com', 'Anne')
+        user_id = self.get_user_id_from_address('anne@example.com')
         json, response = call_api(generate_api_url(
             self.api_version, '/addresses/anne@example.com/user'))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(json['user_id'], 1)
+        self.assertEqual(json['user_id'], user_id)
         self.assertEqual(json['display_name'], 'Anne')
         user_resource = json['self_link']
         self.assertEqual(user_resource, generate_api_url(
-            self.api_version, '/users/1'))
+            self.api_version, '/users/{}'.format(user_id)))
         # The self_link points to the correct user.
         json, response = call_api(user_resource)
-        self.assertEqual(json['user_id'], 1)
+        self.assertEqual(json['user_id'], user_id)
         self.assertEqual(json['display_name'], 'Anne')
         self.assertEqual(json['self_link'], user_resource)
 
@@ -361,7 +371,7 @@ class AddressesTestCases(object):
         self.assertEqual(anne_addr.user, anne)
         self.assertEqual(
             response.headers['location'],
-            generate_api_url(self.api_version, '/users/1'))
+            generate_api_url(self.api_version, '/users/{}'.format(user_id)))
 
     def test_user_subresource_post_conflict(self):
         # If the address is already linked to a user, trying to link it to
@@ -394,12 +404,17 @@ class AddressesTestCases(object):
         with transaction():
             getUtility(IUserManager).create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
+            if self.api_version == '3.0':
+                user_id = 2
+            elif self.api_version == '3.1':
+                user_id = '00000000000000000000000000000002'
             call_api(generate_api_url(
                 self.api_version, '/addresses/anne@example.com/user'), {
-                    'user_id': 2,
+                    'user_id': user_id,
                 })
         self.assertEqual(cm.exception.code, 400)
-        self.assertEqual(cm.exception.reason, 'No user with ID 2')
+        self.assertEqual(cm.exception.reason,
+                         'No user with ID {}'.format(user_id))
 
     def test_user_subresource_unlink(self):
         # By DELETEing the usr subresource, you can unlink a user from an

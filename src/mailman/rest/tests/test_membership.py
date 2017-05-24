@@ -40,6 +40,15 @@ from zope.component import getUtility
 class MembershipTests(object):
     layer = RESTLayer
 
+    def get_user_id_from_address(self, address):
+        with transaction():
+            user = getUtility(IUserManager).get_user(address)
+        if self.api_version == '3.0':
+            user_id = user.user_id.int
+        elif self.api_version == '3.1':
+            user_id = user.user_id.hex
+        return user_id
+
     def setUp(self):
         with transaction():
             self._mlist = create_list('test@example.com')
@@ -200,10 +209,12 @@ class MembershipTests(object):
             'pre_confirmed': True,
             'pre_approved': True,
             })
+        user_id = self.get_user_id_from_address('hugh/person@example.com')
         self.assertEqual(json, None)
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.headers['location'],
-                         generate_api_url(self.api_version, '/members/1'))
+        self.assertEqual(
+            response.headers['location'],
+            generate_api_url(self.api_version, '/members/{}'.format(user_id)))
         # Reset any current transaction.
         config.db.abort()
         members = list(self._mlist.members.members)
@@ -215,16 +226,18 @@ class MembershipTests(object):
             anne = self._usermanager.create_user('anne@example.com')
             set_preferred(anne)
             self._mlist.subscribe(anne)
+        user_id = self.get_user_id_from_address('anne@example.com')
         json, response = call_api(generate_api_url(
             self.api_version, '/members'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(int(json['total_size']), 1)
         entry_0 = json['entries'][0]
-        self.assertEqual(entry_0['self_link'],
-                         generate_api_url(self.api_version, '/members/1'))
+        self.assertEqual(
+            entry_0['self_link'],
+            generate_api_url(self.api_version, '/members/{}'.format(user_id)))
         self.assertEqual(entry_0['role'], 'member')
         self.assertEqual(entry_0['user'], generate_api_url(
-            self.api_version, '/users/1'))
+            self.api_version, '/users/{}'.format(user_id)))
         self.assertEqual(entry_0['email'], 'anne@example.com')
         self.assertEqual(
             entry_0['address'],
@@ -546,10 +559,12 @@ Some text.
             nonmember['address'],
             generate_api_url(
                 self.api_version, '/addresses/nonmember@example.com'))
+        user_id = self.get_user_id_from_address('nonmember@example.com')
         # There is a user key in the JSON data because the address had
         # previously been linked to a user record.
-        self.assertEqual(nonmember['user'],
-                         generate_api_url(self.api_version, '/users/1'))
+        self.assertEqual(
+            nonmember['user'],
+            generate_api_url(self.api_version, '/users/{}'.format(user_id)))
 
 
 class TestAPI31Members(unittest.TestCase):
