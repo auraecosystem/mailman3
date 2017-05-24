@@ -519,7 +519,8 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
         with transaction():
             anne = user_manager.create_user('anne.person@example.org', 'Anne')
             anne_addr = user_manager.create_address('anne@example.com')
-        json, response = call_api(self.generate_api_url('/addresses/anne@example.com/user'), {
+        json, response = call_api(self.generate_api_url(
+            '/addresses/anne@example.com/user'), {
                 'user_id': anne.user_id.hex,
             })
         self.assertEqual(response.status_code, 200)

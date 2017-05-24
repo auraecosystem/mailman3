@@ -48,7 +48,7 @@ class SystemConfigurationTests(RestApiHelperBase):
             pending_request_life='3d',
             post_hook='',
             pre_hook='',
-            self_link='http://localhost:9001/3.0/system/configuration/mailman',
+            self_link=self.generate_api_url('/system/configuration/mailman'),
             sender_headers='from from_ reply-to sender',
             site_owner='noreply@example.com',
             ))
@@ -66,7 +66,7 @@ class SystemConfigurationTests(RestApiHelperBase):
                 'https://publicsuffix.org/list/public_suffix_list.dat',
             resolver_lifetime='5s',
             resolver_timeout='3s',
-            self_link='http://localhost:9001/3.0/system/configuration/dmarc',
+            self_link=self.generate_api_url('/system/configuration/dmarc'),
             ))
 
     def test_dotted_section(self):
@@ -80,8 +80,8 @@ class SystemConfigurationTests(RestApiHelperBase):
             description='French',
             charset='iso-8859-1',
             enabled='yes',
-            self_link=('http://localhost:9001/3.0/system'
-                       '/configuration/language.fr'),
+            self_link=self.generate_api_url(
+                '/system/configuration/language.fr'),
             ))
 
     def test_multiline(self):

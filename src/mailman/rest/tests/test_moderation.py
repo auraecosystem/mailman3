@@ -448,13 +448,14 @@ class SubscriptionModerationTests(RestApiHelperBase):
 
     def test_subscribe_other_role_with_no_preferred_address(self):
         with transaction():
-            cate = getUtility(IUserManager).create_user('cate@example.com')
+            getUtility(IUserManager).create_user('cate@example.com')
+        user_id = self.get_user_id_from_address('cate@example.com')
         with self.assertRaises(HTTPError) as cm:
             call_api(self.generate_api_url('/members'), {
                 'list_id': 'ant.example.com',
-                'subscriber': cate.id,
+                'subscriber': user_id,
                 'role': 'moderator',
-                })
+            })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'User without preferred address')
 

@@ -285,14 +285,18 @@ class UsersTests(RestApiHelperBase):
             self.assertEqual(preferences.count(), 0)
 
     def test_preferences_self_link(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         with transaction():
             user = getUtility(IUserManager).create_user('anne@example.com')
             user.preferences.delivery_mode = DeliveryMode.summary_digests
         json, response = call_api(
-            self.generate_api_url('/users/1/preferences'))
+            self.generate_api_url('/users/{}/preferences'.format(user_id)))
         self.assertEqual(
             json['self_link'],
-            self.generate_api_url('/users/1/preferences'))
+            self.generate_api_url('/users/{}/preferences'.format(user_id)))
 
 
 class LoginTests(RestApiHelperBase):
@@ -322,30 +326,34 @@ class LoginTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 403)
 
     def test_wrong_parameter(self):
+        user_id = self.get_user_id_from_address('anne@example.com')
         # A bad request because it is mistyped the required attribute.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/users/1/login'), {
+            call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
                      'hashed_password': 'bad hash',
                      })
         self.assertEqual(cm.exception.code, 400)
 
     def test_not_enough_parameters(self):
+        user_id = self.get_user_id_from_address('anne@example.com')
         # A bad request because it is missing the required attribute.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/users/1/login'), {
+            call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
                      })
         self.assertEqual(cm.exception.code, 400)
 
     def test_too_many_parameters(self):
+        user_id = self.get_user_id_from_address('anne@example.com')
         # A bad request because it has too many attributes.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/users/1/login'), {
+            call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
                      'cleartext_password': 'abc123',
                      'display_name': 'Annie Personhood',
                      })
         self.assertEqual(cm.exception.code, 400)
 
     def test_successful_login_updates_password(self):
+        user_id = self.get_user_id_from_address('anne@example.com')
         # Passlib supports updating the hash when the hash algorithm changes.
         # When a user logs in successfully, the password will be updated if
         # necessary.
@@ -366,13 +374,9 @@ schemes = hex_md5
                                  'e99a18c428cb38d5f260853678922e03')
         # Now, Anne logs in with a successful password.  This should change it
         # back to the plaintext hash.
-        url = self.generate_api_url('/users/1/login')
-        import pprint
-        pprint.pprint(self.anne.id)
-        print(url)
-        call_api(self.generate_api_url('/users/1/login'), {
-                 'cleartext_password': 'abc123',
-                 })
+        call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
+            'cleartext_password': 'abc123',
+        })
         self.assertEqual(self.anne.password, '{plaintext}abc123')
 
 

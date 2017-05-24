@@ -64,16 +64,25 @@ class MembershipTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_try_to_leave_list_with_bogus_address(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # Try to leave a mailing list using an invalid membership address.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'), method='DELETE')
+            call_api(self.generate_api_url(
+                '/members/{}'.format(user_id)), method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_try_to_leave_a_list_twice(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
-        url = self.generate_api_url('/members/1')
+        url = self.generate_api_url('/members/{}'.format(user_id))
         json, response = call_api(url, method='DELETE')
         # For a successful DELETE, the response code is 204 and there is no
         # content.
@@ -318,29 +327,41 @@ class MembershipTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_membership_with_bogus_address(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # Try to change a subscription address to one that does not yet exist.
         with transaction():
             subscribe(self._mlist, 'Anne')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'), {
+            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
                 'address': 'bogus@example.com',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Address not registered')
 
     def test_patch_membership_with_unverified_address(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # Try to change a subscription address to one that is not yet verified.
         with transaction():
             subscribe(self._mlist, 'Anne')
             self._usermanager.create_address('anne.person@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'), {
+            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
                 'address': 'anne.person@example.com',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Unverified address')
 
     def test_patch_membership_of_preferred_address(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # Try to change a subscription to an address when the user is
         # subscribed via their preferred address.
         with transaction():
@@ -348,7 +369,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne.person@example.com')
             anne.verified_on = now()
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'), {
+            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
                 'address': 'anne.person@example.com',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -356,12 +377,16 @@ class MembershipTests(RestApiHelperBase):
                          'Address is not controlled by user')
 
     def test_patch_member_bogus_attribute(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # /members/<id> PATCH 'bogus' returns 400
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'), {
+            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
                      'powers': 'super',
                      }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -375,12 +400,16 @@ class MembershipTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_member_invalid_moderation_action(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # /members/<id> PATCH with invalid 'moderation_action' returns 400.
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'), {
+            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
                      'moderation_action': 'invalid',
                      }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -395,20 +424,34 @@ class MembershipTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_a_member_preferences(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1/preferences'))
+            call_api(self.generate_api_url(
+                '/members/{}/preferences'.format(user_id)))
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_a_member_all_preferences(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1/all/preferences'))
+            call_api(self.generate_api_url(
+                '/members/{}/all/preferences'.format(user_id)))
         self.assertEqual(cm.exception.code, 404)
 
     def test_delete_other_role(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         with transaction():
             subscribe(self._mlist, 'Anne', MemberRole.moderator)
         json, response = call_api(
-            self.generate_api_url('/members/1'),
+            self.generate_api_url('/members/{}'.format(user_id)),
             method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(len(list(self._mlist.moderators.members)), 0)

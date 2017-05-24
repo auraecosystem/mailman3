@@ -41,11 +41,16 @@ class PreferencesTests(RestApiHelperBase):
             self._member = self._mlist.subscribe(anne)
 
     def test_read_only_member_all_preferences(self):
+        if self.api_version == '3.0':
+            user_id = 1
+        else:
+            user_id = '00000000000000000000000000000001'
         # A member's combined preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1/all/preferences'), {
-                     'delivery_status': 'enabled',
-                     }, method='PATCH')
+            call_api(self.generate_api_url(
+                '/members/{}/all/preferences'.format(user_id)), {
+                    'delivery_status': 'enabled',
+                }, method='PATCH')
         # The resource at this endpoint doesn't even have a PATCH method.
         self.assertEqual(cm.exception.code, 405)
 
