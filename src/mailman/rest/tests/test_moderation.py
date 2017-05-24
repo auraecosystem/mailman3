@@ -28,14 +28,14 @@ from mailman.interfaces.requests import IListRequests, RequestType
 from mailman.interfaces.subscriptions import ISubscriptionManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.helpers import (
-    call_api, generate_api_url, get_queue_messages, set_preferred,
+    call_api, get_queue_messages, set_preferred, RestApiHelperBase,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class PostModerationTests(object):
+class PostModerationTests(RestApiHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -53,31 +53,27 @@ Something else.
     def test_list_not_found(self):
         # When a bogus mailing list is given, 404 should result.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/bee@example.com/held'))
+            call_api(self.generate_api_url('/lists/bee@example.com/held'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_held_message_request_id(self):
         # Bad request when request_id is not an integer.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant@example.com/held/bogus'))
+            call_api(self.generate_api_url('/lists/ant@example.com/held/bogus'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_held_message_request_id_post(self):
         # Bad request when request_id is not an integer.
         with self.assertRaises(HTTPError) as cm:
             call_api(
-                generate_api_url(
-                    self.api_version, '/lists/ant@example.com/held/bogus'),
+                self.generate_api_url('/lists/ant@example.com/held/bogus'),
                 dict(action='defer'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_missing_held_message_request_id(self):
         # Not found when the request_id is not in the database.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant@example.com/held/99'))
+            call_api(self.generate_api_url('/lists/ant@example.com/held/99'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_request_is_not_held_message(self):
@@ -85,16 +81,15 @@ Something else.
         with transaction():
             request_id = requests.hold_request(RequestType.subscription, 'foo')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version,
+            call_api(self.generate_api_url(
                 '/lists/ant.example.com/held/{}'.format(request_id)))
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_held_message_action(self):
         # POSTing to a held message with a bad action.
         held_id = hold_message(self._mlist, self._msg)
-        url = generate_api_url(
-            self.api_version, '/lists/ant@example.com/held/{}'.format(held_id))
+        url = self.generate_api_url(
+            '/lists/ant@example.com/held/{}'.format(held_id))
         with self.assertRaises(HTTPError) as cm:
             call_api(url, {'action': 'bogus'})
         self.assertEqual(cm.exception.code, 400)
@@ -105,8 +100,8 @@ Something else.
         # Discarding a message removes it from the moderation queue.
         with transaction():
             held_id = hold_message(self._mlist, self._msg)
-        url = generate_api_url(
-            self.api_version, '/lists/ant@example.com/held/{}'.format(held_id))
+        url = self.generate_api_url(
+            '/lists/ant@example.com/held/{}'.format(held_id))
         json, response = call_api(url, dict(action='discard'))
         self.assertEqual(response.status_code, 204)
         # Now it's gone.
@@ -119,7 +114,7 @@ Something else.
         with transaction():
             held_id = hold_message(self._mlist, self._msg)
         json, response = call_api(
-            generate_api_url(self.api_version, '/lists/ant@example.com/held'))
+            self.generate_api_url('/lists/ant@example.com/held'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['total_size'], 1)
         self.assertEqual(json['entries'][0]['request_id'], held_id)
@@ -131,8 +126,7 @@ Something else.
             held_id = hold_message(self._mlist, self._msg)
             create_list('bee@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version,
+            call_api(self.generate_api_url(
                 '/lists/bee.example.com/held/{}'.format(held_id)))
         self.assertEqual(cm.exception.code, 404)
 
@@ -143,10 +137,9 @@ Something else.
             held_id = hold_message(self._mlist, self._msg)
             create_list('bee@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version,
+            call_api(self.generate_api_url(
                 '/lists/bee.example.com/held/{}'.format(held_id)),
-                     dict(action='discard'))
+                dict(action='discard'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_subject_encoding_error(self):
@@ -169,7 +162,7 @@ Something else.
         self.assertEqual(json['entries'][0]['request_id'], held_id)
 
 
-class SubscriptionModerationTests(object):
+class SubscriptionModerationTests(RestApiHelperBase):
     layer = RESTLayer
     maxDiff = None
 
@@ -187,15 +180,14 @@ class SubscriptionModerationTests(object):
     def test_no_such_list(self):
         # Try to get the requests of a nonexistent list.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/bee@example.com/requests'))
+            call_api(self.generate_api_url('/lists/bee@example.com/requests'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_no_such_subscription_token(self):
         # Bad request when the token is not in the database.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant@example.com/requests/missing'))
+            call_api(self.generate_api_url(
+                '/lists/ant@example.com/requests/missing'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_subscription_action(self):
@@ -204,8 +196,7 @@ class SubscriptionModerationTests(object):
         # Anne's subscription request got held.
         self.assertIsNone(member)
         # Let's try to handle her request, but with a bogus action.
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         with self.assertRaises(HTTPError) as cm:
             call_api(url, dict(
@@ -226,8 +217,7 @@ class SubscriptionModerationTests(object):
             self.assertIsNotNone(token_2)
             self.assertIsNone(member)
         json, response = call_api(
-            generate_api_url(self.api_version,
-                             '/lists/ant@example.com/requests'))
+            self.generate_api_url('/lists/ant@example.com/requests'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['total_size'], 2)
         tokens = set(entry['token'] for entry in json['entries'])
@@ -242,8 +232,7 @@ class SubscriptionModerationTests(object):
             # Anne's subscription request got held.
             self.assertIsNotNone(token)
             self.assertIsNone(member)
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url)
         self.assertEqual(response.status_code, 200)
@@ -257,8 +246,7 @@ class SubscriptionModerationTests(object):
             token, token_owner, member = self._registrar.register(self._anne)
         # Anne's subscription request got held.
         self.assertIsNone(member)
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, dict(
             action='accept',
@@ -282,8 +270,7 @@ class SubscriptionModerationTests(object):
             # Make Anne already a member.
             self._mlist.subscribe(self._anne)
         # Accept the pending subscription, which raises an error.
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant.example.com/requests/{}'.format(token))
         with self.assertRaises(HTTPError) as cm:
             call_api(url, dict(
@@ -295,9 +282,9 @@ class SubscriptionModerationTests(object):
     def test_accept_bad_token(self):
         # Try to accept a request with a bogus token.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant@example.com/requests/bogus'),
-                     dict(action='accept'))
+            call_api(self.generate_api_url(
+                '/lists/ant@example.com/requests/bogus'),
+                dict(action='accept'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_accept_by_moderator_clears_request_queue(self):
@@ -305,8 +292,8 @@ class SubscriptionModerationTests(object):
         # more requests to handle.
         #
         # We start with nothing in the queue.
-        json, response = call_api(generate_api_url(
-            self.api_version, '/lists/ant@example.com/requests'))
+        json, response = call_api(self.generate_api_url(
+            '/lists/ant@example.com/requests'))
         self.assertEqual(json['total_size'], 0)
         # Anne tries to subscribe to a list that only requests moderator
         # approval.
@@ -317,21 +304,20 @@ class SubscriptionModerationTests(object):
                 pre_verified=True, pre_confirmed=True)
         # There's now one request in the queue, and it's waiting on moderator
         # approval.
-        json, response = call_api(generate_api_url(
-            self.api_version, '/lists/ant@example.com/requests'))
+        json, response = call_api(self.generate_api_url(
+            '/lists/ant@example.com/requests'))
         self.assertEqual(json['total_size'], 1)
         entry = json['entries'][0]
         self.assertEqual(entry['token_owner'], 'moderator')
         self.assertEqual(entry['email'], 'anne@example.com')
         # The moderator approves the request.
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, {'action': 'accept'})
         self.assertEqual(response.status_code, 204)
         # And now the request queue is empty.
-        json, response = call_api(generate_api_url(
-            self.api_version, '/lists/ant@example.com/requests'))
+        json, response = call_api(self.generate_api_url(
+            '/lists/ant@example.com/requests'))
         self.assertEqual(json['total_size'], 0)
 
     def test_discard(self):
@@ -340,20 +326,17 @@ class SubscriptionModerationTests(object):
             token, token_owner, member = self._registrar.register(self._anne)
         # Anne's subscription request got held.
         self.assertIsNone(member)
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, dict(
-                action='discard',
-            ))
+            action='discard',
+        ))
         self.assertEqual(response.status_code, 204)
         # Anne is not a member.
         self.assertIsNone(self._mlist.members.get_member('anne@example.com'))
         # The request URL no longer exists.
         with self.assertRaises(HTTPError) as cm:
-            call_api(url, dict(
-                action='discard',
-            ))
+            call_api(url, dict(action='discard',))
         self.assertEqual(cm.exception.code, 404)
 
     def test_defer(self):
@@ -362,8 +345,7 @@ class SubscriptionModerationTests(object):
             token, token_owner, member = self._registrar.register(self._anne)
         # Anne's subscription request got held.
         self.assertIsNone(member)
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, dict(
             action='defer',
@@ -395,9 +377,9 @@ class SubscriptionModerationTests(object):
     def test_defer_bad_token(self):
         # Try to accept a request with a bogus token.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant@example.com/requests/bogus'),
-                     dict(action='defer'))
+            call_api(self.generate_api_url(
+                '/lists/ant@example.com/requests/bogus'),
+                dict(action='defer'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_reject(self):
@@ -410,8 +392,7 @@ class SubscriptionModerationTests(object):
         # Clear out the virgin queue, which currently contains the
         # confirmation message sent to Anne.
         get_queue_messages('virgin')
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, dict(
             action='reject',
@@ -437,9 +418,9 @@ class SubscriptionModerationTests(object):
     def test_reject_bad_token(self):
         # Try to accept a request with a bogus token.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant@example.com/requests/bogus'),
-                     dict(action='reject'))
+            call_api(self.generate_api_url(
+                '/lists/ant@example.com/requests/bogus'),
+                dict(action='reject'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_hold_keeps_holding(self):
@@ -451,8 +432,7 @@ class SubscriptionModerationTests(object):
         # Clear out the virgin queue, which currently contains the
         # confirmation message sent to Anne.
         get_queue_messages('virgin')
-        url = generate_api_url(
-            self.api_version,
+        url = self.generate_api_url(
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, dict(
             action='hold',
@@ -470,7 +450,7 @@ class SubscriptionModerationTests(object):
         with transaction():
             cate = getUtility(IUserManager).create_user('cate@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(self.api_version, '/members'), {
+            call_api(self.generate_api_url('/members'), {
                 'list_id': 'ant.example.com',
                 'subscriber': cate.id,
                 'role': 'moderator',
@@ -483,7 +463,7 @@ class SubscriptionModerationTests(object):
         with transaction():
             bans.ban('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(self.api_version, '/members'), {
+            call_api(self.generate_api_url('/members'), {
                 'list_id': 'ant.example.com',
                 'subscriber': 'anne@example.com',
                 'role': 'moderator',

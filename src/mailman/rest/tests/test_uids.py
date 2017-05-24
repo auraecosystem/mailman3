@@ -27,12 +27,12 @@ from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.uid import UID
-from mailman.testing.helpers import call_api, generate_api_url
+from mailman.testing.helpers import call_api, RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from zope.component import getUtility
 
 
-class UIDsTests(object):
+class UIDsTests(RestApiHelperBase):
     layer = RESTLayer
 
     def test_delete_orphans(self):
@@ -62,7 +62,7 @@ class UIDsTests(object):
         self.assertEqual(UID.get_total_uid_count(), 10)
         # Cull the orphan UIDs.
         content, response = call_api(
-            generate_api_url(self.api_version, '/reserved/uids/orphans'),
+            self.generate_api_url('/reserved/uids/orphans'),
             method='DELETE')
         self.assertEqual(response.status_code, 204)
         # Now there are no uids in the table.

@@ -22,13 +22,13 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
-from mailman.testing.helpers import call_api, generate_api_url
+from mailman.testing.helpers import call_api, RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class PreferencesTests(object):
+class PreferencesTests(RestApiHelperBase):
     """Test various preference functionality."""
 
     layer = RESTLayer
@@ -43,8 +43,7 @@ class PreferencesTests(object):
     def test_read_only_member_all_preferences(self):
         # A member's combined preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/members/1/all/preferences'), {
+            call_api(self.generate_api_url('/members/1/all/preferences'), {
                      'delivery_status': 'enabled',
                      }, method='PATCH')
         # The resource at this endpoint doesn't even have a PATCH method.
@@ -53,8 +52,7 @@ class PreferencesTests(object):
     def test_read_only_system_preferences(self):
         # The system preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/system/preferences'), {
+            call_api(self.generate_api_url('/system/preferences'), {
                      'delivery_status': 'enabled',
                      }, method='PATCH')
         # The resource at this endpoint doesn't even have a PATCH method.

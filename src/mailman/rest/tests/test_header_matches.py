@@ -22,12 +22,12 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
 from mailman.interfaces.mailinglist import IHeaderMatchList
-from mailman.testing.helpers import call_api, generate_api_url
+from mailman.testing.helpers import call_api, RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class HeaderMatchesTests(object):
+class HeaderMatchesTests(RestApiHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -36,17 +36,16 @@ class HeaderMatchesTests(object):
 
     def test_get_missing_header_match(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant.example.com/header-matches/0'))
+            call_api(self.generate_api_url(
+                '/lists/ant.example.com/header-matches/0'))
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason,
                          'No header match at this position: 0')
 
     def test_delete_missing_header_match(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant.example.com/header-matches/0'),
-                      method='DELETE')
+            call_api(self.generate_api_url(
+                '/lists/ant.example.com/header-matches/0'), method='DELETE')
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason,
                          'No header match at this position: 0')
@@ -56,19 +55,19 @@ class HeaderMatchesTests(object):
         with transaction():
             header_matches.append('header', 'pattern')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant.example.com/header-matches'), {
-                'header': 'header',
-                'pattern': 'pattern',
-            })
+            call_api(self.generate_api_url(
+                '/lists/ant.example.com/header-matches'), {
+                    'header': 'header',
+                    'pattern': 'pattern',
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'This header match already exists')
 
     def test_header_match_on_missing_list(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/bee.example.com/header-matches/'))
+            call_api(self.generate_api_url(
+                '/lists/bee.example.com/header-matches/'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_add_bad_regexp(self):

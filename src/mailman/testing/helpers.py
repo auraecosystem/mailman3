@@ -273,6 +273,17 @@ def wait_for_webservice(hostname=None, port=None):
 
 @public
 def generate_api_url(api_version, path, baseurl=None):
+    """Generate a url given an api version and path.
+
+    :param api_version: The version of the API to use
+    :type api_version: string
+    :param path: Path to the resource in the api
+    :type path: string
+    :param baseurl: Server to make the api call to
+    :type baseurl: string
+    :return: A url to the resource with the correct api version
+    :rtype: string
+    """
     if baseurl is None:
         baseurl = 'http://localhost:9001'
     return "/".join([baseurl, api_version, path.lstrip('/')])
@@ -577,3 +588,24 @@ def nose2_start_test_run_callback(plugin):
     if (plugin.stderr or
             len(os.environ.get('MM_VERBOSE_TESTLOG', '').strip()) > 0):
         ConfigLayer.stderr = True
+
+
+class RestApiHelperBase(object):
+    """Base class which tests may inherit from in order to provide helpful
+    testing methods"""
+
+    def get_user_id_from_address(self, address):
+        with transaction():
+            user = getUtility(IUserManager).get_user(address)
+        if self.api_version == '3.0':
+            user_id = user.user_id.int
+        else:
+            user_id = user.user_id.hex
+        return user_id
+
+    def generate_api_url(self, path, baseurl=None):
+        return generate_api_url(self.api_version, path, baseurl)
+
+    def call_api(self, path, **kwargs):
+        url = self.generate_api_url(path)
+        return call_api(url, **kwargs)

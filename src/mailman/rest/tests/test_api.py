@@ -20,17 +20,17 @@
 import unittest
 
 from mailman.core.system import system
-from mailman.testing.helpers import call_api, generate_api_url
+from mailman.testing.helpers import call_api, RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class APIVersionTests(object):
+class APIVersionTests(RestApiHelperBase):
     layer = RESTLayer
 
     def test_api(self):
         # API version 3.0 is still supported.
-        url = generate_api_url(self.api_version, '/system')
+        url = self.generate_api_url('/system')
         new = '{}/versions'.format(url)
         json, response = call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)

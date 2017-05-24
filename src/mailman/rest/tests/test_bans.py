@@ -22,12 +22,12 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
 from mailman.interfaces.bans import IBanManager
-from mailman.testing.helpers import call_api, generate_api_url
+from mailman.testing.helpers import call_api, RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class BansTest(object):
+class BansTest(RestApiHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -36,14 +36,14 @@ class BansTest(object):
 
     def test_get_missing_banned_address(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(self.api_version, '/lists/ant.example.com/bans/notbanned@example.com'))
+            call_api(self.generate_api_url('/lists/ant.example.com/bans/notbanned@example.com'))
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason,
                          'Email is not banned: notbanned@example.com')
 
     def test_delete_missing_banned_address(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(self.api_version, '/lists/ant.example.com/bans/notbanned@example.com'),
+            call_api(self.generate_api_url('/lists/ant.example.com/bans/notbanned@example.com'),
                      method='DELETE')
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason,
@@ -53,7 +53,7 @@ class BansTest(object):
         manager = IBanManager(self._mlist)
         with transaction():
             manager.ban('banned@example.com')
-        url = (generate_api_url(self.api_version, '/lists/ant.example.com/bans/banned@example.com'))
+        url = (self.generate_api_url('/lists/ant.example.com/bans/banned@example.com'))
         json, response = call_api(url)
         self.assertEqual(json['email'], 'banned@example.com')
         json, response = call_api(url, method='DELETE')
@@ -68,7 +68,7 @@ class BansTest(object):
         manager = IBanManager(None)
         with transaction():
             manager.ban('banned@example.com')
-        url = (generate_api_url(self.api_version, '/bans/banned@example.com'))
+        url = (self.generate_api_url('/bans/banned@example.com'))
         json, response = call_api(url)
         self.assertEqual(json['email'], 'banned@example.com')
         json, response = call_api(url, method='DELETE')
@@ -81,7 +81,7 @@ class BansTest(object):
 
     def test_ban_missing_mailing_list(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(self.api_version, '/lists/bee.example.com/bans'))
+            call_api(self.generate_api_url('/lists/bee.example.com/bans'))
         self.assertEqual(cm.exception.code, 404)
 
 
