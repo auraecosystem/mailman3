@@ -32,7 +32,7 @@ from zope.component import getUtility
 
 # The representation of the listconf resource as a dictionary.  This is used
 # when PUTting to the list's configuration resource.
-RESOURCE = dict(
+COMMON_RESOURCES = dict(
     acceptable_aliases=[
         'ant@example.com',
         'bee@example.com',
@@ -78,9 +78,16 @@ RESOURCE = dict(
     send_welcome_message=False,
     subject_prefix='[ant]',
     subscription_policy='confirm_then_moderate',
-    welcome_message_uri='mailman:///welcome.txt',
     )
 
+RESOURCES = {
+    '3.0': COMMON_RESOURCES.copy(),
+    '3.1': COMMON_RESOURCES.copy(),
+}
+RESOURCES['3.0'].update(dict(
+    goodbye_message_uri='mailman:///goodbye.txt',
+    welcome_message_uri='mailman:///welcome.txt',
+))
 
 class ConfigurationTests(RestApiHelperBase):
     """Test list configuration via the REST API."""
@@ -100,8 +107,9 @@ class ConfigurationTests(RestApiHelperBase):
 
     def test_put_configuration(self):
         # When using PUT, all writable attributes must be included.
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config'), RESOURCE, 'PUT')
+        json, response = call_api(
+            self.generate_api_url('/lists/ant.example.com/config'),
+            RESOURCES[self.api_version], 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self._mlist.display_name, 'Fnords')
         # All three acceptable aliases were set.
@@ -121,7 +129,7 @@ class ConfigurationTests(RestApiHelperBase):
         self.assertEqual(json['reply_to_address'], 'bar@ant.example.com')
 
     def test_put_extra_attribute(self):
-        bogus_resource = RESOURCE.copy()
+        bogus_resource = RESOURCES[self.api_version].copy()
         bogus_resource['bogus'] = 'yes'
         with self.assertRaises(HTTPError) as cm:
             call_api(
