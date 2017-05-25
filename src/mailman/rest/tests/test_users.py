@@ -26,7 +26,7 @@ from mailman.database.transaction import transaction
 from mailman.interfaces.member import DeliveryMode
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.preferences import Preferences
-from mailman.testing.helpers import call_api, RestApiHelperBase, configuration
+from mailman.testing.helpers import RestApiHelperBase, call_api, configuration
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -329,27 +329,29 @@ class LoginTests(RestApiHelperBase):
         user_id = self.get_user_id_from_address('anne@example.com')
         # A bad request because it is mistyped the required attribute.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
-                     'hashed_password': 'bad hash',
-                     })
+            call_api(self.generate_api_url(
+                '/users/{}/login'.format(user_id)), {
+                    'hashed_password': 'bad hash',
+                    })
         self.assertEqual(cm.exception.code, 400)
 
     def test_not_enough_parameters(self):
         user_id = self.get_user_id_from_address('anne@example.com')
         # A bad request because it is missing the required attribute.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
-                     })
+            call_api(self.generate_api_url(
+                '/users/{}/login'.format(user_id)), {})
         self.assertEqual(cm.exception.code, 400)
 
     def test_too_many_parameters(self):
         user_id = self.get_user_id_from_address('anne@example.com')
         # A bad request because it has too many attributes.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
-                     'cleartext_password': 'abc123',
-                     'display_name': 'Annie Personhood',
-                     })
+            call_api(self.generate_api_url(
+                '/users/{}/login'.format(user_id)), {
+                    'cleartext_password': 'abc123',
+                    'display_name': 'Annie Personhood',
+                    })
         self.assertEqual(cm.exception.code, 400)
 
     def test_successful_login_updates_password(self):
@@ -376,7 +378,7 @@ schemes = hex_md5
         # back to the plaintext hash.
         call_api(self.generate_api_url('/users/{}/login'.format(user_id)), {
             'cleartext_password': 'abc123',
-        })
+            })
         self.assertEqual(self.anne.password, '{plaintext}abc123')
 
 

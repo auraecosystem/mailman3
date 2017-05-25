@@ -24,7 +24,7 @@ from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import call_api, RestApiHelperBase
+from mailman.testing.helpers import RestApiHelperBase, call_api
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -175,7 +175,8 @@ class DomainsTests(RestApiHelperBase):
         # You get a 404 if you try to access the mailing lists of a
         # nonexisting domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/domains/does-not-exist.com/lists'))
+            call_api(self.generate_api_url(
+                '/domains/does-not-exist.com/lists'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_create_existing_domain(self):
@@ -208,7 +209,8 @@ class DomainOwnersTests(RestApiHelperBase):
 
     def test_bad_domain_owners_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/domains/example.com/owners/bogus'))
+            call_api(self.generate_api_url(
+                '/domains/example.com/owners/bogus'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_post_to_missing_domain_owners(self):
@@ -286,7 +288,8 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
 
     def test_path_too_long(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/domains/example.com/uris/foo/bar'))
+            call_api(self.generate_api_url(
+                '/domains/example.com/uris/foo/bar'))
         self.assertEqual(cm.exception.code, 400)
 
     def test_get_unknown_uri(self):

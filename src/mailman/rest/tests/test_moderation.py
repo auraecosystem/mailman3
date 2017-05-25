@@ -28,7 +28,7 @@ from mailman.interfaces.requests import IListRequests, RequestType
 from mailman.interfaces.subscriptions import ISubscriptionManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.helpers import (
-    call_api, get_queue_messages, set_preferred, RestApiHelperBase,
+    RestApiHelperBase, call_api, get_queue_messages, set_preferred,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
@@ -59,7 +59,8 @@ Something else.
     def test_bad_held_message_request_id(self):
         # Bad request when request_id is not an integer.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/ant@example.com/held/bogus'))
+            call_api(self.generate_api_url(
+                '/lists/ant@example.com/held/bogus'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_held_message_request_id_post(self):
@@ -330,7 +331,7 @@ class SubscriptionModerationTests(RestApiHelperBase):
             '/lists/ant@example.com/requests/{}'.format(token))
         json, response = call_api(url, dict(
             action='discard',
-        ))
+            ))
         self.assertEqual(response.status_code, 204)
         # Anne is not a member.
         self.assertIsNone(self._mlist.members.get_member('anne@example.com'))
@@ -455,7 +456,7 @@ class SubscriptionModerationTests(RestApiHelperBase):
                 'list_id': 'ant.example.com',
                 'subscriber': user_id,
                 'role': 'moderator',
-            })
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'User without preferred address')
 

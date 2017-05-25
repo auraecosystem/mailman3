@@ -20,7 +20,7 @@
 import unittest
 
 from mailman.core.system import system
-from mailman.testing.helpers import call_api, RestApiHelperBase
+from mailman.testing.helpers import RestApiHelperBase, call_api
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 

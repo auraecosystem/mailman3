@@ -27,7 +27,7 @@ from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.uid import UID
-from mailman.testing.helpers import call_api, RestApiHelperBase
+from mailman.testing.helpers import RestApiHelperBase, call_api
 from mailman.testing.layers import RESTLayer
 from zope.component import getUtility
 

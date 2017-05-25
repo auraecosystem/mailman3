@@ -32,7 +32,7 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import AcceptableAlias
 from mailman.runners.digest import DigestRunner
 from mailman.testing.helpers import (
-    call_api, RestApiHelperBase, get_queue_messages, make_testable_runner,
+    RestApiHelperBase, call_api, get_queue_messages, make_testable_runner,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
 from mailman.utilities.datetime import now as right_now
@@ -174,7 +174,7 @@ class ListsTests(RestApiHelperBase):
         # You cannot delete a list twice.
         call_api(self.generate_api_url('/lists'), {
             'fqdn_listname': 'ant@example.com',
-        })
+            })
         call_api(self.generate_api_url(
             '/lists/ant.example.com'), method='DELETE')
         with self.assertRaises(HTTPError) as cm:

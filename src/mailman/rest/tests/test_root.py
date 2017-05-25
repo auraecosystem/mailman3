@@ -25,7 +25,7 @@ from mailman.config import config
 from mailman.core.system import system
 from mailman.database.transaction import transaction
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import call_api, RestApiHelperBase
+from mailman.testing.helpers import RestApiHelperBase, call_api
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -358,11 +358,12 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
             'self_link': (self.generate_api_url(
                 '/uris/list:user:notice:welcome')),
             'uri': 'http://example.com/welcome',
-        })
+            })
 
     def test_get_a_bad_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/uris/list:user:notice:notemplate'))
+            call_api(self.generate_api_url(
+                '/uris/list:user:notice:notemplate'))
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_unset_url(self):

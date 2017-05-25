@@ -25,7 +25,7 @@ from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.mailinglist import (
     IAcceptableAliasSet, SubscriptionPolicy)
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import call_api, RestApiHelperBase
+from mailman.testing.helpers import RestApiHelperBase, call_api
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -83,11 +83,12 @@ COMMON_RESOURCES = dict(
 RESOURCES = {
     '3.0': COMMON_RESOURCES.copy(),
     '3.1': COMMON_RESOURCES.copy(),
-}
+    }
 RESOURCES['3.0'].update(dict(
     goodbye_message_uri='mailman:///goodbye.txt',
     welcome_message_uri='mailman:///welcome.txt',
-))
+    ))
+
 
 class ConfigurationTests(RestApiHelperBase):
     """Test list configuration via the REST API."""
@@ -113,8 +114,9 @@ class ConfigurationTests(RestApiHelperBase):
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self._mlist.display_name, 'Fnords')
         # All three acceptable aliases were set.
-        self.assertEqual(set(IAcceptableAliasSet(self._mlist).aliases),
-                         set(RESOURCES[self.api_version]['acceptable_aliases']))
+        self.assertEqual(
+            set(IAcceptableAliasSet(self._mlist).aliases),
+            set(RESOURCES[self.api_version]['acceptable_aliases']))
 
     def test_put_attribute(self):
         json, response = call_api(self.generate_api_url(
