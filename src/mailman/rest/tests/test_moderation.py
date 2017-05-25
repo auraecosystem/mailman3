@@ -21,6 +21,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.app.moderator import hold_message
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.mailinglist import SubscriptionPolicy
@@ -450,18 +451,18 @@ class SubscriptionModerationTests(RESTAPIHelperBase):
 
 
 class TestPostModeration30(PostModerationTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestPostModeration31(PostModerationTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestSubscriptionModeration30(SubscriptionModerationTests,
                                    unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestSubscriptionModeration31(SubscriptionModerationTests,
                                    unittest.TestCase):
-    api_version = '3.1'
+    api = API31

@@ -20,6 +20,7 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.bans import IBanManager
 from mailman.testing.helpers import RESTAPIHelperBase
@@ -86,8 +87,8 @@ class BansTest(RESTAPIHelperBase):
 
 
 class TestBans30(BansTest, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestBans31(BansTest, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

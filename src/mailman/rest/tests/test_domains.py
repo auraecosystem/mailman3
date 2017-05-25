@@ -20,6 +20,7 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
 from mailman.interfaces.listmanager import IListManager
@@ -241,23 +242,23 @@ class DomainTemplatesTests(RESTAPIHelperBase):
 
 
 class TestDomains30(DomainsTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestDomains31(DomainsTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestDomainOwners30(DomainOwnersTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestDomainOwners31(DomainOwnersTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestDomainTemplates30(DomainTemplatesTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
     def test_no_templates(self):
         with self.assertRaises(HTTPError) as cm:
@@ -266,7 +267,7 @@ class TestDomainTemplates30(DomainTemplatesTests, unittest.TestCase):
 
 
 class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
     def test_no_templates_for_missing_list(self):
         with self.assertRaises(HTTPError) as cm:

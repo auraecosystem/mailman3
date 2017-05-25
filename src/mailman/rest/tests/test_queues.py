@@ -21,6 +21,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.testing.helpers import (
      RESTAPIHelperBase, call_api, get_queue_messages)
@@ -104,8 +105,8 @@ class QueuesTests(RESTAPIHelperBase):
 
 
 class TestQueues30(QueuesTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestQueues31(QueuesTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

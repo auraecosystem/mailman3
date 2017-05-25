@@ -19,6 +19,7 @@
 
 import unittest
 
+from mailman.core.api import API30, API31
 from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
@@ -227,8 +228,8 @@ class SystemConfigurationTests(RESTAPIHelperBase):
 
 
 class TestSystemConfiguration30(SystemConfigurationTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestSystemConfiguration31(SystemConfigurationTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

@@ -22,6 +22,7 @@ import requests
 import unittest
 
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.core.system import system
 from mailman.database.transaction import transaction
 from mailman.interfaces.template import ITemplateManager
@@ -165,15 +166,15 @@ class TestSiteTemplates(RESTAPIHelperBase):
 
 
 class TestRoot30(RootTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestRoot31(RootTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestSiteTemplates30(TestSiteTemplates, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
     def test_no_templates(self):
         with self.assertRaises(HTTPError) as cm:
@@ -182,7 +183,7 @@ class TestSiteTemplates30(TestSiteTemplates, unittest.TestCase):
 
 
 class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
     def test_path_too_long(self):
         with self.assertRaises(HTTPError) as cm:

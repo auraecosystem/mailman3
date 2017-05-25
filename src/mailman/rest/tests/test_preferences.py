@@ -20,11 +20,13 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
+from uuid import UUID
 from zope.component import getUtility
 
 
@@ -41,10 +43,7 @@ class PreferencesTests(RESTAPIHelperBase):
             self._member = self._mlist.subscribe(anne)
 
     def test_read_only_member_all_preferences(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # A member's combined preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/members/{}/all/preferences'.format(user_id), {
@@ -64,8 +63,8 @@ class PreferencesTests(RESTAPIHelperBase):
 
 
 class TestPreferences30(PreferencesTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestPreferences31(PreferencesTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

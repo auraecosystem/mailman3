@@ -24,6 +24,7 @@ of external clients of the REST API.
 import unittest
 
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.uid import UID
@@ -70,8 +71,8 @@ class UIDsTests(RESTAPIHelperBase):
 
 
 class TestUIDs30(UIDsTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestUIDs31(UIDsTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

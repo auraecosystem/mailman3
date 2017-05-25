@@ -21,6 +21,7 @@ import unittest
 
 from falcon import HTTPInvalidParam, Request
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.rest.helpers import CollectionMixin
 from mailman.testing.layers import RESTLayer

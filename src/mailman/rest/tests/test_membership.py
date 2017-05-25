@@ -21,6 +21,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.mailinglist import SubscriptionPolicy
@@ -34,6 +35,7 @@ from mailman.testing.helpers import (
 from mailman.testing.layers import ConfigLayer, RESTLayer
 from mailman.utilities.datetime import now
 from urllib.error import HTTPError
+from uuid import UUID
 from zope.component import getUtility
 
 
@@ -64,20 +66,14 @@ class MembershipTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_try_to_leave_list_with_bogus_address(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # Try to leave a mailing list using an invalid membership address.
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/members/{}'.format(user_id), method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_try_to_leave_a_list_twice(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
@@ -326,10 +322,7 @@ class MembershipTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_membership_with_bogus_address(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # Try to change a subscription address to one that does not yet exist.
         with transaction():
             subscribe(self._mlist, 'Anne')
@@ -341,10 +334,7 @@ class MembershipTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.reason, 'Address not registered')
 
     def test_patch_membership_with_unverified_address(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # Try to change a subscription address to one that is not yet verified.
         with transaction():
             subscribe(self._mlist, 'Anne')
@@ -357,10 +347,7 @@ class MembershipTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.reason, 'Unverified address')
 
     def test_patch_membership_of_preferred_address(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # Try to change a subscription to an address when the user is
         # subscribed via their preferred address.
         with transaction():
@@ -376,10 +363,7 @@ class MembershipTests(RESTAPIHelperBase):
                          'Address is not controlled by user')
 
     def test_patch_member_bogus_attribute(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # /members/<id> PATCH 'bogus' returns 400
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
@@ -399,10 +383,7 @@ class MembershipTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_member_invalid_moderation_action(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         # /members/<id> PATCH with invalid 'moderation_action' returns 400.
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
@@ -423,28 +404,19 @@ class MembershipTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_a_member_preferences(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/members/{}/preferences'.format(user_id))
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_a_member_all_preferences(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/members/{}/all/preferences'.format(user_id))
         self.assertEqual(cm.exception.code, 404)
 
     def test_delete_other_role(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         with transaction():
             subscribe(self._mlist, 'Anne', MemberRole.moderator)
         json, response = self.call_api(
@@ -583,7 +555,7 @@ Some text.
 
 
 class TestAPI31Members(RESTAPIHelperBase, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
     layer = RESTLayer
 
     def setUp(self):
@@ -745,16 +717,16 @@ class TestAPI31Members(RESTAPIHelperBase, unittest.TestCase):
 
 
 class TestMembership30(MembershipTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestMembership31(MembershipTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestNonmembership30(NonmembershipTest, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestNonmembership31(NonmembershipTest, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

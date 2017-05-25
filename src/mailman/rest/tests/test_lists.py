@@ -22,6 +22,7 @@ import unittest
 from datetime import timedelta
 from mailman.app.lifecycle import create_list
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.listmanager import IListManager
@@ -600,47 +601,47 @@ class ListTemplatesTests(RESTAPIHelperBase):
 
 
 class TestListsMissing30(ListsMissingTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestListsMissing31(ListsMissingTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestLists30(ListsTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestLists31(ListsTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestListArchivers30(ListArchiversTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestListArchivers31(ListArchiversTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestListPagination30(ListPaginationTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestListPagination31(ListPaginationTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestListDigests30(ListDigestsTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestListDigests31(ListDigestsTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestListTemplates30(ListTemplatesTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
     def test_no_templates_for_api_30(self):
         with self.assertRaises(HTTPError) as cm:
@@ -655,7 +656,7 @@ class TestListTemplates30(ListTemplatesTests, unittest.TestCase):
 
 
 class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
     def test_no_templates_for_missing_list(self):
         with self.assertRaises(HTTPError) as cm:

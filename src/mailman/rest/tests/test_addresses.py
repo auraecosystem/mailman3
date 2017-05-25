@@ -20,12 +20,14 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.helpers import RESTAPIHelperBase, call_api, subscribe
 from mailman.testing.layers import RESTLayer
 from mailman.utilities.datetime import now
 from urllib.error import HTTPError
+from uuid import UUID
 from zope.component import getUtility
 
 
@@ -368,10 +370,7 @@ class AddressesTestCases(RESTAPIHelperBase):
         with transaction():
             getUtility(IUserManager).create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            if self.api_version == '3.0':
-                user_id = 2
-            elif self.api_version == '3.1':
-                user_id = '00000000000000000000000000000002'
+            user_id = self.api.from_uuid(UUID(int=2))
             self.call_api('/addresses/anne@example.com/user', {
                     'user_id': user_id,
                 })
@@ -475,11 +474,11 @@ class AddressesTestCases(RESTAPIHelperBase):
 
 
 class TestAPI30Addresses(AddressesTestCases, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
     """UUIDs are represented as hex instead of int in API 3.1
 

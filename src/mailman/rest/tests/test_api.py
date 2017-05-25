@@ -19,6 +19,7 @@
 
 import unittest
 
+from mailman.core.api import API30, API31
 from mailman.core.system import system
 from mailman.testing.helpers import RESTAPIHelperBase, call_api
 from mailman.testing.layers import RESTLayer
@@ -35,12 +36,12 @@ class APIVersionTests(RESTAPIHelperBase):
         json, response = call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)
         self.assertEqual(json['python_version'], system.python_version)
-        self.assertEqual(json['api_version'], self.api_version)
+        self.assertEqual(json['api_version'], self.api.version)
         self.assertEqual(json['self_link'], new)
 
 
 class TestAPI30Version(APIVersionTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
     def test_bad_api(self):
         # There is no API version earlier than 3.0.
@@ -50,4 +51,4 @@ class TestAPI30Version(APIVersionTests, unittest.TestCase):
 
 
 class TestAPI31Version(APIVersionTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

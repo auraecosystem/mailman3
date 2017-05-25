@@ -23,6 +23,7 @@ For example, test the integration between Mailman and Falcon.
 import unittest
 
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
@@ -59,8 +60,8 @@ class BasicRESTTests(RESTAPIHelperBase):
 
 
 class TestBasicREST30(BasicRESTTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestBasicREST31(BasicRESTTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

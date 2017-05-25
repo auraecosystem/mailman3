@@ -34,6 +34,7 @@ from email import message_from_string
 from lazr.config import as_timedelta
 from mailman.bin.master import Loop as Master
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.email.message import Message
 from mailman.interfaces.member import MemberRole
@@ -597,14 +598,10 @@ class RESTAPIHelperBase:
     def get_user_id_from_address(self, address):
         with transaction():
             user = getUtility(IUserManager).get_user(address)
-        if self.api_version == '3.0':
-            user_id = user.user_id.int
-        else:
-            user_id = user.user_id.hex
-        return user_id
+        return self.api.from_uuid(user.user_id)
 
     def generate_api_url(self, path, baseurl=None):
-        return generate_api_url(self.api_version, path, baseurl)
+        return generate_api_url(self.api.version, path, baseurl)
 
     def call_api(self, path, *args, **kwargs):
         url = self.generate_api_url(path)

@@ -22,6 +22,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.config import config
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.member import DeliveryMode
 from mailman.interfaces.usermanager import IUserManager
@@ -29,6 +30,7 @@ from mailman.model.preferences import Preferences
 from mailman.testing.helpers import RESTAPIHelperBase, configuration
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
+from uuid import UUID
 from zope.component import getUtility
 
 
@@ -276,10 +278,7 @@ class UsersTests(RESTAPIHelperBase):
             self.assertEqual(preferences.count(), 0)
 
     def test_preferences_self_link(self):
-        if self.api_version == '3.0':
-            user_id = 1
-        else:
-            user_id = '00000000000000000000000000000001'
+        user_id = self.api.from_uuid(UUID(int=1))
         with transaction():
             user = getUtility(IUserManager).create_user('anne@example.com')
             user.preferences.delivery_mode = DeliveryMode.summary_digests
@@ -497,7 +496,7 @@ class TestAPI31Users(RESTAPIHelperBase, unittest.TestCase):
     """UUIDs are represented as hex in API 3.1."""
 
     layer = RESTLayer
-    api_version = '3.1'
+    api = API31
 
     def test_get_user(self):
         with transaction():
@@ -558,32 +557,32 @@ class TestAPI31Users(RESTAPIHelperBase, unittest.TestCase):
 
 
 class TestUsers30(UsersTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestUsers31(UsersTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestLogin30(LoginTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestLogin31(LoginTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestLP1074374API30(LP1074374Tests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestLP1074374API31(LP1074374Tests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
 
 
 class TestLP1419519API30(LP1419519Tests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
 
 class TestLP1419519API31(LP1419519Tests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31

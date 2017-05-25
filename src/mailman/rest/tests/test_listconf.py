@@ -20,6 +20,7 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
+from mailman.core.api import API30, API31
 from mailman.database.transaction import transaction
 from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.mailinglist import (
@@ -108,13 +109,13 @@ class ConfigurationTests(RESTAPIHelperBase):
     def test_put_configuration(self):
         # When using PUT, all writable attributes must be included.
         json, response = self.call_api('/lists/ant.example.com/config',
-                                       RESOURCES[self.api_version], 'PUT')
+                                       RESOURCES[self.api.version], 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self._mlist.display_name, 'Fnords')
         # All three acceptable aliases were set.
         self.assertEqual(
             set(IAcceptableAliasSet(self._mlist).aliases),
-            set(RESOURCES[self.api_version]['acceptable_aliases']))
+            set(RESOURCES[self.api.version]['acceptable_aliases']))
 
     def test_put_attribute(self):
         json, response = self.call_api(
@@ -129,7 +130,7 @@ class ConfigurationTests(RESTAPIHelperBase):
         self.assertEqual(json['reply_to_address'], 'bar@ant.example.com')
 
     def test_put_extra_attribute(self):
-        bogus_resource = RESOURCES[self.api_version].copy()
+        bogus_resource = RESOURCES[self.api.version].copy()
         bogus_resource['bogus'] = 'yes'
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists/ant.example.com/config',
@@ -369,7 +370,7 @@ class ConfigurationTests(RESTAPIHelperBase):
 
 
 class TestConfiguration30(ConfigurationTests, unittest.TestCase):
-    api_version = '3.0'
+    api = API30
 
     def test_get_goodbye_message_uri(self):
         with transaction():
@@ -494,4 +495,4 @@ class TestConfiguration30(ConfigurationTests, unittest.TestCase):
 
 
 class TestConfiguration31(ConfigurationTests, unittest.TestCase):
-    api_version = '3.1'
+    api = API31
