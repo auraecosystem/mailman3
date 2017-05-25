@@ -29,8 +29,8 @@ from mailman.interfaces.subscriptions import ISubscriptionManager, TokenOwner
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.incoming import IncomingRunner
 from mailman.testing.helpers import (
-    RestApiHelperBase, TestableMaster, call_api, get_lmtp_client,
-    make_testable_runner, set_preferred, subscribe, wait_for_webservice)
+    RestApiHelperBase, TestableMaster, get_lmtp_client, make_testable_runner,
+    set_preferred, subscribe, wait_for_webservice)
 from mailman.testing.layers import ConfigLayer, RESTLayer
 from mailman.utilities.datetime import now
 from urllib.error import HTTPError
@@ -48,7 +48,7 @@ class MembershipTests(RestApiHelperBase):
     def test_try_to_join_missing_list(self):
         # A user tries to join a non-existent list.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'missing.example.com',
                 'subscriber': 'nobody@example.com',
                 })
@@ -58,8 +58,8 @@ class MembershipTests(RestApiHelperBase):
     def test_try_to_leave_missing_list(self):
         # A user tries to leave a non-existent list.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/missing@example.com/member/nobody@example.com'),
+            self.call_api(
+                '/lists/missing@example.com/member/nobody@example.com',
                 method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
@@ -70,8 +70,7 @@ class MembershipTests(RestApiHelperBase):
             user_id = '00000000000000000000000000000001'
         # Try to leave a mailing list using an invalid membership address.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/members/{}'.format(user_id)), method='DELETE')
+            self.call_api('/members/{}'.format(user_id), method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_try_to_leave_a_list_twice(self):
@@ -82,14 +81,14 @@ class MembershipTests(RestApiHelperBase):
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
-        url = self.generate_api_url('/members/{}'.format(user_id))
-        json, response = call_api(url, method='DELETE')
+        url = '/members/{}'.format(user_id)
+        json, response = self.call_api(url, method='DELETE')
         # For a successful DELETE, the response code is 204 and there is no
         # content.
         self.assertEqual(json, None)
         self.assertEqual(response.status_code, 204)
         with self.assertRaises(HTTPError) as cm:
-            call_api(url, method='DELETE')
+            self.call_api(url, method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_try_to_join_a_list_twice(self):
@@ -97,7 +96,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 'pre_verified': True,
@@ -112,7 +111,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 'pre_verified': False,
@@ -127,7 +126,7 @@ class MembershipTests(RestApiHelperBase):
             getUtility(IUserManager).create_user('anne@example.com')
         # Subscribe the user to the mailing list by hex UUID.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': '00000000000000000000000000000001',
                 'pre_verified': True,
@@ -139,7 +138,7 @@ class MembershipTests(RestApiHelperBase):
 
     def test_subscribe_bogus_user_by_uid(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': '00000000000000000000000000000801',
                 'pre_verified': True,
@@ -157,7 +156,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'ANNE@example.com',
                 'pre_verified': True,
@@ -175,7 +174,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('ANNE@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 'pre_verified': True,
@@ -187,7 +186,7 @@ class MembershipTests(RestApiHelperBase):
 
     def test_join_with_invalid_delivery_mode(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 'display_name': 'Anne Person',
@@ -198,7 +197,7 @@ class MembershipTests(RestApiHelperBase):
                          'Cannot convert parameters: delivery_mode')
 
     def test_join_email_contains_slash(self):
-        json, response = call_api(self.generate_api_url('/members'), {
+        json, response = self.call_api('/members', {
             'list_id': 'test.example.com',
             'subscriber': 'hugh/person@example.com',
             'display_name': 'Hugh Person',
@@ -224,7 +223,7 @@ class MembershipTests(RestApiHelperBase):
             set_preferred(anne)
             self._mlist.subscribe(anne)
         user_id = self.get_user_id_from_address('anne@example.com')
-        json, response = call_api(self.generate_api_url('/members'))
+        json, response = self.call_api('/members')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(int(json['total_size']), 1)
         entry_0 = json['entries'][0]
@@ -252,7 +251,7 @@ class MembershipTests(RestApiHelperBase):
             self.assertEqual(token_owner, TokenOwner.moderator)
             self.assertIsNone(member)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 'pre_verified': True,
@@ -276,7 +275,7 @@ class MembershipTests(RestApiHelperBase):
             self.assertEqual(token_owner, TokenOwner.subscriber)
             self.assertIsNone(member)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 'pre_verified': True,
@@ -292,7 +291,7 @@ class MembershipTests(RestApiHelperBase):
             set_preferred(anne)
             self._mlist.subscribe(anne)
         # Take a look at Anne's current membership.
-        json, response = call_api(self.generate_api_url('/members'))
+        json, response = self.call_api('/members')
         self.assertEqual(int(json['total_size']), 1)
         entry_0 = json['entries'][0]
         self.assertEqual(entry_0['email'], 'anne@example.com')
@@ -306,7 +305,7 @@ class MembershipTests(RestApiHelperBase):
             new_preferred.verified_on = now()
             anne.preferred_address = new_preferred
         # Take another look at Anne's current membership.
-        json, response = call_api(self.generate_api_url('/members'))
+        json, response = self.call_api('/members')
         self.assertEqual(int(json['total_size']), 1)
         entry_0 = json['entries'][0]
         self.assertEqual(entry_0['email'], 'aperson@example.com')
@@ -317,13 +316,13 @@ class MembershipTests(RestApiHelperBase):
     def test_get_nonexistent_member(self):
         # /members/<bogus> returns 404
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/bogus'))
+            self.call_api('/members/bogus')
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_nonexistent_member(self):
         # /members/<missing> PATCH returns 404
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/801'), {}, method='PATCH')
+            self.call_api('/members/801', {}, method='PATCH')
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_membership_with_bogus_address(self):
@@ -335,7 +334,7 @@ class MembershipTests(RestApiHelperBase):
         with transaction():
             subscribe(self._mlist, 'Anne')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
+            self.call_api('/members/{}'.format(user_id), {
                 'address': 'bogus@example.com',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -351,7 +350,7 @@ class MembershipTests(RestApiHelperBase):
             subscribe(self._mlist, 'Anne')
             self._usermanager.create_address('anne.person@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
+            self.call_api('/members/{}'.format(user_id), {
                 'address': 'anne.person@example.com',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -369,7 +368,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne.person@example.com')
             anne.verified_on = now()
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
+            self.call_api('/members/{}'.format(user_id), {
                 'address': 'anne.person@example.com',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -386,7 +385,7 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
+            self.call_api('/members/{}'.format(user_id), {
                      'powers': 'super',
                      }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
@@ -396,7 +395,7 @@ class MembershipTests(RestApiHelperBase):
         # /members/<id>/all should return a 404 when it isn't trailed by
         # `preferences`
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1/all'))
+            self.call_api('/members/1/all')
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_member_invalid_moderation_action(self):
@@ -409,9 +408,9 @@ class MembershipTests(RestApiHelperBase):
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/{}'.format(user_id)), {
-                     'moderation_action': 'invalid',
-                     }, method='PATCH')
+            self.call_api('/members/{}'.format(user_id), {
+                'moderation_action': 'invalid',
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: moderation_action')
@@ -420,7 +419,7 @@ class MembershipTests(RestApiHelperBase):
         with transaction():
             subscribe(self._mlist, 'Anne')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1/preferences/bogus'))
+            self.call_api('/members/1/preferences/bogus')
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_a_member_preferences(self):
@@ -429,8 +428,7 @@ class MembershipTests(RestApiHelperBase):
         else:
             user_id = '00000000000000000000000000000001'
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/members/{}/preferences'.format(user_id)))
+            self.call_api('/members/{}/preferences'.format(user_id))
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_a_member_all_preferences(self):
@@ -439,8 +437,7 @@ class MembershipTests(RestApiHelperBase):
         else:
             user_id = '00000000000000000000000000000001'
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/members/{}/all/preferences'.format(user_id)))
+            self.call_api('/members/{}/all/preferences'.format(user_id))
         self.assertEqual(cm.exception.code, 404)
 
     def test_delete_other_role(self):
@@ -450,9 +447,8 @@ class MembershipTests(RestApiHelperBase):
             user_id = '00000000000000000000000000000001'
         with transaction():
             subscribe(self._mlist, 'Anne', MemberRole.moderator)
-        json, response = call_api(
-            self.generate_api_url('/members/{}'.format(user_id)),
-            method='DELETE')
+        json, response = self.call_api(
+            '/members/{}'.format(user_id), method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(len(list(self._mlist.moderators.members)), 0)
 
@@ -461,7 +457,7 @@ class MembershipTests(RestApiHelperBase):
         with transaction():
             IBanManager(self._mlist).ban('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 })
@@ -473,7 +469,7 @@ class MembershipTests(RestApiHelperBase):
         with transaction():
             IBanManager(None).ban('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'test.example.com',
                 'subscriber': 'anne@example.com',
                 })
@@ -537,11 +533,10 @@ Message-ID: <alpha>
 Some text.
 """)
         # Now use the REST API to try to find the nonmember.
-        json, response = call_api(
-            self.generate_api_url('/members/find'), {
-                # 'list_id': 'test.example.com',
-                'role': 'nonmember',
-                })
+        json, response = self.call_api('/members/find', {
+            # 'list_id': 'test.example.com',
+            'role': 'nonmember',
+            })
         self.assertEqual(json['total_size'], 1)
         nonmember = json['entries'][0]
         self.assertEqual(nonmember['role'], 'nonmember')
@@ -568,10 +563,10 @@ Message-ID: <alpha>
 Some text.
 """)
         # Now use the REST API to try to find the nonmember.
-        json, response = call_api(self.generate_api_url('/members/find'), {
-                # 'list_id': 'test.example.com',
-                'role': 'nonmember',
-                })
+        json, response = self.call_api('/members/find', {
+            # 'list_id': 'test.example.com',
+            'role': 'nonmember',
+            })
         self.assertEqual(json['total_size'], 1)
         nonmember = json['entries'][0]
         self.assertEqual(nonmember['role'], 'nonmember')
@@ -599,7 +594,7 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
         with transaction():
             subscribe(self._mlist, 'Anne')
             subscribe(self._mlist, 'Bart')
-        json, response = call_api(self.generate_api_url('/members'))
+        json, response = self.call_api('/members')
         entries = json['entries']
         self.assertEqual(len(entries), 2)
         self.assertEqual(
@@ -624,8 +619,8 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
     def test_get_member_id_by_hex(self):
         with transaction():
             subscribe(self._mlist, 'Anne')
-        json, response = call_api(
-          self.generate_api_url('/members/00000000000000000000000000000001'))
+        json, response = self.call_api(
+            '/members/00000000000000000000000000000001')
         self.assertEqual(
             json['member_id'],
             '00000000000000000000000000000001')
@@ -642,8 +637,8 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
     def test_get_list_member_id_by_email(self):
         with transaction():
             subscribe(self._mlist, 'Anne', email="aperson@example.com")
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/member/aperson@example.com'))
+        json, response = self.call_api(
+            '/lists/ant.example.com/member/aperson@example.com')
         self.assertEqual(
             json['member_id'],
             '00000000000000000000000000000001')
@@ -661,23 +656,23 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
         with transaction():
             subscribe(self._mlist, 'Anne')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members/1'))
+            self.call_api('/members/1')
         self.assertEqual(cm.exception.code, 404)
 
     def test_preferences(self):
         with transaction():
             member = subscribe(self._mlist, 'Anne')
             member.preferences.delivery_mode = DeliveryMode.summary_digests
-        json, response = call_api(self.generate_api_url(
-            '/members/00000000000000000000000000000001/preferences'))
+        json, response = self.call_api(
+            '/members/00000000000000000000000000000001/preferences')
         self.assertEqual(json['delivery_mode'], 'summary_digests')
 
     def test_all_preferences(self):
         with transaction():
             member = subscribe(self._mlist, 'Anne')
             member.preferences.delivery_mode = DeliveryMode.summary_digests
-        json, response = call_api(self.generate_api_url(
-            '/members/00000000000000000000000000000001/all/preferences'))
+        json, response = self.call_api(
+            '/members/00000000000000000000000000000001/all/preferences')
         self.assertEqual(json['delivery_mode'], 'summary_digests')
 
     def test_create_new_membership_by_hex(self):
@@ -685,14 +680,13 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
             user = getUtility(IUserManager).create_user('anne@example.com')
             set_preferred(user)
         # Subscribe the user to the mailing list by hex UUID.
-        json, response = call_api(
-            self.generate_api_url('/members'), {
-                'list_id': 'ant.example.com',
-                'subscriber': '00000000000000000000000000000001',
-                'pre_verified': True,
-                'pre_confirmed': True,
-                'pre_approved': True,
-                })
+        json, response = self.call_api('/members', {
+            'list_id': 'ant.example.com',
+            'subscriber': '00000000000000000000000000000001',
+            'pre_verified': True,
+            'pre_confirmed': True,
+            'pre_approved': True,
+            })
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
            response.headers['location'],
@@ -704,12 +698,11 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
             user = getUtility(IUserManager).create_user('anne@example.com')
             set_preferred(user)
         # Subscribe the user to the mailing list by hex UUID.
-        json, response = call_api(
-            self.generate_api_url('/members'), {
-                'list_id': 'ant.example.com',
-                'subscriber': '00000000000000000000000000000001',
-                'role': 'owner',
-                })
+        json, response = self.call_api('/members', {
+            'list_id': 'ant.example.com',
+            'subscriber': '00000000000000000000000000000001',
+            'role': 'owner',
+            })
         self.assertEqual(response.status_code, 201)
         self.assertEqual(
            response.headers['location'],
@@ -722,7 +715,7 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
             set_preferred(user)
         # We can't use the int representation of the UUID with API 3.1.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'ant.example.com',
                 'subscriber': '1',
                 'pre_verified': True,
@@ -740,7 +733,7 @@ class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
             anne = getUtility(IUserManager).create_address('anne@example.com')
             self._mlist.subscribe(anne, MemberRole.owner)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/members'), {
+            self.call_api('/members', {
                 'list_id': 'ant.example.com',
                 'subscriber': anne.email,
                 'role': 'owner',

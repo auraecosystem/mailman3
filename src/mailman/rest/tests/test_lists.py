@@ -32,7 +32,7 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import AcceptableAlias
 from mailman.runners.digest import DigestRunner
 from mailman.testing.helpers import (
-    RestApiHelperBase, call_api, get_queue_messages, make_testable_runner,
+    RestApiHelperBase, get_queue_messages, make_testable_runner,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
 from mailman.utilities.datetime import now as right_now
@@ -48,29 +48,25 @@ class ListsMissingTests(RestApiHelperBase):
     def test_missing_list_roster_member_404(self):
         # /lists/<missing>/roster/member gives 404
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/missing@example.com/roster/member'))
+            self.call_api('/lists/missing@example.com/roster/member')
         self.assertEqual(cm.exception.code, 404)
 
     def test_missing_list_roster_owner_404(self):
         # /lists/<missing>/roster/owner gives 404
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/missing@example.com/roster/owner'))
+            self.call_api('/lists/missing@example.com/roster/owner')
         self.assertEqual(cm.exception.code, 404)
 
     def test_missing_list_roster_moderator_404(self):
         # /lists/<missing>/roster/member gives 404
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/missing@example.com/roster/moderator'))
+            self.call_api('/lists/missing@example.com/roster/moderator')
         self.assertEqual(cm.exception.code, 404)
 
     def test_missing_list_configuration_404(self):
         # /lists/<missing>/config gives 404
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/missing@example.com/config'))
+            self.call_api('/lists/missing@example.com/config')
         self.assertEqual(cm.exception.code, 404)
 
 
@@ -86,8 +82,7 @@ class ListsTests(RestApiHelperBase):
 
     def test_member_count_with_no_members(self):
         # The list initially has 0 members.
-        json, response = call_api(
-            self.generate_api_url('/lists/test@example.com'))
+        json, response = self.call_api('/lists/test@example.com')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['member_count'], 0)
 
@@ -96,8 +91,7 @@ class ListsTests(RestApiHelperBase):
         with transaction():
             anne = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne)
-        json, response = call_api(
-            self.generate_api_url('/lists/test@example.com'))
+        json, response = self.call_api('/lists/test@example.com')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['member_count'], 1)
 
@@ -108,23 +102,22 @@ class ListsTests(RestApiHelperBase):
             self._mlist.subscribe(anne)
             bart = self._usermanager.create_address('bar@example.com')
             self._mlist.subscribe(bart)
-        json, response = call_api(
-            self.generate_api_url('/lists/test@example.com'))
+        json, response = self.call_api('/lists/test@example.com')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['member_count'], 2)
 
     def test_query_for_lists_in_missing_domain(self):
         # You cannot ask all the mailing lists in a non-existent domain.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/domains/no.example.org/lists'))
+            self.call_api('/domains/no.example.org/lists')
         self.assertEqual(cm.exception.code, 404)
 
     def test_cannot_create_list_in_missing_domain(self):
         # You cannot create a mailing list in a domain that does not exist.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists'), {
-                     'fqdn_listname': 'ant@no-domain.example.org',
-                     })
+            self.call_api('/lists', {
+                'fqdn_listname': 'ant@no-domain.example.org',
+            })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Domain does not exist: no-domain.example.org')
@@ -133,9 +126,9 @@ class ListsTests(RestApiHelperBase):
         # You cannot create a mailing list which would have an invalid list
         # posting address.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists'), {
-                     'fqdn_listname': '@example.com',
-                     })
+            self.call_api('/lists', {
+                'fqdn_listname': '@example.com',
+            })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Invalid list posting address: @example.com')
@@ -144,42 +137,39 @@ class ListsTests(RestApiHelperBase):
         # You cannot create a mailing list which would have an invalid list
         # posting address.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists'), {
-                     'fqdn_listname': 'a/list@example.com',
-                     })
+            self.call_api('/lists', {
+                'fqdn_listname': 'a/list@example.com',
+            })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Invalid list name: a/list')
 
     def test_cannot_create_duplicate_list(self):
         # You cannot create a list that already exists.
-        call_api(self.generate_api_url('/lists'), {
-                 'fqdn_listname': 'ant@example.com',
-                 })
+        self.call_api('/lists', {
+            'fqdn_listname': 'ant@example.com',
+        })
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists'), {
-                     'fqdn_listname': 'ant@example.com',
-                     })
+            self.call_api('/lists', {
+                'fqdn_listname': 'ant@example.com',
+            })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Mailing list exists')
 
     def test_cannot_delete_missing_list(self):
         # You cannot delete a list that does not exist.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/bee.example.com'), method='DELETE')
+            self.call_api('/lists/bee.example.com', method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_cannot_delete_already_deleted_list(self):
         # You cannot delete a list twice.
-        call_api(self.generate_api_url('/lists'), {
+        self.call_api('/lists', {
             'fqdn_listname': 'ant@example.com',
-            })
-        call_api(self.generate_api_url(
-            '/lists/ant.example.com'), method='DELETE')
+        })
+        self.call_api('/lists/ant.example.com', method='DELETE')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com'), method='DELETE')
+            self.call_api('/lists/ant.example.com', method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_roster(self):
@@ -189,8 +179,7 @@ class ListsTests(RestApiHelperBase):
             bart = self._usermanager.create_address('bart@example.com')
             self._mlist.subscribe(anne)
             self._mlist.subscribe(bart)
-        json, response = call_api(
-            self.generate_api_url('/lists/test@example.com/roster/member'))
+        json, response = self.call_api('/lists/test@example.com/roster/member')
         self.assertEqual(json['start'], 0)
         self.assertEqual(json['total_size'], 2)
         member = json['entries'][0]
@@ -206,8 +195,7 @@ class ListsTests(RestApiHelperBase):
         with transaction():
             alias_set = IAcceptableAliasSet(self._mlist)
             alias_set.add('bee@example.com')
-        call_api(self.generate_api_url(
-            '/lists/test.example.com'), method='DELETE')
+        self.call_api('/lists/test.example.com', method='DELETE')
         # Neither the mailing list, nor the aliases are present.
         self.assertIsNone(getUtility(IListManager).get('test@example.com'))
         self.assertEqual(config.db.store.query(AcceptableAlias).count(), 0)
@@ -215,25 +203,22 @@ class ListsTests(RestApiHelperBase):
     def test_bad_roster_matcher(self):
         # Try to get a list's roster, but the roster name is bogus.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/roster/bogus'))
+            self.call_api('/lists/ant.example.com/roster/bogus')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_config_matcher(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/volume/bogus'))
+            self.call_api('/lists/ant.example.com/config/volume/bogus')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_list_get(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/bogus.example.com'))
+            self.call_api('/lists/bogus.example.com')
         self.assertEqual(cm.exception.code, 404)
 
     def test_not_found_member_role(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/test.example.com/owner/nobody@example.com'))
+            self.call_api('/lists/test.example.com/owner/nobody@example.com')
         self.assertEqual(cm.exception.code, 404)
 
     def test_list_mass_unsubscribe_all_succeed(self):
@@ -244,8 +229,8 @@ class ListsTests(RestApiHelperBase):
             self._mlist.subscribe(aperson)
             self._mlist.subscribe(bperson)
             self._mlist.subscribe(cperson)
-        json, response = call_api(self.generate_api_url(
-            '/lists/test.example.com/roster/member'), {
+        json, response = self.call_api(
+            '/lists/test.example.com/roster/member', {
                 'emails': ['aperson@example.com',
                            'bperson@example.com',
                            ]},
@@ -266,8 +251,8 @@ class ListsTests(RestApiHelperBase):
             self._mlist.subscribe(aperson)
             self._mlist.subscribe(bperson)
             self._mlist.subscribe(cperson)
-        json, response = call_api(self.generate_api_url(
-            '/lists/test.example.com/roster/member'), {
+        json, response = self.call_api(
+            '/lists/test.example.com/roster/member', {
                 'emails': ['yperson@example.com',
                            'zperson@example.com',
                            ]},
@@ -288,8 +273,8 @@ class ListsTests(RestApiHelperBase):
             self._mlist.subscribe(aperson)
             self._mlist.subscribe(bperson)
             self._mlist.subscribe(cperson)
-        json, response = call_api(self.generate_api_url(
-            '/lists/test.example.com/roster/member'), {
+        json, response = self.call_api(
+            '/lists/test.example.com/roster/member', {
                 'emails': ['aperson@example.com',
                            'zperson@example.com',
                            ]},
@@ -310,8 +295,8 @@ class ListsTests(RestApiHelperBase):
             self._mlist.subscribe(aperson)
             self._mlist.subscribe(bperson)
             self._mlist.subscribe(cperson)
-        json, response = call_api(self.generate_api_url(
-            '/lists/test.example.com/roster/member'), {
+        json, response = self.call_api(
+            '/lists/test.example.com/roster/member', {
                 'emails': ['aperson@example.com',
                            'aperson@example.com',
                            'bperson@example.com',
@@ -329,16 +314,14 @@ class ListsTests(RestApiHelperBase):
 
     def test_list_mass_unsubscribe_bogus_list(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/bogus.example.com/roster/member'),
-                None, 'DELETE')
+            self.call_api('/lists/bogus.example.com/roster/member', None,
+                          'DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_list_mass_unsubscribe_with_no_data(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/test.example.com/roster/member'),
-                None, 'DELETE')
+            self.call_api('/lists/test.example.com/roster/member', None,
+                          'DELETE')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Missing parameters: emails')
 
@@ -349,7 +332,7 @@ class TestListStyles(unittest.TestCase):
     layer = RESTLayer
 
     def test_styles(self):
-        json, response = call_api(self.generate_api_url('/lists/styles'))
+        json, response = self.call_api('/lists/styles')
         self.assertEqual(response.status_code, 200)
         # Remove the variable data.
         json.pop('http_etag')
@@ -375,8 +358,7 @@ class ListArchiversTests(RestApiHelperBase):
             self._mlist = create_list('ant@example.com')
 
     def test_archiver_statuses(self):
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/archivers'))
+        json, response = self.call_api('/lists/ant.example.com/archivers')
         self.assertEqual(response.status_code, 200)
         # Remove the variable data.
         json.pop('http_etag')
@@ -388,16 +370,15 @@ class ListArchiversTests(RestApiHelperBase):
     def test_archiver_statuses_on_missing_lists(self):
         # You cannot get the archiver statuses on a list that doesn't exist.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/bee.example.com/archivers'))
+            self.call_api('/lists/bee.example.com/archivers')
         self.assertEqual(cm.exception.code, 404)
 
     def test_put_bogus_archiver(self):
         # You cannot PUT on an archiver the list doesn't know about.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/archivers'), {
-                    'bogus-archiver': True,
-                }, method='PUT')
+            self.call_api('/lists/ant.example.com/archivers', {
+                'bogus-archiver': True,
+            }, method='PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Unexpected parameters: bogus-archiver')
@@ -405,10 +386,9 @@ class ListArchiversTests(RestApiHelperBase):
     def test_patch_bogus_archiver(self):
         # You cannot PATCH on an archiver the list doesn't know about.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/archivers'), {
-                    'bogus-archiver': True,
-                }, method='PATCH')
+            self.call_api('/lists/ant.example.com/archivers', {
+                'bogus-archiver': True,
+            }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Unexpected parameters: bogus-archiver')
@@ -417,21 +397,19 @@ class ListArchiversTests(RestApiHelperBase):
         # PUT requires the full resource representation.  This one forgets to
         # specify the mhonarc archiver.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/archivers'), {
-                    'mail-archive': True,
-                }, method='PUT')
+            self.call_api('/lists/ant.example.com/archivers', {
+                'mail-archive': True,
+            }, method='PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Missing parameters: mhonarc')
 
     def test_patch_bogus_status(self):
         # Archiver statuses must be interpretable as booleans.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/archivers'), {
-                    'mail-archive': 'sure',
-                    'mhonarc': 'no'
-                }, method='PATCH')
+            self.call_api('/lists/ant.example.com/archivers', {
+                'mail-archive': 'sure',
+                'mhonarc': 'no'
+            }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Invalid boolean value: sure')
 
@@ -457,8 +435,8 @@ class ListPaginationTests(RestApiHelperBase):
             create_list('fly@example.com')
 
     def test_first_page(self):
-        json, response = call_api(self.generate_api_url(
-            '/domains/example.com/lists?count=1&page=1'))
+        json, response = self.call_api(
+            '/domains/example.com/lists?count=1&page=1')
         # There are 6 total lists, but only the first one in the page.
         self.assertEqual(json['total_size'], 6)
         self.assertEqual(json['start'], 0)
@@ -467,8 +445,8 @@ class ListPaginationTests(RestApiHelperBase):
         self.assertEqual(entry['fqdn_listname'], 'ant@example.com')
 
     def test_second_page(self):
-        json, response = call_api(self.generate_api_url(
-            '/domains/example.com/lists?count=1&page=2'))
+        json, response = self.call_api(
+            '/domains/example.com/lists?count=1&page=2')
         # There are 6 total lists, but only the first one in the page.
         self.assertEqual(json['total_size'], 6)
         self.assertEqual(json['start'], 1)
@@ -477,8 +455,8 @@ class ListPaginationTests(RestApiHelperBase):
         self.assertEqual(entry['fqdn_listname'], 'bee@example.com')
 
     def test_last_page(self):
-        json, response = call_api(self.generate_api_url(
-            '/domains/example.com/lists?count=1&page=6'))
+        json, response = self.call_api(
+            '/domains/example.com/lists?count=1&page=6')
         # There are 6 total lists, but only the first one in the page.
         self.assertEqual(json['total_size'], 6)
         self.assertEqual(json['start'], 5)
@@ -489,21 +467,19 @@ class ListPaginationTests(RestApiHelperBase):
     def test_zeroth_page(self):
         # Page numbers start at one.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/domains/example.com/lists?count=1&page=0'))
+            self.call_api('/domains/example.com/lists?count=1&page=0')
         self.assertEqual(cm.exception.code, 400)
 
     def test_negative_page(self):
         # Negative pages are not allowed.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/domains/example.com/lists?count=1&page=-1'))
+            self.call_api('/domains/example.com/lists?count=1&page=-1')
         self.assertEqual(cm.exception.code, 400)
 
     def test_past_last_page(self):
         # The 7th page doesn't exist so the collection is empty.
-        json, response = call_api(self.generate_api_url(
-            '/domains/example.com/lists?count=1&page=7'))
+        json, response = self.call_api(
+            '/domains/example.com/lists?count=1&page=7')
         # There are 6 total lists, but only the first one in the page.
         self.assertEqual(json['total_size'], 6)
         self.assertEqual(json['start'], 6)
@@ -525,31 +501,28 @@ class ListDigestsTests(RestApiHelperBase):
 
     def test_bad_digest_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/bogus.example.com/digest'))
+            self.call_api('/lists/bogus.example.com/digest')
         self.assertEqual(cm.exception.code, 404)
 
     def test_post_nothing_to_do(self):
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/digest'), {})
+        json, response = self.call_api('/lists/ant.example.com/digest', {})
         self.assertEqual(response.status_code, 200)
 
     def test_post_something_to_do(self):
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/digest'), dict(bump=True))
+        json, response = self.call_api(
+            '/lists/ant.example.com/digest', dict(bump=True))
         self.assertEqual(response.status_code, 202)
 
     def test_post_bad_request(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/digest'), dict(bogus=True))
+            self.call_api('/lists/ant.example.com/digest', dict(bogus=True))
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Unexpected parameters: bogus')
 
     def test_post_both_send_and_periodic_options(self):
         # send and periodic options cannot both be set at the same time.
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                'http://localhost:9001/3.0/lists/ant.example.com/digest', dict(
+            self.call_api('/lists/ant.example.com/digest', dict(
                     send=True,
                     periodic=True))
         self.assertEqual(cm.exception.code, 400)
@@ -570,8 +543,8 @@ Subject: message 1
 
 """)
         config.handlers['to-digest'].process(self._mlist, msg, {})
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/digest'), dict(
+        json, response = self.call_api(
+            '/lists/ant.example.com/digest', dict(
                 send=True,
                 bump=True))
         self.assertEqual(response.status_code, 202)
@@ -595,9 +568,8 @@ Subject: message 2
 
 """)
         config.handlers['to-digest'].process(self._mlist, msg, {})
-        json, response = call_api(
-            'http://localhost:9001/3.0/lists/ant.example.com/digest', dict(
-                periodic=True))
+        json, response = self.call_api('lists/ant.example.com/digest', dict(
+            periodic=True))
         # There shouldn't be any message going out after the above call.
         self.assertEqual(response.status_code, 202)
         make_testable_runner(DigestRunner, 'digest').run()
@@ -606,9 +578,8 @@ Subject: message 2
         # Now, we set the periodic_send_digest to True and call the API again.
         with transaction():
             self._mlist.digest_send_periodic = True
-        json, response = call_api(
-            'http://localhost:9001/3.0/lists/ant.example.com/digest', dict(
-                periodic=True))
+        json, response = self.call_api('lists/ant.example.com/digest', dict(
+            periodic=True))
         # Now, there should be one message in the virgin queue to be sent out.
         make_testable_runner(DigestRunner, 'digest').run()
         items = get_queue_messages('virgin')
@@ -673,14 +644,13 @@ class TestListTemplates30(ListTemplatesTests, unittest.TestCase):
 
     def test_no_templates_for_api_30(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/ant.example.com/uris'))
+            self.call_api('/lists/ant.example.com/uris')
         self.assertEqual(cm.exception.code, 404)
 
     def test_deprecated_resources(self):
         # This resource does not exist with API 3.0.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/templates/ant@example.com/footer/en'))
+            self.call_api('/templates/ant@example.com/footer/en')
         self.assertEqual(cm.exception.code, 404)
 
 
@@ -689,19 +659,17 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
 
     def test_no_templates_for_missing_list(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/bee.example.com/uris'))
+            self.call_api('/lists/bee.example.com/uris')
         self.assertEqual(cm.exception.code, 404)
 
     def test_path_too_long(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/uris/foo/bar'))
+            self.call_api('/lists/ant.example.com/uris/foo/bar')
         self.assertEqual(cm.exception.code, 400)
 
     def test_get_unknown_uri(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/uris/not:a:template'))
+            self.call_api('/lists/ant.example.com/uris/not:a:template')
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_all_uris(self):
@@ -715,8 +683,7 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
                 'http://example.com/goodbye',
                 'a user', 'the password',
                 )
-        json, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/uris'))
+        json, response = self.call_api('/lists/ant.example.com/uris')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['start'], 0)
         self.assertEqual(json['total_size'], 2)
@@ -740,11 +707,10 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
              }])
 
     def test_patch_uris(self):
-        json, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/uris'), {
-                'list:user:notice:welcome': 'http://example.org/welcome',
-                'list:user:notice:goodbye': 'http://example.org/goodbye',
-            }, method='PATCH')
+        json, response = self.call_api('/lists/ant.example.com/uris', {
+            'list:user:notice:welcome': 'http://example.org/welcome',
+            'list:user:notice:goodbye': 'http://example.org/goodbye',
+        }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', 'ant.example.com')
@@ -757,13 +723,12 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
         self.assertEqual(template.password, '')
 
     def test_patch_uris_with_credentials(self):
-        json, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/uris'), {
-                'list:user:notice:welcome': 'http://example.org/welcome',
-                'list:user:notice:goodbye': 'http://example.org/goodbye',
-                'password': 'some password',
-                'username': 'anne.person',
-            }, method='PATCH')
+        json, response = self.call_api('/lists/ant.example.com/uris', {
+            'list:user:notice:welcome': 'http://example.org/welcome',
+            'list:user:notice:goodbye': 'http://example.org/goodbye',
+            'password': 'some password',
+            'username': 'anne.person',
+        }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', 'ant.example.com')
@@ -777,16 +742,15 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
 
     def test_patch_uris_with_partial_credentials(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/ant.example.com/uris'), {
-                    'list:user:notice:welcome': 'http://example.org/welcome',
-                    'list:user:notice:goodbye': 'http://example.org/goodbye',
-                    'username': 'anne.person',
-                    }, method='PATCH')
+            self.call_api('/lists/ant.example.com/uris', {
+                'list:user:notice:welcome': 'http://example.org/welcome',
+                'list:user:notice:goodbye': 'http://example.org/goodbye',
+                'username': 'anne.person',
+            }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
 
     def test_put_all_uris(self):
-        json, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/uris'), {
+        json, response = self.call_api('/lists/ant.example.com/uris', {
                 'list:admin:action:post': '',
                 'list:admin:action:subscribe': '',
                 'list:admin:action:unsubscribe': '',
@@ -845,9 +809,8 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
                 'http://example.com/goodbye',
                 'a user', 'the password',
                 )
-        json, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/uris'),
-            method='DELETE')
+        json, response = self.call_api(
+            '/lists/ant.example.com/uris', method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertIsNone(
             manager.raw('list:user:notice:welcome', 'ant.example.com'))
@@ -859,8 +822,8 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
             getUtility(ITemplateManager).set(
                 'list:user:notice:welcome', 'ant.example.com',
                 'http://example.com/welcome')
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/uris/list:user:notice:welcome'))
+        json, response = self.call_api(
+            '/lists/ant.example.com/uris/list:user:notice:welcome')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json, {
             'http_etag': '"36f8bef800cfd278f097c61c5892a34c0650f4aa"',
@@ -871,22 +834,22 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
 
     def test_get_a_bad_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/uris/list:user:notice:notemplate'))
+            self.call_api(
+                '/lists/ant.example.com/uris/list:user:notice:notemplate')
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_unset_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/uris/list:user:notice:welcome'))
+            self.call_api(
+                '/lists/ant.example.com/uris/list:user:notice:welcome')
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_url_with_too_many_parameters(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/ant.example.com/uris'), {
-                    'list:user:notice:welcome': 'http://example.org/welcome',
-                    'list:user:notice:goodbye': 'http://example.org/goodbye',
-                    'secret': 'some password',
-                    'person': 'anne.person',
-                    }, method='PATCH')
+            self.call_api('/lists/ant.example.com/uris', {
+                'list:user:notice:welcome': 'http://example.org/welcome',
+                'list:user:notice:goodbye': 'http://example.org/goodbye',
+                'secret': 'some password',
+                'person': 'anne.person',
+            }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)

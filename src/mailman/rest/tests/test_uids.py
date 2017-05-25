@@ -27,7 +27,7 @@ from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.uid import UID
-from mailman.testing.helpers import RestApiHelperBase, call_api
+from mailman.testing.helpers import RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from zope.component import getUtility
 
@@ -61,9 +61,8 @@ class UIDsTests(RestApiHelperBase):
         # There are still 10 unique uids in the database.
         self.assertEqual(UID.get_total_uid_count(), 10)
         # Cull the orphan UIDs.
-        content, response = call_api(
-            self.generate_api_url('/reserved/uids/orphans'),
-            method='DELETE')
+        content, response = self.call_api(
+            '/reserved/uids/orphans', method='DELETE')
         self.assertEqual(response.status_code, 204)
         # Now there are no uids in the table.
         config.db.abort()

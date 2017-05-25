@@ -606,6 +606,6 @@ class RestApiHelperBase(object):
     def generate_api_url(self, path, baseurl=None):
         return generate_api_url(self.api_version, path, baseurl)
 
-    def call_api(self, path, **kwargs):
+    def call_api(self, path, *args, **kwargs):
         url = self.generate_api_url(path)
-        return call_api(url, **kwargs)
+        return call_api(url, *args, **kwargs)

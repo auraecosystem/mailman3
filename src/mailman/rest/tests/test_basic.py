@@ -24,7 +24,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
-from mailman.testing.helpers import RestApiHelperBase, call_api
+from mailman.testing.helpers import RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -40,8 +40,8 @@ class BasicRESTTests(RestApiHelperBase):
             self._mlist = create_list('test@example.com')
 
     def test_comma_fields(self):
-        json, response = call_api(
-            self.generate_api_url('/lists/test@example.com/config'),
+        json, response = self.call_api(
+            '/lists/test@example.com/config',
             dict(description='A description with , to check stuff'),
             method='PATCH')
         # This fails with Falcon 0.2; passes with Falcon 0.3.

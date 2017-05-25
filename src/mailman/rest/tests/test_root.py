@@ -25,7 +25,7 @@ from mailman.config import config
 from mailman.core.system import system
 from mailman.database.transaction import transaction
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import RestApiHelperBase, call_api
+from mailman.testing.helpers import RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -37,43 +37,43 @@ class RootTests(RestApiHelperBase):
     def test_root_system_backward_compatibility(self):
         # The deprecated path for getting system version information points
         # you to the new URL.
-        url = self.generate_api_url('/system')
+        url = '/system'
         new = '{}/versions'.format(url)
-        json, response = call_api(url)
+        json, response = self.call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)
         self.assertEqual(json['python_version'], system.python_version)
-        self.assertEqual(json['self_link'], new)
+        self.assertEqual(json['self_link'], self.generate_api_url(new))
 
     def test_system_versions(self):
         # System version information is available via REST.
-        url = self.generate_api_url('/system/versions')
-        json, response = call_api(url)
+        url = '/system/versions'
+        json, response = self.call_api(url)
         self.assertEqual(json['mailman_version'], system.mailman_version)
         self.assertEqual(json['python_version'], system.python_version)
-        self.assertEqual(json['self_link'], url)
+        self.assertEqual(json['self_link'], self.generate_api_url(url))
 
     def test_path_under_root_does_not_exist(self):
         # Accessing a non-existent path under root returns a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/does-not-exist'))
+            self.call_api('/does-not-exist')
         self.assertEqual(cm.exception.code, 404)
 
     def test_system_url_not_preferences(self):
         # /system/foo where `foo` is not `preferences`.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/foo'))
+            self.call_api('/system/foo')
         self.assertEqual(cm.exception.code, 404)
 
     def test_system_preferences_are_read_only(self):
         # /system/preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/preferences'), {
-                     'acknowledge_posts': True,
-                     }, method='PATCH')
+            self.call_api('/system/preferences', {
+                'acknowledge_posts': True,
+            }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         # /system/preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/preferences'), {
+            self.call_api('/system/preferences', {
                 'acknowledge_posts': False,
                 'delivery_mode': 'regular',
                 'delivery_status': 'enabled',
@@ -112,48 +112,47 @@ class RootTests(RestApiHelperBase):
         # Only <api>/reserved/uids/orphans is a defined resource.  DELETEing
         # anything else gives a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/reserved/uids/assigned'),
-                     method='DELETE')
+            self.call_api('/reserved/uids/assigned', method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_system_pipelines_are_exposed(self):
-        json, response = call_api(self.generate_api_url('/system/pipelines'))
+        json, response = self.call_api('/system/pipelines')
         self.assertEqual(json['pipelines'], sorted(config.pipelines))
 
     def test_system_pipelines_bad_request(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/pipelines/bogus'))
+            self.call_api('/system/pipelines/bogus')
         self.assertEqual(cm.exception.code, 400)
 
     def test_system_pipelines_are_read_only(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/pipelines'), {
+            self.call_api('/system/pipelines', {
                 'pipelines': ['pipeline_1', 'pipeline_2']
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/pipelines'), {
+            self.call_api('/system/pipelines', {
                 'pipelines': ['pipeline_1', 'pipeline_2']
                 }, method='PUT')
         self.assertEqual(cm.exception.code, 405)
 
     def test_system_chains_are_exposed(self):
-        json, response = call_api(self.generate_api_url('/system/chains'))
+        json, response = self.call_api('/system/chains')
         self.assertEqual(json['chains'], sorted(config.chains))
 
     def test_system_chains_bad_request(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/chains/bogus'))
+            self.call_api('/system/chains/bogus')
         self.assertEqual(cm.exception.code, 400)
 
     def test_system_chains_are_read_only(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/chains'), {
+            self.call_api('/system/chains', {
                 'chains': ['chain_1', 'chain_2']
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/system/chains'), {
+            self.call_api('/system/chains', {
                 'chains': ['chain_1', 'chain_2']
                 }, method='PUT')
         self.assertEqual(cm.exception.code, 405)
@@ -178,7 +177,7 @@ class TestSiteTemplates30(TestSiteTemplates, unittest.TestCase):
 
     def test_no_templates(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/uris'))
+            self.call_api('/uris')
         self.assertEqual(cm.exception.code, 404)
 
 
@@ -187,12 +186,12 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
 
     def test_path_too_long(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/uris/foo/bar'))
+            self.call_api('/uris/foo/bar')
         self.assertEqual(cm.exception.code, 400)
 
     def test_get_unknown_uri(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/uris/not:a:template'))
+            self.call_api('/uris/not:a:template')
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_all_uris(self):
@@ -206,8 +205,7 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
                 'http://example.com/goodbye',
                 'a user', 'the password',
                 )
-        json, response = call_api(
-            self.generate_api_url('/uris'))
+        json, response = self.call_api('/uris')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['start'], 0)
         self.assertEqual(json['total_size'], 2)
@@ -231,11 +229,12 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
              }])
 
     def test_patch_uris(self):
-        json, response = call_api(
-            self.generate_api_url('/uris'), {
-                'list:user:notice:welcome': 'http://example.org/welcome',
-                'list:user:notice:goodbye': 'http://example.org/goodbye',
-                }, method='PATCH')
+        json, response = self.call_api('/uris', {
+            'list:user:notice:welcome':
+            'http://example.org/welcome',
+            'list:user:notice:goodbye':
+            'http://example.org/goodbye',
+            }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', None)
@@ -248,13 +247,12 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
         self.assertEqual(template.password, '')
 
     def test_patch_uris_with_credentials(self):
-        json, response = call_api(
-            self.generate_api_url('/uris'), {
-                'list:user:notice:welcome': 'http://example.org/welcome',
-                'list:user:notice:goodbye': 'http://example.org/goodbye',
-                'password': 'some password',
-                'username': 'anne.person',
-                }, method='PATCH')
+        json, response = self.call_api('/uris', {
+            'list:user:notice:welcome': 'http://example.org/welcome',
+            'list:user:notice:goodbye': 'http://example.org/goodbye',
+            'password': 'some password',
+            'username': 'anne.person',
+            }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', None)
@@ -268,42 +266,39 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
 
     def test_patch_uris_with_partial_credentials(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                self.generate_api_url('/uris'), {
-                    'list:user:notice:welcome': 'http://example.org/welcome',
-                    'list:user:notice:goodbye': 'http://example.org/goodbye',
-                    'username': 'anne.person',
-                    }, method='PATCH')
+            self.call_api('/uris', {
+                'list:user:notice:welcome': 'http://example.org/welcome',
+                'list:user:notice:goodbye': 'http://example.org/goodbye',
+                'username': 'anne.person',
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
 
     def test_put_all_uris(self):
-        json, response = call_api(
-            self.generate_api_url('/uris'), {
-                'domain:admin:notice:new-list': '',
-                'list:admin:action:post': '',
-                'list:admin:action:subscribe': '',
-                'list:admin:action:unsubscribe': '',
-                'list:admin:notice:subscribe': '',
-                'list:admin:notice:unrecognized': '',
-                'list:admin:notice:unsubscribe': '',
-                'list:member:digest:footer': '',
-                'list:member:digest:header': '',
-                'list:member:digest:masthead': '',
-                'list:member:regular:footer': 'http://example.org/footer',
-                'list:member:regular:header': 'http://example.org/header',
-                'list:user:action:subscribe': '',
-                'list:user:action:unsubscribe': '',
-                'list:user:notice:goodbye': 'http://example.org/goodbye',
-                'list:user:notice:hold': '',
-                'list:user:notice:no-more-today': '',
-                'list:user:notice:post': '',
-                'list:user:notice:probe': '',
-                'list:user:notice:refuse': '',
-                'list:user:notice:rejected': '',
-                'list:user:notice:welcome': 'http://example.org/welcome',
-                'password': 'some password',
-                'username': 'anne.person',
-                }, method='PUT')
+        json, response = self.call_api('/uris', {
+            'domain:admin:notice:new-list': '',
+            'list:admin:action:post': '',
+            'list:admin:action:subscribe': '',
+            'list:admin:action:unsubscribe': '',
+            'list:admin:notice:subscribe': '',
+            'list:admin:notice:unrecognized': '',
+            'list:admin:notice:unsubscribe': '',
+            'list:member:digest:footer': '',
+            'list:member:digest:header': '',
+            'list:member:digest:masthead': '',
+            'list:member:regular:footer': 'http://example.org/footer',
+            'list:member:regular:header': 'http://example.org/header',
+            'list:user:action:subscribe': '',
+            'list:user:action:unsubscribe': '',
+            'list:user:notice:goodbye': 'http://example.org/goodbye',
+            'list:user:notice:hold': '',
+            'list:user:notice:no-more-today': '',
+            'list:user:notice:post': '',
+            'list:user:notice:probe': '',
+            'list:user:notice:refuse': '',
+            'list:user:notice:welcome': 'http://example.org/welcome',
+            'password': 'some password',
+            'username': 'anne.person',
+            }, method='PUT')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:member:digest:footer', None)
@@ -338,9 +333,7 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
                 'http://example.com/goodbye',
                 'a user', 'the password',
                 )
-        json, response = call_api(
-            self.generate_api_url('/uris'),
-            method='DELETE')
+        json, response = self.call_api('/uris', method='DELETE')
         self.assertEqual(response.status_code, 204)
         self.assertIsNone(manager.raw('list:user:notice:welcome', None))
         self.assertIsNone(manager.raw('list:user:notice:goodbye', None))
@@ -350,8 +343,7 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
             getUtility(ITemplateManager).set(
                 'list:user:notice:welcome', None,
                 'http://example.com/welcome')
-        json, response = call_api(self.generate_api_url(
-            '/uris/list:user:notice:welcome'))
+        json, response = self.call_api('/uris/list:user:notice:welcome')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json, {
             'http_etag': '"86e360d83197561d50826ad6d15e9c30923b82d6"',
@@ -362,22 +354,20 @@ class TestSiteTemplates31(TestSiteTemplates, unittest.TestCase):
 
     def test_get_a_bad_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/uris/list:user:notice:notemplate'))
+            self.call_api('/uris/list:user:notice:notemplate')
         self.assertEqual(cm.exception.code, 404)
 
     def test_get_unset_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/uris/list:user:notice:welcome'))
+            self.call_api('/uris/list:user:notice:welcome')
         self.assertEqual(cm.exception.code, 404)
 
     def test_patch_url_with_too_many_parameters(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                self.generate_api_url('/uris'), {
-                    'list:user:notice:welcome': 'http://example.org/welcome',
-                    'list:user:notice:goodbye': 'http://example.org/goodbye',
-                    'secret': 'some password',
-                    'person': 'anne.person',
-                    }, method='PATCH')
+            self.call_api('/uris', {
+                'list:user:notice:welcome': 'http://example.org/welcome',
+                'list:user:notice:goodbye': 'http://example.org/goodbye',
+                'secret': 'some password',
+                'person': 'anne.person',
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)

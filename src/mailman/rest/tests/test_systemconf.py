@@ -19,7 +19,7 @@
 
 import unittest
 
-from mailman.testing.helpers import call_api, RestApiHelperBase
+from mailman.testing.helpers import RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
@@ -31,8 +31,7 @@ class SystemConfigurationTests(RestApiHelperBase):
     def test_basic_system_configuration(self):
         # Read some basic system configuration value, just to prove that the
         # infrastructure works.
-        url = self.generate_api_url('/system/configuration/mailman')
-        json, response = call_api(url)
+        json, response = self.call_api('/system/configuration/mailman')
         # There must be an `http_etag` key, but we don't care about its value.
         self.assertIn('http_etag', json)
         del json['http_etag']
@@ -55,8 +54,7 @@ class SystemConfigurationTests(RestApiHelperBase):
 
     def test_dmarc_system_configuration(self):
         # Test the [dmarc] section.
-        url = self.generate_api_url('/system/configuration/dmarc')
-        json, response = call_api(url)
+        json, response = self.call_api('/system/configuration/dmarc')
         # There must be an `http_etag` key, but we don't care about its value.
         self.assertIn('http_etag', json)
         del json['http_etag']
@@ -71,8 +69,7 @@ class SystemConfigurationTests(RestApiHelperBase):
 
     def test_dotted_section(self):
         # A dotted section works too.
-        url = self.generate_api_url('/system/configuration/language.fr')
-        json, response = call_api(url)
+        json, response = self.call_api('/system/configuration/language.fr')
         # There must be an `http_etag` key, but we don't care about its value.
         self.assertIn('http_etag', json)
         del json['http_etag']
@@ -87,8 +84,7 @@ class SystemConfigurationTests(RestApiHelperBase):
     def test_multiline(self):
         # Some values contain multiple lines.  It is up to the client to split
         # on whitespace.
-        url = self.generate_api_url('/system/configuration/nntp')
-        json, response = call_api(url)
+        json, response = self.call_api('/system/configuration/nntp')
         value = json['remove_headers']
         self.assertEqual(sorted(value.split()), [
             'date-received',
@@ -106,8 +102,7 @@ class SystemConfigurationTests(RestApiHelperBase):
     def test_all_sections(self):
         # Getting the top level configuration object returns a list of all
         # existing sections.
-        url = self.generate_api_url('/system/configuration')
-        json, response = call_api(url)
+        json, response = self.call_api('/system/configuration')
         self.assertIn('http_etag', json)
         self.assertEqual(sorted(json['sections']), [
             'antispam',
@@ -205,32 +200,28 @@ class SystemConfigurationTests(RestApiHelperBase):
 
     def test_no_such_section(self):
         # A bogus section returns a 404.
-        url = self.generate_api_url('/system/configuration/nosuchsection')
         with self.assertRaises(HTTPError) as cm:
-            call_api(url)
+            self.call_api('/system/configuration/nosuchsection')
         self.assertEqual(cm.exception.code, 404)
 
     def test_too_many_path_components(self):
         # More than two path components is an error, even if they name a valid
         # configuration variable.
-        url = self.generate_api_url('/system/configuration/mailman/layout')
         with self.assertRaises(HTTPError) as cm:
-            call_api(url)
+            self.call_api('/system/configuration/mailman/layout')
         self.assertEqual(cm.exception.code, 400)
 
     def test_read_only(self):
         # The entire configuration is read-only.
-        url = self.generate_api_url('/system/configuration')
         with self.assertRaises(HTTPError) as cm:
-            call_api(url, {'foo': 'bar'})
+            self.call_api('/system/configuration', {'foo': 'bar'})
         # 405 is Method Not Allowed.
         self.assertEqual(cm.exception.code, 405)
 
     def test_section_read_only(self):
         # Sections are also read-only.
-        url = self.generate_api_url('/system/configuration/mailman')
         with self.assertRaises(HTTPError) as cm:
-            call_api(url, {'foo': 'bar'})
+            self.call_api('/system/configuration/mailman', {'foo': 'bar'})
         # 405 is Method Not Allowed.
         self.assertEqual(cm.exception.code, 405)
 

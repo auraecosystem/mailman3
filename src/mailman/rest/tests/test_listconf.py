@@ -25,7 +25,7 @@ from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.mailinglist import (
     IAcceptableAliasSet, SubscriptionPolicy)
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import RestApiHelperBase, call_api
+from mailman.testing.helpers import RestApiHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -101,16 +101,14 @@ class ConfigurationTests(RestApiHelperBase):
 
     def test_get_missing_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                self.generate_api_url('/lists/ant.example.com/config/bogus'))
+            self.call_api('/lists/ant.example.com/config/bogus')
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason, 'Unknown attribute: bogus')
 
     def test_put_configuration(self):
         # When using PUT, all writable attributes must be included.
-        json, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/config'),
-            RESOURCES[self.api_version], 'PUT')
+        json, response = self.call_api('/lists/ant.example.com/config',
+                                       RESOURCES[self.api_version], 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self._mlist.display_name, 'Fnords')
         # All three acceptable aliases were set.
@@ -119,34 +117,33 @@ class ConfigurationTests(RestApiHelperBase):
             set(RESOURCES[self.api_version]['acceptable_aliases']))
 
     def test_put_attribute(self):
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/reply_to_address'))
+        json, response = self.call_api(
+            '/lists/ant.example.com/config/reply_to_address')
         self.assertEqual(json['reply_to_address'], '')
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/reply_to_address'),
+        json, response = self.call_api(
+            '/lists/ant.example.com/config/reply_to_address',
             dict(reply_to_address='bar@ant.example.com'), 'PUT')
         self.assertEqual(response.status_code, 204)
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/reply_to_address'))
+        json, response = self.call_api(
+            '/lists/ant.example.com/config/reply_to_address')
         self.assertEqual(json['reply_to_address'], 'bar@ant.example.com')
 
     def test_put_extra_attribute(self):
         bogus_resource = RESOURCES[self.api_version].copy()
         bogus_resource['bogus'] = 'yes'
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                self.generate_api_url('/lists/ant.example.com/config'),
-                bogus_resource, 'PUT')
+            self.call_api('/lists/ant.example.com/config',
+                          bogus_resource, 'PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Unexpected parameters: bogus')
 
     def test_put_attribute_mismatch(self):
-        json, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/reply_to_address'))
+        json, response = self.call_api(
+            '/lists/ant.example.com/config/reply_to_address')
         self.assertEqual(json['reply_to_address'], '')
         with self.assertRaises(HTTPError) as cm:
-            json, response = call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/reply_to_address'),
+            json, response = self.call_api(
+                '/lists/ant.example.com/config/reply_to_address',
                 dict(display_name='bar@ant.example.com'), 'PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
@@ -154,30 +151,25 @@ class ConfigurationTests(RestApiHelperBase):
 
     def test_put_attribute_double(self):
         with self.assertRaises(HTTPError) as cm:
-            resource, response = call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/reply_to_address'),
-                dict(display_name='bar@ant.example.com',
-                     reply_to_address='foo@example.com'),
-                'PUT')
+            resource, response = self.call_api(
+                '/lists/ant.example.com/config/reply_to_address', dict(
+                    display_name='bar@ant.example.com',
+                    reply_to_address='foo@example.com'), 'PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Unexpected parameters: display_name')
 
     def test_put_read_only_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/mail_host'),
-                     dict(mail_host='foo.example.com'),
-                     'PUT')
+            self.call_api('/lists/ant.example.com/config/mail_host', dict(
+                mail_host='foo.example.com'), 'PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Read-only attribute: mail_host')
 
     def test_put_missing_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                self.generate_api_url('/lists/ant.example.com/config/bogus'),
-                dict(bogus='no matter'),
-                'PUT')
+            self.call_api('/lists/ant.example.com/config/bogus', dict(
+                bogus='no matter'), 'PUT')
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason, 'Unknown attribute: bogus')
 
@@ -185,14 +177,12 @@ class ConfigurationTests(RestApiHelperBase):
         # The new subscription_policy value can be patched.
         #
         # To start with, the subscription policy is confirm by default.
-        resource, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/config'))
+        resource, response = self.call_api('/lists/ant.example.com/config')
         self.assertEqual(resource['subscription_policy'], 'confirm')
         # Let's patch it to do some moderation.
-        resource, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/config'), dict(
-                subscription_policy='confirm_then_moderate'),
-            method='PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config', dict(
+                subscription_policy='confirm_then_moderate'), method='PATCH')
         self.assertEqual(response.status_code, 204)
         # And now we verify that it has the requested setting.
         self.assertEqual(self._mlist.subscription_policy,
@@ -200,56 +190,47 @@ class ConfigurationTests(RestApiHelperBase):
 
     def test_patch_attribute_double(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/reply_to_address'),
-                dict(display_name='bar@ant.example.com',
-                     reply_to_address='foo'),
-                'PATCH')
+            self.call_api('/lists/ant.example.com/config/reply_to_address',
+                          dict(display_name='bar@ant.example.com',
+                               reply_to_address='foo'), 'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Expected 1 attribute, got 2')
 
     def test_unknown_patch_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/lists/ant.example.com/config'),
-                     dict(bogus=1),
-                     'PATCH')
+            self.call_api('/lists/ant.example.com/config', dict(bogus=1),
+                          'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Unknown attribute: bogus')
 
     def test_read_only_patch_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/mail_host'),
-                dict(mail_host='foo.example.com'),
-                'PATCH')
+            self.call_api('/lists/ant.example.com/config/mail_host',
+                          dict(mail_host='foo.example.com'), 'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Read-only attribute: mail_host')
 
     def test_patch_missing_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                self.generate_api_url('/lists/ant.example.com/config/bogus'),
-                dict(bogus='no matter'),
-                'PATCH')
+            self.call_api('/lists/ant.example.com/config/bogus', dict(
+                bogus='no matter'), 'PATCH')
         self.assertEqual(cm.exception.code, 404)
         self.assertEqual(cm.exception.reason, 'Unknown attribute: bogus')
 
     def test_patch_bad_value(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/archive_policy'),
-                dict(archive_policy='not a valid archive policy'),
-                'PATCH')
+            self.call_api('/lists/ant.example.com/config/archive_policy',
+                          dict(archive_policy='not a valid archive policy'),
+                          'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: archive_policy')
 
     def test_bad_pipeline_name(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/posting_pipeline'),
-                dict(posting_pipeline='not a valid pipeline'),
-                'PATCH')
+            self.call_api('/lists/ant.example.com/config/posting_pipeline',
+                          dict(posting_pipeline='not a valid pipeline'),
+                          'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: posting_pipeline')
@@ -257,44 +238,41 @@ class ConfigurationTests(RestApiHelperBase):
     def test_get_digest_send_periodic(self):
         with transaction():
             self._mlist.digest_send_periodic = False
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digest_send_periodic'))
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digest_send_periodic')
         self.assertFalse(resource['digest_send_periodic'])
 
     def test_patch_digest_send_periodic(self):
         with transaction():
             self._mlist.digest_send_periodic = False
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digest_send_periodic'),
-            dict(digest_send_periodic=True),
-            'PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digest_send_periodic',
+            dict(digest_send_periodic=True), 'PATCH')
         self.assertEqual(response.status_code, 204)
         self.assertTrue(self._mlist.digest_send_periodic)
 
     def test_put_digest_send_periodic(self):
         with transaction():
             self._mlist.digest_send_periodic = False
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digest_send_periodic'),
-            dict(digest_send_periodic=True),
-            'PUT')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digest_send_periodic',
+            dict(digest_send_periodic=True), 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertTrue(self._mlist.digest_send_periodic)
 
     def test_get_digest_volume_frequency(self):
         with transaction():
             self._mlist.digest_volume_frequency = DigestFrequency.yearly
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digest_volume_frequency'))
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digest_volume_frequency')
         self.assertEqual(resource['digest_volume_frequency'], 'yearly')
 
     def test_patch_digest_volume_frequency(self):
         with transaction():
             self._mlist.digest_volume_frequency = DigestFrequency.yearly
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digest_volume_frequency'),
-            dict(digest_volume_frequency='monthly'),
-            'PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digest_volume_frequency',
+            dict(digest_volume_frequency='monthly'), 'PATCH')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self._mlist.digest_volume_frequency,
                          DigestFrequency.monthly)
@@ -302,10 +280,9 @@ class ConfigurationTests(RestApiHelperBase):
     def test_put_digest_volume_frequency(self):
         with transaction():
             self._mlist.digest_volume_frequency = DigestFrequency.yearly
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digest_volume_frequency'),
-            dict(digest_volume_frequency='monthly'),
-            'PUT')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digest_volume_frequency',
+            dict(digest_volume_frequency='monthly'), 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self._mlist.digest_volume_frequency,
                          DigestFrequency.monthly)
@@ -314,10 +291,9 @@ class ConfigurationTests(RestApiHelperBase):
         with transaction():
             self._mlist.digest_volume_frequency = DigestFrequency.yearly
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/digest_volume_frequency'),
-                dict(digest_volume_frequency='once in a while'),
-                'PATCH')
+            self.call_api(
+                '/lists/ant.example.com/config/digest_volume_frequency',
+                dict(digest_volume_frequency='once in a while'), 'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: digest_volume_frequency')
@@ -326,10 +302,9 @@ class ConfigurationTests(RestApiHelperBase):
         with transaction():
             self._mlist.digest_volume_frequency = DigestFrequency.yearly
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/digest_volume_frequency'),
-                dict(digest_volume_frequency='once in a while'),
-                'PUT')
+            self.call_api(
+                '/lists/ant.example.com/config/digest_volume_frequency',
+                dict(digest_volume_frequency='once in a while'), 'PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: digest_volume_frequency')
@@ -337,27 +312,25 @@ class ConfigurationTests(RestApiHelperBase):
     def test_get_digests_enabled(self):
         with transaction():
             self._mlist.digests_enabled = False
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digests_enabled'))
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digests_enabled')
         self.assertFalse(resource['digests_enabled'])
 
     def test_patch_digests_enabled(self):
         with transaction():
             self._mlist.digests_enabled = False
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digests_enabled'),
-            dict(digests_enabled=True),
-            'PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digests_enabled',
+            dict(digests_enabled=True), 'PATCH')
         self.assertEqual(response.status_code, 204)
         self.assertTrue(self._mlist.digests_enabled)
 
     def test_put_digests_enabled(self):
         with transaction():
             self._mlist.digests_enabled = False
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/digests_enabled'),
-            dict(digests_enabled=True),
-            'PUT')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/digests_enabled',
+            dict(digests_enabled=True), 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertTrue(self._mlist.digests_enabled)
 
@@ -365,40 +338,34 @@ class ConfigurationTests(RestApiHelperBase):
         # GL issue #220 claimed advertised was read-only.
         with transaction():
             self._mlist.advertised = False
-        resource, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/config/advertised'))
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/advertised')
         self.assertFalse(resource['advertised'])
-        resource, response = call_api(
-            self.generate_api_url('/lists/ant.example.com/config'),
-            dict(advertised=True),
-            'PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config', dict(advertised=True), 'PATCH')
         self.assertTrue(self._mlist.advertised)
 
     def test_patch_bad_description_value(self):
         # Do not accept multiline descriptions.  GL#273
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/lists/ant.example.com/config/description'),
-                dict(description='This\ncontains\nnewlines.'),
-                'PATCH')
+            self.call_api(
+                '/lists/ant.example.com/config/description',
+                dict(description='This\ncontains\nnewlines.'), 'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: description')
 
     def test_patch_info(self):
         with transaction():
-            resource, response = call_api(
-                self.generate_api_url('/lists/ant.example.com/config'),
-                dict(info='multiline\ntest\nvalue'),
-                'PATCH')
-            self.assertEqual(self._mlist.info, 'multiline\ntest\nvalue')
+            resource, response = self.call_api(
+                '/lists/ant.example.com/config',
+                dict(info='multiline\ntest\nvalue'), 'PATCH')
+        self.assertEqual(self._mlist.info, 'multiline\ntest\nvalue')
         # Now empty it
         with transaction():
-            resource, response = call_api(
-                self.generate_api_url('/lists/ant.example.com/config'),
-                dict(info=''),
-                'PATCH')
-            self.assertEqual(self._mlist.info, '')
+            resource, response = self.call_api(
+                '/lists/ant.example.com/config', dict(info=''), 'PATCH')
+        self.assertEqual(self._mlist.info, '')
 
 
 class TestConfiguration30(ConfigurationTests, unittest.TestCase):
@@ -409,16 +376,15 @@ class TestConfiguration30(ConfigurationTests, unittest.TestCase):
             getUtility(ITemplateManager).set(
                 'list:user:notice:goodbye', self._mlist.list_id,
                 'mailman:///goodbye.txt')
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/goodbye_message_uri'))
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/goodbye_message_uri')
         self.assertEqual(
             resource['goodbye_message_uri'], 'mailman:///goodbye.txt')
 
     def test_patch_goodbye_message_uri_parent(self):
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config'),
-            dict(goodbye_message_uri='mailman:///salutation.txt'),
-            'PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config',
+            dict(goodbye_message_uri='mailman:///salutation.txt'), 'PATCH')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(
             getUtility(ITemplateManager).raw(
@@ -426,10 +392,9 @@ class TestConfiguration30(ConfigurationTests, unittest.TestCase):
             'mailman:///salutation.txt')
 
     def test_patch_goodbye_message_uri(self):
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/goodbye_message_uri'),
-            dict(goodbye_message_uri='mailman:///salutation.txt'),
-            'PATCH')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/goodbye_message_uri',
+            dict(goodbye_message_uri='mailman:///salutation.txt'), 'PATCH')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(
             getUtility(ITemplateManager).raw(
@@ -443,10 +408,9 @@ class TestConfiguration30(ConfigurationTests, unittest.TestCase):
                 'list:user:notice:goodbye',
                 self._mlist.list_id,
                 'mailman:///somefile.txt')
-        resource, response = call_api(self.generate_api_url(
-            '/lists/ant.example.com/config/goodbye_message_uri'),
-            dict(goodbye_message_uri='mailman:///salutation.txt'),
-            'PUT')
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/goodbye_message_uri',
+            dict(goodbye_message_uri='mailman:///salutation.txt'), 'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(
             manager.raw('list:user:notice:goodbye', self._mlist.list_id).uri,

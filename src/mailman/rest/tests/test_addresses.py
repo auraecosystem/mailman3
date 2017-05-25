@@ -22,8 +22,7 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
-from mailman.testing.helpers import (
-    RestApiHelperBase, call_api, subscribe)
+from mailman.testing.helpers import RestApiHelperBase, call_api, subscribe
 from mailman.testing.layers import RESTLayer
 from mailman.utilities.datetime import now
 from urllib.error import HTTPError
@@ -39,43 +38,39 @@ class AddressesTestCases(RestApiHelperBase):
 
     def test_no_addresses(self):
         # At first, there are no addresses.
-        url = self.generate_api_url('/addresses')
-        json, response = call_api(url)
+        json, response = self.call_api('/addresses')
         self.assertEqual(json['start'], 0)
         self.assertEqual(json['total_size'], 0)
 
     def test_missing_address(self):
         # An address that isn't registered yet cannot be retrieved.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/addresses/nobody@example.com'))
+            self.call_api('/addresses/nobody@example.com')
         self.assertEqual(cm.exception.code, 404)
 
     def test_membership_of_missing_address(self):
         # Try to get the memberships of a missing address.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/nobody@example.com/memberships'))
+            self.call_api('/addresses/nobody@example.com/memberships')
         self.assertEqual(cm.exception.code, 404)
 
     def test_membership_of_address_with_no_user(self):
         with transaction():
             getUtility(IUserManager).create_address('anne@example.com')
-        json, content = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/memberships'))
+        json, content = self.call_api(
+            '/addresses/anne@example.com/memberships')
         self.assertEqual(json['total_size'], 0)
 
     def test_verify_a_missing_address(self):
         # POSTing to the 'verify' sub-resource returns a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/nobody@example.com/verify'), {})
+            self.call_api('/addresses/nobody@example.com/verify', {})
         self.assertEqual(cm.exception.code, 404)
 
     def test_unverify_a_missing_address(self):
         # POSTing to the 'unverify' sub-resource returns a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/nobody@example.com/unverify'), {})
+            self.call_api('/addresses/nobody@example.com/unverify', {})
         self.assertEqual(cm.exception.code, 404)
 
     def test_verify_already_verified(self):
@@ -85,8 +80,8 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = getUtility(IUserManager).create_address('anne@example.com')
             anne.verified_on = verified_on
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/verify'), {})
+        json, response = self.call_api(
+            '/addresses/anne@example.com/verify', {})
         self.assertEqual(response.status_code, 204)
         self.assertEqual(anne.verified_on, verified_on)
 
@@ -96,8 +91,8 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = getUtility(IUserManager).create_address('anne@example.com')
             self.assertEqual(anne.verified_on, None)
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/unverify'), {})
+        json, response = self.call_api(
+            '/addresses/anne@example.com/unverify', {})
         self.assertEqual(response.status_code, 204)
         self.assertEqual(anne.verified_on, None)
 
@@ -107,8 +102,7 @@ class AddressesTestCases(RestApiHelperBase):
             anne = getUtility(IUserManager).create_address('anne@example.com')
             self.assertEqual(anne.verified_on, None)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/verify/foo'), {})
+            self.call_api('/addresses/anne@example.com/verify/foo', {})
         self.assertEqual(cm.exception.code, 400)
 
     def test_unverify_bad_request(self):
@@ -117,8 +111,7 @@ class AddressesTestCases(RestApiHelperBase):
             anne = getUtility(IUserManager).create_address('anne@example.com')
             self.assertEqual(anne.verified_on, None)
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/unverify/foo'), {})
+            self.call_api('/addresses/anne@example.com/unverify/foo', {})
         self.assertEqual(cm.exception.code, 400)
 
     def test_address_added_to_user(self):
@@ -126,10 +119,9 @@ class AddressesTestCases(RestApiHelperBase):
         user_manager = getUtility(IUserManager)
         with transaction():
             anne = user_manager.create_user('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/users/anne@example.com/addresses'), {
-                'email': 'anne.person@example.org',
-                })
+        json, response = self.call_api('/users/anne@example.com/addresses', {
+            'email': 'anne.person@example.org',
+            })
         self.assertIn('anne.person@example.org',
                       [addr.email for addr in anne.addresses])
         self.assertEqual(response.status_code, 201)
@@ -145,8 +137,7 @@ class AddressesTestCases(RestApiHelperBase):
         user_manager = getUtility(IUserManager)
         with transaction():
             anne = user_manager.create_user('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/users/anne@example.com/addresses'), {
+        json, response = self.call_api('/users/anne@example.com/addresses', {
                 'email': 'anne.person@example.org',
                 'display_name': 'Ann E Person',
                 })
@@ -165,8 +156,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_user('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/users/anne@example.com/addresses'), {
+            self.call_api('/users/anne@example.com/addresses', {
                     'email': 'anne@example.com',
                 })
         self.assertEqual(cm.exception.code, 400)
@@ -177,8 +167,8 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = user_manager.create_user('anne.person@example.com')
             user_manager.create_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/users/anne.person@example.com/addresses'), {
+        json, response = self.call_api(
+            '/users/anne.person@example.com/addresses', {
                 'email': 'anne@example.com',
             })
         self.assertIn('anne@example.com',
@@ -196,8 +186,8 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = user_manager.create_user('anne.person@example.com')
             user_manager.create_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/users/anne.person@example.com/addresses'), {
+        json, response = self.call_api(
+            '/users/anne.person@example.com/addresses', {
                 'email': 'anne@example.com',
                 'display_name': 'Anne Person',
             })
@@ -219,8 +209,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = user_manager.create_user('anne@example.com')
             user_manager.create_user('bart@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/users/anne@example.com/addresses'), {
+        json, response = self.call_api('/users/anne@example.com/addresses', {
                 'email': 'bart@example.com',
                 'absorb_existing': True,
             })
@@ -236,8 +225,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_user('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/users/anne@example.com/addresses'), {
+            self.call_api('/users/anne@example.com/addresses', {
                     'email': 'invalid_address_string'
                 })
         self.assertEqual(cm.exception.code, 400)
@@ -248,26 +236,22 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_user('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/users/anne@example.com/addresses'),
-                {})
+            self.call_api('/users/anne@example.com/addresses', {})
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Missing parameters: email')
 
     def test_get_addresses_of_missing_user(self):
         # There is no user associated with the given address.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/users/anne@example.com/addresses'))
+            self.call_api('/users/anne@example.com/addresses')
         self.assertEqual(cm.exception.code, 404)
 
     def test_add_address_to_missing_user(self):
         # The user that the address is being added to must exist.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/users/anne@example.com/addresses'), {
-                    'email': 'anne.person@example.org',
-                })
+            self.call_api('/users/anne@example.com/addresses', {
+                'email': 'anne.person@example.org',
+            })
         self.assertEqual(cm.exception.code, 404)
 
     def test_address_with_user(self):
@@ -276,8 +260,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_user('anne@example.com')
         user_id = self.get_user_id_from_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com'))
+        json, response = self.call_api('/addresses/anne@example.com')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['user'], self.generate_api_url(
             '/users/{}'.format(user_id)))
@@ -287,8 +270,7 @@ class AddressesTestCases(RestApiHelperBase):
         # with no linked user.
         with transaction():
             getUtility(IUserManager).create_address('anne@example.com')
-        json, response = call_api(
-            self.generate_api_url('/addresses/anne@example.com'))
+        json, response = self.call_api('/addresses/anne@example.com')
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('user', json)
 
@@ -298,7 +280,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/addresses/anne@example.com/user'))
+            self.call_api('/addresses/anne@example.com/user')
         self.assertEqual(cm.exception.code, 404)
 
     def test_user_subresource(self):
@@ -308,8 +290,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             user_manager.create_user('anne@example.com', 'Anne')
         user_id = self.get_user_id_from_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'))
+        json, response = self.call_api('/addresses/anne@example.com/user')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json['user_id'], user_id)
         self.assertEqual(json['display_name'], 'Anne')
@@ -329,10 +310,9 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = user_manager.create_user('anne.person@example.org', 'Anne')
             anne_addr = user_manager.create_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'), {
-                'user_id': anne.user_id.int,
-                })
+        json, response = self.call_api('/addresses/anne@example.com/user', {
+            'user_id': anne.user_id.int,
+        })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(anne_addr.user, anne)
         self.assertEqual(sorted([a.email for a in anne.addresses]),
@@ -344,8 +324,7 @@ class AddressesTestCases(RestApiHelperBase):
         user_manager = getUtility(IUserManager)
         with transaction():
             anne_addr = user_manager.create_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'), {
+        json, response = self.call_api('/addresses/anne@example.com/user', {
                 'display_name': 'Anne',
             })
         user_id = self.get_user_id_from_address('anne@example.com')
@@ -366,8 +345,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_user('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/user'), {
+            self.call_api('/addresses/anne@example.com/user', {
                     'email': 'anne.person@example.org',
                 })
         self.assertEqual(cm.exception.code, 409)
@@ -379,8 +357,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             getUtility(IUserManager).create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/user'), {
+            self.call_api('/addresses/anne@example.com/user', {
                     'display_name': 'Anne',
                     'auto_create': 0,
                 })
@@ -395,8 +372,7 @@ class AddressesTestCases(RestApiHelperBase):
                 user_id = 2
             elif self.api_version == '3.1':
                 user_id = '00000000000000000000000000000002'
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/user'), {
+            self.call_api('/addresses/anne@example.com/user', {
                     'user_id': user_id,
                 })
         self.assertEqual(cm.exception.code, 400)
@@ -409,9 +385,8 @@ class AddressesTestCases(RestApiHelperBase):
         user_manager = getUtility(IUserManager)
         with transaction():
             user_manager.create_user('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'),
-            method='DELETE')
+        json, response = self.call_api(
+            '/addresses/anne@example.com/user', method='DELETE')
         self.assertEqual(response.status_code, 204)
         anne_addr = user_manager.get_address('anne@example.com')
         self.assertIsNone(anne_addr.user, 'The address is still linked')
@@ -423,9 +398,7 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             user_manager.create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/user'),
-                method='DELETE')
+            self.call_api('/addresses/anne@example.com/user', method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_user_subresource_put(self):
@@ -435,10 +408,9 @@ class AddressesTestCases(RestApiHelperBase):
         with transaction():
             anne = user_manager.create_user('anne@example.com', 'Anne')
             bart = user_manager.create_user(display_name='Bart')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'), {
-                'user_id': bart.user_id.int,
-            }, method='PUT')
+        json, response = self.call_api('/addresses/anne@example.com/user', {
+            'user_id': bart.user_id.int,
+        }, method='PUT')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(anne.addresses, [])
         self.assertEqual([address.email for address in bart.addresses],
@@ -451,10 +423,9 @@ class AddressesTestCases(RestApiHelperBase):
         user_manager = getUtility(IUserManager)
         with transaction():
             anne = user_manager.create_user('anne@example.com', 'Anne')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'), {
-                'email': 'anne.person@example.org',
-            }, method='PUT')
+        json, response = self.call_api('/addresses/anne@example.com/user', {
+            'email': 'anne.person@example.org',
+        }, method='PUT')
         self.assertEqual(response.status_code, 201)
         self.assertEqual(anne.addresses, [])
         anne_person = user_manager.get_user('anne.person@example.org')
@@ -470,42 +441,36 @@ class AddressesTestCases(RestApiHelperBase):
         # DELETEing an address through the REST API that doesn't exist returns
         # a 404 error.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/addresses/anne@example.com'),
-                     method='DELETE')
+            self.call_api('/addresses/anne@example.com', method='DELETE')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_memberships_url(self):
         with transaction():
             subscribe(self._mlist, 'Anne')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/aperson@example.com/memberships/bogus'))
+            self.call_api('/addresses/aperson@example.com/memberships/bogus')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_preferences_url(self):
         with transaction():
             subscribe(self._mlist, 'Anne')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/aperson@example.com/preferences/bogus'))
+            self.call_api('/addresses/aperson@example.com/preferences/bogus')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_preferences_address(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/nobody@example.com/preferences'))
+            self.call_api('/addresses/nobody@example.com/preferences')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_user_address(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/nobody@example.com/user'))
+            self.call_api('/addresses/nobody@example.com/user')
         self.assertEqual(cm.exception.code, 404)
 
     def test_bad_user_addresses_url(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/users/nobody@example.com/addresses'))
+            self.call_api('/users/nobody@example.com/addresses')
         self.assertEqual(cm.exception.code, 404)
 
 
@@ -525,8 +490,7 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
         user_manager = getUtility(IUserManager)
         with transaction():
             user_manager.create_user('anne@example.com', 'Anne')
-        json, response = call_api(
-            self.generate_api_url('/addresses/anne@example.com'))
+        json, response = self.call_api('/addresses/anne@example.com')
         self.assertEqual(
             json['user'],
             self.generate_api_url('/users/00000000000000000000000000000001'))
@@ -538,7 +502,7 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
             user_manager.create_user('anne@example.com', 'Anne')
         with transaction():
             user_manager.create_user('bart@example.com', 'Bart')
-        json, response = call_api(self.generate_api_url('/addresses'))
+        json, response = self.call_api('/addresses')
         entries = json['entries']
         self.assertEqual(
             entries[0]['user'],
@@ -555,10 +519,8 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
         with transaction():
             anne = user_manager.create_user('anne.person@example.org', 'Anne')
             anne_addr = user_manager.create_address('anne@example.com')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'), {
-                'user_id': anne.user_id.hex,
-            })
+        json, response = self.call_api('/addresses/anne@example.com/user', {
+            'user_id': anne.user_id.hex, })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(anne_addr.user, anne)
         self.assertEqual(sorted([a.email for a in anne.addresses]),
@@ -573,10 +535,10 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
             anne = user_manager.create_user('anne.person@example.org', 'Anne')
             user_manager.create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/user'), {
-                    'user_id': anne.user_id.int,
-                })
+            self.call_api('/addresses/anne@example.com/user', {
+                'user_id':
+                anne.user_id.int,
+            })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: user_id')
@@ -588,10 +550,9 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
         with transaction():
             anne = user_manager.create_user('anne@example.com', 'Anne')
             bart = user_manager.create_user(display_name='Bart')
-        json, response = call_api(self.generate_api_url(
-            '/addresses/anne@example.com/user'), {
-                'user_id': bart.user_id.hex,
-            }, method='PUT')
+        json, response = self.call_api('/addresses/anne@example.com/user', {
+            'user_id': bart.user_id.hex,
+        }, method='PUT')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(anne.addresses, [])
         self.assertEqual([address.email for address in bart.addresses],
@@ -608,10 +569,9 @@ class TestAPI31Addresses(AddressesTestCases, unittest.TestCase):
             anne = user_manager.create_user('anne.person@example.org', 'Anne')
             user_manager.create_address('anne@example.com')
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url(
-                '/addresses/anne@example.com/user'), {
-                    'user_id': anne.user_id.int,
-                }, method='PUT')
+            self.call_api('/addresses/anne@example.com/user', {
+                'user_id': anne.user_id.int,
+            }, method='PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: user_id')

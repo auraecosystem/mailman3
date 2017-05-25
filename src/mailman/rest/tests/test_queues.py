@@ -47,13 +47,13 @@ class QueuesTests(RestApiHelperBase):
     def test_missing_queue(self):
         # Trying to print a missing queue gives a 404.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/queues/notaq'))
+            self.call_api('/queues/notaq')
         self.assertEqual(cm.exception.code, 404)
 
     def test_no_such_list(self):
         # POSTing to a queue with a bad list-id gives a 400.
         with self.assertRaises(HTTPError) as cm:
-            call_api(self.generate_api_url('/queues/bad'), {
+            self.call_api('/queues/bad', {
                 'list_id': 'nosuchlist.example.com',
                 'text': TEXT,
                 })
@@ -63,14 +63,14 @@ class QueuesTests(RestApiHelperBase):
         # Injecting a message leaves the message in the queue.
         starting_messages = get_queue_messages('bad')
         self.assertEqual(len(starting_messages), 0)
-        content, response = call_api(self.generate_api_url('/queues/bad'), {
+        content, response = self.call_api('/queues/bad', {
             'list_id': 'test.example.com',
             'text': TEXT})
         self.assertEqual(response.status_code, 201)
         location = response.headers['location']
         filebase = location.split('/')[-1]
         # The message is in the 'bad' queue.
-        content, response = call_api(self.generate_api_url('/queues/bad'))
+        content, response = self.call_api('/queues/bad')
         files = content['files']
         self.assertEqual(len(files), 1)
         self.assertEqual(files[0], filebase)
@@ -92,7 +92,7 @@ class QueuesTests(RestApiHelperBase):
 
     def test_delete_file(self):
         # Inject a file, then delete it.
-        content, response = call_api(self.generate_api_url('/queues/bad'), {
+        content, response = self.call_api('/queues/bad', {
             'list_id': 'test.example.com',
             'text': TEXT})
         location = response.headers['location']
