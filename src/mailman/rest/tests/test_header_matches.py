@@ -58,7 +58,7 @@ class HeaderMatchesTests(RESTAPIHelperBase):
             self.call_api('/lists/ant.example.com/header-matches', {
                 'header': 'header',
                 'pattern': 'pattern',
-            })
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'This header match already exists')

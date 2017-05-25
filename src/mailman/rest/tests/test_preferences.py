@@ -48,7 +48,7 @@ class PreferencesTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/members/{}/all/preferences'.format(user_id), {
                 'delivery_status': 'enabled',
-            }, method='PATCH')
+                }, method='PATCH')
         # The resource at this endpoint doesn't even have a PATCH method.
         self.assertEqual(cm.exception.code, 405)
 
@@ -57,7 +57,7 @@ class PreferencesTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/system/preferences', {
                 'delivery_status': 'enabled',
-            }, method='PATCH')
+                }, method='PATCH')
         # The resource at this endpoint doesn't even have a PATCH method.
         self.assertEqual(cm.exception.code, 405)
 

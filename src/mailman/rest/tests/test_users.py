@@ -217,13 +217,13 @@ class UsersTests(RESTAPIHelperBase):
         json, response = self.call_api('/users')
         self.assertEqual(json['total_size'], 0)
         # Create the user.
-        self.call_api('/users', dict( email='anne@example.com'))
+        self.call_api('/users', dict(email='anne@example.com'))
         # There is now one user.
         json, response = self.call_api('/users')
         self.assertEqual(json['total_size'], 1)
         # Trying to create the user with the same address results in an error.
         with self.assertRaises(HTTPError) as cm:
-            self.call_api('/users', dict( email='anne@example.com'))
+            self.call_api('/users', dict(email='anne@example.com'))
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'User already exists: anne@example.com')

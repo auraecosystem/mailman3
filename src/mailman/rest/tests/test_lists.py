@@ -118,7 +118,7 @@ class ListsTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists', {
                 'fqdn_listname': 'ant@no-domain.example.org',
-            })
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Domain does not exist: no-domain.example.org')
@@ -129,7 +129,7 @@ class ListsTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists', {
                 'fqdn_listname': '@example.com',
-            })
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Invalid list posting address: @example.com')
@@ -140,7 +140,7 @@ class ListsTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists', {
                 'fqdn_listname': 'a/list@example.com',
-            })
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Invalid list name: a/list')
@@ -149,11 +149,11 @@ class ListsTests(RESTAPIHelperBase):
         # You cannot create a list that already exists.
         self.call_api('/lists', {
             'fqdn_listname': 'ant@example.com',
-        })
+            })
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists', {
                 'fqdn_listname': 'ant@example.com',
-            })
+                })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Mailing list exists')
 
@@ -167,7 +167,7 @@ class ListsTests(RESTAPIHelperBase):
         # You cannot delete a list twice.
         self.call_api('/lists', {
             'fqdn_listname': 'ant@example.com',
-        })
+            })
         self.call_api('/lists/ant.example.com', method='DELETE')
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists/ant.example.com', method='DELETE')
@@ -232,9 +232,10 @@ class ListsTests(RESTAPIHelperBase):
             self._mlist.subscribe(cperson)
         json, response = self.call_api(
             '/lists/test.example.com/roster/member', {
-                'emails': ['aperson@example.com',
-                           'bperson@example.com',
-                           ]},
+                'emails': [
+                    'aperson@example.com',
+                    'bperson@example.com',
+                    ]},
             'DELETE')
         self.assertEqual(response.status_code, 200)
         # Remove variable data.
@@ -379,7 +380,7 @@ class ListArchiversTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists/ant.example.com/archivers', {
                 'bogus-archiver': True,
-            }, method='PUT')
+                }, method='PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Unexpected parameters: bogus-archiver')
@@ -389,7 +390,7 @@ class ListArchiversTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists/ant.example.com/archivers', {
                 'bogus-archiver': True,
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Unexpected parameters: bogus-archiver')
@@ -400,7 +401,7 @@ class ListArchiversTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/lists/ant.example.com/archivers', {
                 'mail-archive': True,
-            }, method='PUT')
+                }, method='PUT')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Missing parameters: mhonarc')
 
@@ -410,7 +411,7 @@ class ListArchiversTests(RESTAPIHelperBase):
             self.call_api('/lists/ant.example.com/archivers', {
                 'mail-archive': 'sure',
                 'mhonarc': 'no'
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason, 'Invalid boolean value: sure')
 
@@ -711,7 +712,7 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
         json, response = self.call_api('/lists/ant.example.com/uris', {
             'list:user:notice:welcome': 'http://example.org/welcome',
             'list:user:notice:goodbye': 'http://example.org/goodbye',
-        }, method='PATCH')
+            }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', 'ant.example.com')
@@ -729,7 +730,7 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
             'list:user:notice:goodbye': 'http://example.org/goodbye',
             'password': 'some password',
             'username': 'anne.person',
-        }, method='PATCH')
+            }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', 'ant.example.com')
@@ -747,34 +748,33 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
                 'list:user:notice:welcome': 'http://example.org/welcome',
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 'username': 'anne.person',
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
 
     def test_put_all_uris(self):
         json, response = self.call_api('/lists/ant.example.com/uris', {
-                'list:admin:action:post': '',
-                'list:admin:action:subscribe': '',
-                'list:admin:action:unsubscribe': '',
-                'list:admin:notice:subscribe': '',
-                'list:admin:notice:unrecognized': '',
-                'list:admin:notice:unsubscribe': '',
-                'list:member:digest:footer': '',
-                'list:member:digest:header': '',
-                'list:member:digest:masthead': '',
-                'list:member:regular:footer': 'http://example.org/footer',
-                'list:member:regular:header': 'http://example.org/header',
-                'list:user:action:subscribe': '',
-                'list:user:action:unsubscribe': '',
-                'list:user:notice:goodbye': 'http://example.org/goodbye',
-                'list:user:notice:hold': '',
-                'list:user:notice:no-more-today': '',
-                'list:user:notice:post': '',
-                'list:user:notice:probe': '',
-                'list:user:notice:refuse': '',
-                'list:user:notice:rejected': '',
-                'list:user:notice:welcome': 'http://example.org/welcome',
-                'password': 'some password',
-                'username': 'anne.person',
+            'list:admin:action:post': '',
+            'list:admin:action:subscribe': '',
+            'list:admin:action:unsubscribe': '',
+            'list:admin:notice:subscribe': '',
+            'list:admin:notice:unrecognized': '',
+            'list:admin:notice:unsubscribe': '',
+            'list:member:digest:footer': '',
+            'list:member:digest:header': '',
+            'list:member:digest:masthead': '',
+            'list:member:regular:footer': 'http://example.org/footer',
+            'list:member:regular:header': 'http://example.org/header',
+            'list:user:action:subscribe': '',
+            'list:user:action:unsubscribe': '',
+            'list:user:notice:goodbye': 'http://example.org/goodbye',
+            'list:user:notice:hold': '',
+            'list:user:notice:no-more-today': '',
+            'list:user:notice:post': '',
+            'list:user:notice:probe': '',
+            'list:user:notice:refuse': '',
+            'list:user:notice:welcome': 'http://example.org/welcome',
+            'password': 'some password',
+            'username': 'anne.person',
             }, method='PUT')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
@@ -852,5 +852,5 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 'secret': 'some password',
                 'person': 'anne.person',
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)

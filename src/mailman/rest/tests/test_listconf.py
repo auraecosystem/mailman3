@@ -85,10 +85,10 @@ RESOURCES = {
     '3.0': COMMON_RESOURCES.copy(),
     '3.1': COMMON_RESOURCES.copy(),
     }
-RESOURCES['3.0'].update(dict(
+RESOURCES['3.0'].update(
     goodbye_message_uri='mailman:///goodbye.txt',
     welcome_message_uri='mailman:///welcome.txt',
-    ))
+    )
 
 
 class ConfigurationTests(RESTAPIHelperBase):

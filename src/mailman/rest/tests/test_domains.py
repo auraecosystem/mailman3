@@ -113,7 +113,7 @@ class DomainsTests(RESTAPIHelperBase):
         content, response = self.call_api('/domains', dict(
             mail_host='example.net',
             owner='anne@example.com',
-        ), method='POST')
+            ), method='POST')
         self.assertEqual(response.status_code, 201)
         # The domain has the expected owner.
         domain = getUtility(IDomainManager).get('example.net')
@@ -174,7 +174,7 @@ class DomainsTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/domains', dict(
                 mail_host='example.com',
-            ))
+                ))
         self.assertEqual(cm.exception.code, 400)
 
     def test_double_delete(self):
@@ -208,7 +208,7 @@ class DomainOwnersTests(RESTAPIHelperBase):
             self.call_api('/domains/example.net/owners', (
                 ('owner', 'dave@example.com'),
                 ('owner', 'elle@example.com'),
-            ))
+                ))
         self.assertEqual(cm.exception.code, 404)
 
     def test_delete_missing_domain_owners(self):
@@ -223,7 +223,7 @@ class DomainOwnersTests(RESTAPIHelperBase):
             self.call_api('/domains/example.com/owners', (
                 ('guy', 'dave@example.com'),
                 ('gal', 'elle@example.com'),
-            ))
+                ))
         self.assertEqual(cm.exception.code, 400)
 
     def test_bad_delete(self):
@@ -231,7 +231,7 @@ class DomainOwnersTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/domains/example.com/owners', {
                 'owner': 'dave@example.com',
-            }, method='DELETE')
+                }, method='DELETE')
         self.assertEqual(cm.exception.code, 400)
 
 
@@ -322,7 +322,7 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
         resource, response = self.call_api('/domains/example.com/uris', {
             'list:user:notice:welcome': 'http://example.org/welcome',
             'list:user:notice:goodbye': 'http://example.org/goodbye',
-        }, method='PATCH')
+            }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', 'example.com')
@@ -339,7 +339,7 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
             'list:user:notice:welcome': 'http://example.org/welcome',
             'list:user:notice:goodbye': 'http://example.org/goodbye',
             'password': 'some password', 'username': 'anne.person',
-        }, method='PATCH')
+            }, method='PATCH')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:user:notice:welcome', 'example.com')
@@ -357,7 +357,7 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
                 'list:user:notice:welcome': 'http://example.org/welcome',
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 'username': 'anne.person',
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
 
     def test_put_all_uris(self):
@@ -385,7 +385,7 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
             'list:user:notice:welcome': 'http://example.org/welcome',
             'password': 'some password',
             'username': 'anne.person',
-        }, method='PUT')
+            }, method='PUT')
         self.assertEqual(response.status_code, 204)
         manager = getUtility(ITemplateManager)
         template = manager.raw('list:member:digest:footer', 'example.com')
@@ -461,5 +461,5 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
                 'list:user:notice:goodbye': 'http://example.org/goodbye',
                 'secret': 'some password',
                 'person': 'anne.person',
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)

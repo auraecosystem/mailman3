@@ -70,7 +70,7 @@ class RootTests(RESTAPIHelperBase):
         with self.assertRaises(HTTPError) as cm:
             self.call_api('/system/preferences', {
                 'acknowledge_posts': True,
-            }, method='PATCH')
+                }, method='PATCH')
         self.assertEqual(cm.exception.code, 405)
         # /system/preferences are read-only.
         with self.assertRaises(HTTPError) as cm:
