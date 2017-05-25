@@ -19,12 +19,12 @@
 
 import unittest
 
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class SystemConfigurationTests(RestApiHelperBase):
+class SystemConfigurationTests(RESTAPIHelperBase):
     layer = RESTLayer
     maxDiff = None
 

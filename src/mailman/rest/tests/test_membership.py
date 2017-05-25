@@ -29,7 +29,7 @@ from mailman.interfaces.subscriptions import ISubscriptionManager, TokenOwner
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.incoming import IncomingRunner
 from mailman.testing.helpers import (
-    RestApiHelperBase, TestableMaster, get_lmtp_client, make_testable_runner,
+    RESTAPIHelperBase, TestableMaster, get_lmtp_client, make_testable_runner,
     set_preferred, subscribe, wait_for_webservice)
 from mailman.testing.layers import ConfigLayer, RESTLayer
 from mailman.utilities.datetime import now
@@ -37,7 +37,7 @@ from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class MembershipTests(RestApiHelperBase):
+class MembershipTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -501,7 +501,7 @@ class CustomLayer(ConfigLayer):
         cls.server = None
 
 
-class NonmembershipTest(RestApiHelperBase):
+class NonmembershipTest(RESTAPIHelperBase):
     layer = CustomLayer
 
     def setUp(self):
@@ -582,7 +582,7 @@ Some text.
             self.generate_api_url('/users/{}'.format(user_id)))
 
 
-class TestAPI31Members(RestApiHelperBase, unittest.TestCase):
+class TestAPI31Members(RESTAPIHelperBase, unittest.TestCase):
     api_version = '3.1'
     layer = RESTLayer
 

@@ -28,14 +28,14 @@ from mailman.interfaces.requests import IListRequests, RequestType
 from mailman.interfaces.subscriptions import ISubscriptionManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.helpers import (
-    RestApiHelperBase, get_queue_messages, set_preferred,
+    RESTAPIHelperBase, get_queue_messages, set_preferred,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class PostModerationTests(RestApiHelperBase):
+class PostModerationTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -154,7 +154,7 @@ Something else.
         self.assertEqual(json['entries'][0]['request_id'], held_id)
 
 
-class SubscriptionModerationTests(RestApiHelperBase):
+class SubscriptionModerationTests(RESTAPIHelperBase):
     layer = RESTLayer
     maxDiff = None
 

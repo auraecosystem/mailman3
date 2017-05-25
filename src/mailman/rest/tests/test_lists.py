@@ -32,7 +32,7 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import AcceptableAlias
 from mailman.runners.digest import DigestRunner
 from mailman.testing.helpers import (
-    RestApiHelperBase, get_queue_messages, make_testable_runner,
+    RESTAPIHelperBase, get_queue_messages, make_testable_runner,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
 from mailman.utilities.datetime import now as right_now
@@ -40,7 +40,7 @@ from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class ListsMissingTests(RestApiHelperBase):
+class ListsMissingTests(RESTAPIHelperBase):
     """Test expected failures."""
 
     layer = RESTLayer
@@ -70,7 +70,7 @@ class ListsMissingTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
 
-class ListsTests(RestApiHelperBase):
+class ListsTests(RESTAPIHelperBase):
     """Test various aspects of mailing list resources."""
 
     layer = RESTLayer
@@ -326,7 +326,7 @@ class ListsTests(RestApiHelperBase):
         self.assertEqual(cm.exception.reason, 'Missing parameters: emails')
 
 
-class TestListStyles(unittest.TestCase):
+class TestListStyles(RESTAPIHelperBase):
     """Test /lists/styles."""
 
     layer = RESTLayer
@@ -348,7 +348,7 @@ class TestListStyles(unittest.TestCase):
             })
 
 
-class ListArchiversTests(RestApiHelperBase):
+class ListArchiversTests(RESTAPIHelperBase):
     """Test corner cases for list archivers."""
 
     layer = RESTLayer
@@ -414,7 +414,7 @@ class ListArchiversTests(RestApiHelperBase):
         self.assertEqual(cm.exception.reason, 'Invalid boolean value: sure')
 
 
-class ListPaginationTests(RestApiHelperBase):
+class ListPaginationTests(RESTAPIHelperBase):
     """Test mailing list pagination functionality.
 
     We create a bunch of mailing lists within a domain.  When we want to
@@ -486,7 +486,7 @@ class ListPaginationTests(RestApiHelperBase):
         self.assertNotIn('entries', json)
 
 
-class ListDigestsTests(RestApiHelperBase):
+class ListDigestsTests(RESTAPIHelperBase):
     """Test /lists/<list-id>/digest"""
 
     layer = RESTLayer
@@ -589,7 +589,7 @@ Subject: message 2
                          'Ant Digest, Vol 1, Issue 1')
 
 
-class ListTemplatesTests(RestApiHelperBase):
+class ListTemplatesTests(RESTAPIHelperBase):
     """Test /lists/<list-id>/uris"""
 
     layer = RESTLayer

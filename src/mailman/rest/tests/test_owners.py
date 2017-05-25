@@ -19,12 +19,12 @@
 
 import unittest
 
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class OwnersTests(RestApiHelperBase):
+class OwnersTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def test_bogus_trailing_path(self):

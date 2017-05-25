@@ -27,12 +27,12 @@ from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.uid import UID
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from zope.component import getUtility
 
 
-class UIDsTests(RestApiHelperBase):
+class UIDsTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def test_delete_orphans(self):

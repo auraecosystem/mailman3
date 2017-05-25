@@ -25,7 +25,7 @@ from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.mailinglist import (
     IAcceptableAliasSet, SubscriptionPolicy)
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -90,7 +90,7 @@ RESOURCES['3.0'].update(dict(
     ))
 
 
-class ConfigurationTests(RestApiHelperBase):
+class ConfigurationTests(RESTAPIHelperBase):
     """Test list configuration via the REST API."""
 
     layer = RESTLayer

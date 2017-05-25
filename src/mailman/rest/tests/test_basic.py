@@ -24,13 +24,13 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
-class BasicRESTTests(RestApiHelperBase):
+class BasicRESTTests(RESTAPIHelperBase):
     """Test basic REST integration and functionality."""
 
     layer = RESTLayer

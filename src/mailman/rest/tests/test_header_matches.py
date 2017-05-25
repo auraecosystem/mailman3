@@ -22,12 +22,12 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import transaction
 from mailman.interfaces.mailinglist import IHeaderMatchList
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class HeaderMatchesTests(RestApiHelperBase):
+class HeaderMatchesTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def setUp(self):

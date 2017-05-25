@@ -24,13 +24,13 @@ from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class DomainsTests(RestApiHelperBase):
+class DomainsTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -187,7 +187,7 @@ class DomainsTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 404)
 
 
-class DomainOwnersTests(RestApiHelperBase):
+class DomainOwnersTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def test_get_missing_domain_owners(self):
@@ -234,7 +234,7 @@ class DomainOwnersTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 400)
 
 
-class DomainTemplatesTests(RestApiHelperBase):
+class DomainTemplatesTests(RESTAPIHelperBase):
     """Test /domains/<mail-host>/uris"""
 
     layer = RESTLayer

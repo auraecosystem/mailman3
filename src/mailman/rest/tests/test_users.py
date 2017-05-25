@@ -26,13 +26,13 @@ from mailman.database.transaction import transaction
 from mailman.interfaces.member import DeliveryMode
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.preferences import Preferences
-from mailman.testing.helpers import RestApiHelperBase, configuration
+from mailman.testing.helpers import RESTAPIHelperBase, configuration
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class UsersTests(RestApiHelperBase):
+class UsersTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def setUp(self):
@@ -289,7 +289,7 @@ class UsersTests(RestApiHelperBase):
             self.generate_api_url('/users/{}/preferences'.format(user_id)))
 
 
-class LoginTests(RestApiHelperBase):
+class LoginTests(RESTAPIHelperBase):
     """Test user 'login' (really just password verification)."""
 
     layer = RESTLayer
@@ -368,7 +368,7 @@ schemes = hex_md5
         self.assertEqual(self.anne.password, '{plaintext}abc123')
 
 
-class LP1074374Tests(RestApiHelperBase):
+class LP1074374Tests(RESTAPIHelperBase):
     """LP: #1074374 - deleting a user left their address records active."""
 
     layer = RESTLayer
@@ -451,7 +451,7 @@ class LP1074374Tests(RestApiHelperBase):
         self.assertEqual(member['role'], 'member')
 
 
-class LP1419519Tests(RestApiHelperBase):
+class LP1419519Tests(RESTAPIHelperBase):
     # LP: #1419519 - deleting a user with many linked addresses does not delete
     # all address records.
     layer = RESTLayer
@@ -493,7 +493,7 @@ class LP1419519Tests(RestApiHelperBase):
         self.assertEqual(len(emails), 0)
 
 
-class TestAPI31Users(RestApiHelperBase, unittest.TestCase):
+class TestAPI31Users(RESTAPIHelperBase, unittest.TestCase):
     """UUIDs are represented as hex in API 3.1."""
 
     layer = RESTLayer

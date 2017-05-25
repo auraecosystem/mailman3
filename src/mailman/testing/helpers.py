@@ -51,6 +51,7 @@ from zope.component import getUtility
 
 
 NL = '\n'
+SLASH = '/'
 
 
 @public
@@ -286,7 +287,7 @@ def generate_api_url(api_version, path, baseurl=None):
     """
     if baseurl is None:
         baseurl = 'http://localhost:9001'
-    return "/".join([baseurl, api_version, path.lstrip('/')])
+    return SLASH.join((baseurl.rstrip(SLASH), api_version, path.lstrip(SLASH)))
 
 
 @public
@@ -590,9 +591,8 @@ def nose2_start_test_run_callback(plugin):
         ConfigLayer.stderr = True
 
 
-class RestApiHelperBase(object):
-    """Base class which tests may inherit from in order to provide helpful
-    testing methods"""
+class RESTAPIHelperBase:
+    """Helper base class which contains methods commonly used in testing."""
 
     def get_user_id_from_address(self, address):
         with transaction():

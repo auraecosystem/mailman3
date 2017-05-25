@@ -25,13 +25,13 @@ from mailman.config import config
 from mailman.core.system import system
 from mailman.database.transaction import transaction
 from mailman.interfaces.template import ITemplateManager
-from mailman.testing.helpers import RestApiHelperBase
+from mailman.testing.helpers import RESTAPIHelperBase
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 from zope.component import getUtility
 
 
-class RootTests(RestApiHelperBase):
+class RootTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def test_root_system_backward_compatibility(self):
@@ -158,7 +158,7 @@ class RootTests(RestApiHelperBase):
         self.assertEqual(cm.exception.code, 405)
 
 
-class TestSiteTemplates(RestApiHelperBase):
+class TestSiteTemplates(RESTAPIHelperBase):
     """Test /uris"""
 
     layer = RESTLayer

@@ -20,12 +20,12 @@
 import unittest
 
 from mailman.core.system import system
-from mailman.testing.helpers import RestApiHelperBase, call_api
+from mailman.testing.helpers import RESTAPIHelperBase, call_api
 from mailman.testing.layers import RESTLayer
 from urllib.error import HTTPError
 
 
-class APIVersionTests(RestApiHelperBase):
+class APIVersionTests(RESTAPIHelperBase):
     layer = RESTLayer
 
     def test_api(self):
