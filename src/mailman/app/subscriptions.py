@@ -24,7 +24,6 @@ from datetime import timedelta
 from email.utils import formataddr
 from enum import Enum
 from mailman.app.membership import delete_member
-from mailman.app.workflow import Workflow
 from mailman.core.i18n import _
 from mailman.database.transaction import flush
 from mailman.email.message import UserNotification
@@ -43,9 +42,10 @@ from mailman.interfaces.subscriptions import (
 from mailman.interfaces.template import ITemplateLoader
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
-from mailman.interfaces.workflow import IWorkflowStateManager
+from mailman.interfaces.workflows import IWorkflowStateManager
 from mailman.utilities.datetime import now
 from mailman.utilities.string import expand, wrap
+from mailman.workflows.base import Workflow
 from public import public
 from zope.component import getUtility
 from zope.event import notify

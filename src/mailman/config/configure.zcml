@@ -135,8 +135,8 @@
    />
 
   <utility
-    provides="mailman.interfaces.workflow.IWorkflowStateManager"
-    factory="mailman.model.workflow.WorkflowStateManager"
+    provides="mailman.interfaces.workflows.IWorkflowStateManager"
+    factory="mailman.model.workflows.WorkflowStateManager"
     />
 
 </configure>

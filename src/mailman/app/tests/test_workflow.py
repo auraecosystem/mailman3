@@ -20,15 +20,15 @@
 import json
 import unittest
 
-from mailman.app.workflow import Workflow
-from mailman.interfaces.workflow import IWorkflowStateManager
+from mailman.interfaces.workflows import IWorkflowStateManager
 from mailman.testing.layers import ConfigLayer
+from mailman.workflows.base import Workflow
 from zope.component import getUtility
 
 
 class MyWorkflow(Workflow):
-    INITIAL_STATE = 'first'
-    SAVE_ATTRIBUTES = ('ant', 'bee', 'cat')
+    initial_state = 'first'
+    save_attributes = ('ant', 'bee', 'cat')
 
     def __init__(self):
         super().__init__()
@@ -51,7 +51,7 @@ class MyWorkflow(Workflow):
 
 
 class DependentWorkflow(MyWorkflow):
-    SAVE_ATTRIBUTES = ('ant', 'bee', 'cat', 'elf')
+    save_attributes = ('ant', 'bee', 'cat', 'elf')
 
     def __init__(self):
         super().__init__()
@@ -136,7 +136,7 @@ class TestWorkflow(unittest.TestCase):
 
     def test_save_and_restore_dependant_attributes(self):
         # Attributes must be restored in the order they are declared in
-        # SAVE_ATTRIBUTES.
+        # save_attributes.
         workflow = iter(DependentWorkflow())
         workflow.elf = 6
         workflow.save()

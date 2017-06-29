@@ -22,7 +22,8 @@ import json
 import logging
 
 from collections import deque
-from mailman.interfaces.workflow import IWorkflowStateManager
+
+from mailman.interfaces.workflows import IWorkflowStateManager
 from public import public
 from zope.component import getUtility
 
@@ -35,24 +36,33 @@ log = logging.getLogger('mailman.error')
 class Workflow:
     """Generic workflow."""
 
-    SAVE_ATTRIBUTES = ()
-    INITIAL_STATE = None
+    initial_state = None
+    save_attributes = ()
 
     def __init__(self):
         self.token = None
         self._next = deque()
-        self.push(self.INITIAL_STATE)
+        self.push(self.initial_state)
         self.debug = False
         self._count = 0
 
-    @property
-    def name(self):
-        return self.__class__.__name__
-
     def __iter__(self):
+        """See `IWorkflow`."""
         return self
 
+    def __next__(self):
+        """See `IWorkflow`."""
+        try:
+            name, step = self._pop()
+            return step()
+        except IndexError:
+            raise StopIteration
+        except:
+            log.exception('deque: {}'.format(COMMASPACE.join(self._next)))
+            raise
+
     def push(self, step):
+        """See `IWorkflow`."""
         self._next.append(step)
 
     def _pop(self):
@@ -63,23 +73,8 @@ class Workflow:
             print('[{:02d}] -> {}'.format(self._count, name), file=sys.stderr)
         return name, step
 
-    def __next__(self):
-        try:
-            name, step = self._pop()
-            return step()
-        except IndexError:
-            raise StopIteration
-        except:
-            log.exception('deque: {}'.format(COMMASPACE.join(self._next)))
-            raise
-
     def run_thru(self, stop_after):
-        """Run the state machine through and including the given step.
-
-        :param stop_after: Name of method, sans prefix to run the
-            state machine through.  In other words, the state machine runs
-            until the named method completes.
-        """
+        """See `IWorkflow`."""
         results = []
         while True:
             try:
@@ -93,12 +88,7 @@ class Workflow:
         return results
 
     def run_until(self, stop_before):
-        """Trun the state machine until (not including) the given step.
-
-        :param stop_before: Name of method, sans prefix that the
-            state machine is run until the method is reached.  Unlike
-            `run_thru()` the named method is not run.
-        """
+        """See `IWorkflow`."""
         results = []
         while True:
             try:
@@ -116,9 +106,10 @@ class Workflow:
         return results
 
     def save(self):
+        """See `IWorkflow`."""
         assert self.token, 'Workflow token must be set'
         state_manager = getUtility(IWorkflowStateManager)
-        data = {attr: getattr(self, attr) for attr in self.SAVE_ATTRIBUTES}
+        data = {attr: getattr(self, attr) for attr in self.save_attributes}
         # Note: only the next step is saved, not the whole stack.  This is not
         # an issue in practice, since there's never more than a single step in
         # the queue anyway.  If we want to support more than a single step in
@@ -135,6 +126,7 @@ class Workflow:
         state_manager.save(self.token, step, json.dumps(data))
 
     def restore(self):
+        """See `IWorkflow`."""
         state_manager = getUtility(IWorkflowStateManager)
         state = state_manager.restore(self.token)
         if state is None:
@@ -144,7 +136,7 @@ class Workflow:
         if state.step:
             self._next.append(state.step)
         data = json.loads(state.data)
-        for attr in self.SAVE_ATTRIBUTES:
+        for attr in self.save_attributes:
             try:
                 setattr(self, attr, data[attr])
             except KeyError:

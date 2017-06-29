@@ -19,7 +19,7 @@
 
 import unittest
 
-from mailman.interfaces.workflow import IWorkflowStateManager
+from mailman.interfaces.workflows import IWorkflowStateManager
 from mailman.testing.layers import ConfigLayer
 from zope.component import getUtility
 
