@@ -23,9 +23,11 @@ import logging
 
 from collections import deque
 
-from mailman.interfaces.workflows import IWorkflowStateManager
+from mailman.interfaces.workflows import IWorkflow, IWorkflowStateManager
+from mailman.utilities.modules import abstract_component
 from public import public
 from zope.component import getUtility
+from zope.interface import implementer
 
 
 COMMASPACE = ', '
@@ -33,6 +35,8 @@ log = logging.getLogger('mailman.error')
 
 
 @public
+@abstract_component
+@implementer(IWorkflow)
 class Workflow:
     """Generic workflow."""
 

@@ -28,10 +28,10 @@ from mailman.interfaces.subscriptions import (
 from mailman.interfaces.template import ITemplateLoader
 from mailman.interfaces.workflows import IWorkflowStateManager
 from mailman.utilities.string import expand
-from mailman.workflows.builtin import (PendableSubscription,
-                                       PendableUnsubscription,
-                                       SubscriptionWorkflow,
+from mailman.workflows.builtin import (SubscriptionWorkflow,
                                        UnSubscriptionWorkflow)
+from mailman.workflows.common import (PendableSubscription,
+                                      PendableUnsubscription)
 from public import public
 from zope.component import getUtility
 from zope.interface import implementer
