@@ -34,7 +34,7 @@ class WorkflowState(Model):
     __tablename__ = 'workflowstate'
 
     token = Column(SAUnicode, primary_key=True)
-    step = Column(SAUnicode)
+    steps = Column(SAUnicode)
     data = Column(SAUnicode)
 
 
@@ -44,9 +44,9 @@ class WorkflowStateManager:
     """See `IWorkflowStateManager`."""
 
     @dbconnection
-    def save(self, store, token, step=None, data=None):
+    def save(self, store, token, steps=None, data=None):
         """See `IWorkflowStateManager`."""
-        state = WorkflowState(token=token, step=step, data=data)
+        state = WorkflowState(token=token, steps=steps, data=data)
         store.add(state)
 
     @dbconnection
