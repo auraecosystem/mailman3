@@ -90,6 +90,7 @@ class Configuration:
         self.pipelines = {}
         self.commands = {}
         self.plugins = {}
+        self.workflows = {}
         self.password_context = None
         self.db = None
 

@@ -174,6 +174,7 @@ def initialize_2(debug=False, propagate_logs=None, testing=False):
     config.db = getUtility(IDatabaseFactory, utility_name).create()
     # Initialize the rules and chains.  Do the imports here so as to avoid
     # circular imports.
+    from mailman.core.workflows import initialize as initialize_workflows
     from mailman.app.commands import initialize as initialize_commands
     from mailman.core.chains import initialize as initialize_chains
     from mailman.core.pipelines import initialize as initialize_pipelines
@@ -183,6 +184,7 @@ def initialize_2(debug=False, propagate_logs=None, testing=False):
     initialize_chains()
     initialize_pipelines()
     initialize_commands()
+    initialize_workflows()
 
 
 @public
