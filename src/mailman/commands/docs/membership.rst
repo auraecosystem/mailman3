@@ -221,9 +221,9 @@ to leave it.  Because the mailing list allows for *open* unsubscriptions
 (i.e. no confirmation is needed), when she sends a message to the ``-leave``
 address for the list, she is immediately removed.
 
-    >>> from mailman.interfaces.mailinglist import SubscriptionPolicy
-    >>> mlist_2.unsubscription_policy = SubscriptionPolicy.open
-    >>> mlist.unsubscription_policy = SubscriptionPolicy.open
+    >>> from mailman.workflows.unsubscription import OpenUnsubscriptionPolicy
+    >>> mlist_2.unsubscription_policy = OpenUnsubscriptionPolicy
+    >>> mlist.unsubscription_policy = OpenUnsubscriptionPolicy
     >>> results = Results()
     >>> print(leave.process(mlist_2, msg, {}, (), results))
     ContinueProcessing.yes

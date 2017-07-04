@@ -224,7 +224,7 @@ Fred is a member of the mailing list...
     >>> from mailman.interfaces.subscriptions import ISubscriptionManager
     >>> registrar = ISubscriptionManager(mlist)
     >>> token, token_owner, member = registrar.register(
-    ...     fred, pre_verified=True, pre_confirmed=True, pre_approved=True)
+    ...     fred, pre_verified=True, pre_confirmed=True)
     >>> member
     <Member: Fred Person <fred@example.com> on ant@example.com
              as MemberRole.member>
@@ -301,16 +301,16 @@ Usually, the list administrators want to be notified when there are membership
 change requests they need to moderate.  These notifications are sent when the
 list is configured to send them.
 
-    >>> from mailman.interfaces.mailinglist import SubscriptionPolicy
+    >>> from mailman.workflows.subscription import ModerationSubscriptionPolicy
     >>> mlist.admin_immed_notify = True
-    >>> mlist.subscription_policy = SubscriptionPolicy.moderate
+    >>> mlist.subscription_policy = ModerationSubscriptionPolicy
 
 Gwen tries to subscribe to the mailing list.
 
     >>> gwen = getUtility(IUserManager).create_address(
     ...     'gwen@example.com', 'Gwen Person')
     >>> token, token_owner, member = registrar.register(
-    ...     gwen, pre_verified=True, pre_confirmed=True)
+    ...     gwen, pre_verified=True)
 
 Her subscription must be approved by the list administrator, so she is not yet
 a member of the mailing list.
@@ -414,7 +414,7 @@ message.
     >>> herb = getUtility(IUserManager).create_address(
     ...     'herb@example.com', 'Herb Person')
     >>> token, token_owner, member = registrar.register(
-    ...     herb, pre_verified=True, pre_confirmed=True, pre_approved=True)
+    ...     herb, pre_verified=True, pre_approved=True)
     >>> messages = get_queue_messages('virgin')
     >>> len(messages)
     1

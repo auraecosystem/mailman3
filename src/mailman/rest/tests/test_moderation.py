@@ -24,7 +24,6 @@ from mailman.app.lifecycle import create_list
 from mailman.app.moderator import hold_message
 from mailman.database.transaction import transaction
 from mailman.interfaces.bans import IBanManager
-from mailman.interfaces.mailinglist import SubscriptionPolicy
 from mailman.interfaces.requests import IListRequests, RequestType
 from mailman.interfaces.subscriptions import ISubscriptionManager
 from mailman.interfaces.usermanager import IUserManager
@@ -32,6 +31,7 @@ from mailman.testing.helpers import (
     call_api, get_queue_messages, set_preferred,
     specialized_message_from_string as mfs)
 from mailman.testing.layers import RESTLayer
+from mailman.workflows.subscription import ModerationSubscriptionPolicy
 from pkg_resources import resource_filename
 from urllib.error import HTTPError
 from zope.component import getUtility
@@ -315,10 +315,9 @@ class TestSubscriptionModeration(unittest.TestCase):
         # Anne tries to subscribe to a list that only requests moderator
         # approval.
         with transaction():
-            self._mlist.subscription_policy = SubscriptionPolicy.moderate
+            self._mlist.subscription_policy = ModerationSubscriptionPolicy
             token, token_owner, member = self._registrar.register(
-                self._anne,
-                pre_verified=True, pre_confirmed=True)
+                self._anne, pre_verified=True)
         # There's now one request in the queue, and it's waiting on moderator
         # approval.
         json, response = call_api(

@@ -437,7 +437,7 @@ class TestLP1074374(unittest.TestCase):
             list_id='test.example.com',
             subscriber='anne@example.com',
             role='member',
-            pre_verified=True, pre_confirmed=True, pre_approved=True))
+            pre_verified=True, pre_confirmed=True))
         # This is not the Anne you're looking for.  (IOW, the new Anne is a
         # different user).
         json, response = call_api(

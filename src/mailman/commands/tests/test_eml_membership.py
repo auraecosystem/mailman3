@@ -22,11 +22,11 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.commands.eml_membership import Leave
 from mailman.email.message import Message
-from mailman.interfaces.mailinglist import SubscriptionPolicy
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.command import Results
 from mailman.testing.helpers import set_preferred
 from mailman.testing.layers import ConfigLayer
+from mailman.workflows.unsubscription import ConfirmUnsubscriptionPolicy
 from zope.component import getUtility
 
 
@@ -38,7 +38,7 @@ class TestLeave(unittest.TestCase):
         self._command = Leave()
 
     def test_confirm_leave_not_a_member(self):
-        self._mlist.unsubscription_policy = SubscriptionPolicy.confirm
+        self._mlist.unsubscription_policy = ConfirmUnsubscriptionPolicy
         # Try to unsubscribe someone who is not a member.  Anne is a real
         # user, with a validated address, but she is not a member of the
         # mailing list.

@@ -162,7 +162,7 @@ class TestUnsubscription(unittest.TestCase):
         user_manager = getUtility(IUserManager)
         anne = user_manager.create_address('anne@example.org', 'Anne Person')
         token, token_owner, member = self._manager.register(
-            anne, pre_verified=True, pre_confirmed=True, pre_approved=True)
+            anne, pre_verified=True, pre_confirmed=True)
         self.assertIsNone(token)
         self.assertEqual(member.address.email, 'anne@example.org')
         bart = user_manager.create_user('bart@example.com', 'Bart User')

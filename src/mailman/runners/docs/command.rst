@@ -166,8 +166,8 @@ Similarly, to leave a mailing list, the user need only email the ``-leave`` or
     ...
     ... """)
 
-    >>> from mailman.interfaces.mailinglist import SubscriptionPolicy
-    >>> mlist.unsubscription_policy = SubscriptionPolicy.open
+    >>> from mailman.workflows.unsubscription import OpenUnsubscriptionPolicy
+    >>> mlist.unsubscription_policy = OpenUnsubscriptionPolicy
     >>> filebase = inject_message(
     ...     mlist, msg, switchboard='command', subaddress='leave')
     >>> command.run()

@@ -21,9 +21,7 @@ import unittest
 
 from contextlib import suppress
 from mailman.app.lifecycle import create_list
-from mailman.app.subscriptions import SubscriptionWorkflow
 from mailman.interfaces.bans import IBanManager
-from mailman.interfaces.mailinglist import SubscriptionPolicy
 from mailman.interfaces.member import MemberRole, MembershipIsBannedError
 from mailman.interfaces.pending import IPendings
 from mailman.interfaces.subscriptions import TokenOwner
@@ -32,6 +30,9 @@ from mailman.testing.helpers import (
     LogFileMark, get_queue_messages, set_preferred)
 from mailman.testing.layers import ConfigLayer
 from mailman.utilities.datetime import now
+from mailman.workflows.subscription import (
+    ConfirmModerationSubscriptionPolicy, ConfirmSubscriptionPolicy,
+    ModerationSubscriptionPolicy, OpenSubscriptionPolicy)
 from unittest.mock import patch
 from zope.component import getUtility
 
@@ -55,7 +56,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
 
     def test_start_state(self):
         # The workflow starts with no tokens or member.
-        workflow = SubscriptionWorkflow(self._mlist)
+        workflow = ConfirmSubscriptionPolicy(self._mlist)
         self.assertIsNone(workflow.token)
         self.assertEqual(workflow.token_owner, TokenOwner.no_one)
         self.assertIsNone(workflow.member)
@@ -64,7 +65,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # There is a Pendable associated with the held request, and it has
         # some data associated with it.
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         with suppress(StopIteration):
             workflow.run_thru('send_confirmation')
         self.assertIsNotNone(workflow.token)
@@ -79,14 +80,14 @@ class TestSubscriptionWorkflow(unittest.TestCase):
 
     def test_user_or_address_required(self):
         # The `subscriber` attribute must be a user or address.
-        workflow = SubscriptionWorkflow(self._mlist)
+        workflow = ConfirmSubscriptionPolicy(self._mlist)
         self.assertRaises(AssertionError, list, workflow)
 
     def test_sanity_checks_address(self):
         # Ensure that the sanity check phase, when given an IAddress, ends up
         # with a linked user.
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         self.assertIsNotNone(workflow.address)
         self.assertIsNone(workflow.user)
         workflow.run_thru('sanity_checks')
@@ -99,7 +100,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # preferred address, ends up with an address.
         anne = self._user_manager.make_user(self._anne)
         address = set_preferred(anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         # The constructor sets workflow.address because the user has a
         # preferred address.
         self.assertEqual(workflow.address, address)
@@ -113,7 +114,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # preferred address, but with at least one linked address, gets an
         # address.
         anne = self._user_manager.make_user(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         self.assertIsNone(workflow.address)
         self.assertEqual(workflow.user, anne)
         workflow.run_thru('sanity_checks')
@@ -127,7 +128,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         anne = self._user_manager.make_user(self._anne)
         anne.link(self._user_manager.create_address('anne@example.net'))
         anne.link(self._user_manager.create_address('anne@example.org'))
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         self.assertIsNone(workflow.address)
         self.assertEqual(workflow.user, anne)
         workflow.run_thru('sanity_checks')
@@ -139,21 +140,21 @@ class TestSubscriptionWorkflow(unittest.TestCase):
     def test_sanity_checks_user_without_addresses(self):
         # It is an error to try to subscribe a user with no linked addresses.
         user = self._user_manager.create_user()
-        workflow = SubscriptionWorkflow(self._mlist, user)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, user)
         self.assertRaises(AssertionError, workflow.run_thru, 'sanity_checks')
 
     def test_sanity_checks_globally_banned_address(self):
         # An exception is raised if the address is globally banned.
         anne = self._user_manager.create_address(self._anne)
         IBanManager(None).ban(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         self.assertRaises(MembershipIsBannedError, list, workflow)
 
     def test_sanity_checks_banned_address(self):
         # An exception is raised if the address is banned by the mailing list.
         anne = self._user_manager.create_address(self._anne)
         IBanManager(self._mlist).ban(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         self.assertRaises(MembershipIsBannedError, list, workflow)
 
     def test_verification_checks_with_verified_address(self):
@@ -161,7 +162,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # confirmation checks.
         anne = self._user_manager.create_address(self._anne)
         anne.verified_on = now()
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         workflow.run_thru('verification_checks')
         with patch.object(workflow, '_step_confirmation_checks') as step:
             next(workflow)
@@ -171,7 +172,8 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # When the address is not yet verified, but the pre-verified flag is
         # passed to the workflow, we skip to the confirmation checks.
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne,
+                                             pre_verified=True)
         workflow.run_thru('verification_checks')
         with patch.object(workflow, '_step_confirmation_checks') as step:
             next(workflow)
@@ -184,7 +186,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # A confirmation message must be sent to the user which will also
         # verify their address.
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = ConfirmSubscriptionPolicy(self._mlist, anne)
         workflow.run_thru('verification_checks')
         with patch.object(workflow, '_step_send_confirmation') as step:
             next(workflow)
@@ -195,10 +197,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
     def test_confirmation_checks_open_list(self):
         # A subscription to an open list does not need to be confirmed or
         # moderated.
-        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self._mlist.subscription_policy = OpenSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
-        workflow.run_thru('confirmation_checks')
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
+        workflow.run_thru('verification_checks')
         with patch.object(workflow, '_step_do_subscription') as step:
             next(workflow)
         step.assert_called_once_with()
@@ -206,10 +209,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
     def test_confirmation_checks_no_user_confirmation_needed(self):
         # A subscription to a list which does not need user confirmation skips
         # to the moderation checks.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
-        workflow.run_thru('confirmation_checks')
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
+        workflow.run_thru('verification_checks')
         with patch.object(workflow, '_step_moderation_checks') as step:
             next(workflow)
         step.assert_called_once_with()
@@ -218,11 +222,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # The subscription policy requires user confirmation, but their
         # subscription is pre-confirmed.  Since moderation is not required,
         # the user will be immediately subscribed.
-        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        self._mlist.subscription_policy = ConfirmSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True,
+                                                   pre_confirmed=True)
         workflow.run_thru('confirmation_checks')
         with patch.object(workflow, '_step_do_subscription') as step:
             next(workflow)
@@ -233,11 +237,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # subscription is pre-confirmed.  Since moderation is required, that
         # check will be performed.
         self._mlist.subscription_policy = (
-            SubscriptionPolicy.confirm_then_moderate)
+            ConfirmModerationSubscriptionPolicy)
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True,
+                                                   pre_confirmed=True)
         workflow.run_thru('confirmation_checks')
         with patch.object(workflow, '_step_moderation_checks') as step:
             next(workflow)
@@ -247,11 +251,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # The subscription policy requires user confirmation and moderation,
         # but their subscription is pre-confirmed.
         self._mlist.subscription_policy = (
-            SubscriptionPolicy.confirm_then_moderate)
+            ConfirmModerationSubscriptionPolicy)
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True,
+                                                   pre_confirmed=True)
         workflow.run_thru('confirmation_checks')
         with patch.object(workflow, '_step_moderation_checks') as step:
             next(workflow)
@@ -260,9 +264,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
     def test_confirmation_checks_confirmation_needed(self):
         # The subscription policy requires confirmation and the subscription
         # is not pre-confirmed.
-        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        self._mlist.subscription_policy = ConfirmSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         workflow.run_thru('confirmation_checks')
         with patch.object(workflow, '_step_send_confirmation') as step:
             next(workflow)
@@ -272,9 +277,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # The subscription policy requires confirmation and moderation, and the
         # subscription is not pre-confirmed.
         self._mlist.subscription_policy = (
-            SubscriptionPolicy.confirm_then_moderate)
+            ConfirmModerationSubscriptionPolicy)
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         workflow.run_thru('confirmation_checks')
         with patch.object(workflow, '_step_send_confirmation') as step:
             next(workflow)
@@ -282,11 +288,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
 
     def test_moderation_checks_pre_approved(self):
         # The subscription is pre-approved by the moderator.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_approved=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True,
+                                                   pre_approved=True)
         workflow.run_thru('moderation_checks')
         with patch.object(workflow, '_step_do_subscription') as step:
             next(workflow)
@@ -294,9 +300,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
 
     def test_moderation_checks_approval_required(self):
         # The moderator must approve the subscription.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         workflow.run_thru('moderation_checks')
         with patch.object(workflow, '_step_get_moderator_approval') as step:
             next(workflow)
@@ -306,9 +313,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # An open subscription policy plus a pre-verified address means the
         # user gets subscribed to the mailing list without any further
         # confirmations or approvals.
-        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self._mlist.subscription_policy = OpenSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Consume the entire state machine.
         list(workflow)
         # Anne is now a member of the mailing list.
@@ -323,11 +331,11 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # An moderation-requiring subscription policy plus a pre-verified and
         # pre-approved address means the user gets subscribed to the mailing
         # list without any further confirmations or approvals.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_approved=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True,
+                                                   pre_approved=True)
         # Consume the entire state machine.
         list(workflow)
         # Anne is now a member of the mailing list.
@@ -343,12 +351,12 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # pre-approved address means the user gets subscribed to the mailing
         # list without any further confirmations or approvals.
         self._mlist.subscription_policy = (
-            SubscriptionPolicy.confirm_then_moderate)
+            ConfirmModerationSubscriptionPolicy)
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True,
-                                        pre_approved=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True,
+                                                   pre_confirmed=True,
+                                                   pre_approved=True)
         # Consume the entire state machine.
         list(workflow)
         # Anne is now a member of the mailing list.
@@ -362,12 +370,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
     def test_do_subscription_cleanups(self):
         # Once the user is subscribed, the token, and its associated pending
         # database record will be removed from the database.
-        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self._mlist.subscription_policy = OpenSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True,
-                                        pre_approved=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Consume the entire state machine.
         list(workflow)
         # Anne is now a member of the mailing list.
@@ -382,11 +388,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # The workflow runs until moderator approval is required, at which
         # point the workflow is saved.  Once the moderator approves, the
         # workflow resumes and the user is subscribed.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Consume the entire state machine.
         list(workflow)
         # The user is not currently subscribed to the mailing list.
@@ -399,7 +404,7 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # Create a new workflow with the previous workflow's save token, and
         # restore its state.  This models an approved subscription and should
         # result in the user getting subscribed.
-        approved_workflow = SubscriptionWorkflow(self._mlist)
+        approved_workflow = self._mlist.subscription_policy(self._mlist)
         approved_workflow.token = workflow.token
         approved_workflow.restore()
         list(approved_workflow)
@@ -415,11 +420,10 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # When the subscription is held for moderator approval, a message is
         # logged.
         mark = LogFileMark('mailman.subscribe')
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Consume the entire state machine.
         list(workflow)
         self.assertIn(
@@ -434,14 +438,13 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         # When the subscription is held for moderator approval, and the list
         # is so configured, a notification is sent to the list moderators.
         self._mlist.admin_immed_notify = True
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
         bart = self._user_manager.create_user('bart@example.com', 'Bart User')
         address = set_preferred(bart)
         self._mlist.subscribe(address, MemberRole.moderator)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Consume the entire state machine.
         list(workflow)
         # Find the moderator message.
@@ -452,13 +455,13 @@ class TestSubscriptionWorkflow(unittest.TestCase):
         else:
             raise AssertionError('No moderator email found')
         self.assertEqual(
-            item.msgdata['recipients'], {'test-owner@example.com'})
+                item.msgdata['recipients'], {'test-owner@example.com'})
         message = items[0].msg
         self.assertEqual(message['From'], 'test-owner@example.com')
         self.assertEqual(message['To'], 'test-owner@example.com')
         self.assertEqual(
-            message['Subject'],
-            'New subscription request to Test from anne@example.com')
+                message['Subject'],
+                'New subscription request to Test from anne@example.com')
         self.assertEqual(message.get_payload(), """\
 Your authorization is required for a mailing list subscription request
 approval:
@@ -474,11 +477,10 @@ approval:
         # When the subscription is held for moderator approval, and the list
         # is so configured, a notification is sent to the list moderators.
         self._mlist.admin_immed_notify = False
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne,
-                                        pre_verified=True,
-                                        pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Consume the entire state machine.
         list(workflow)
         get_queue_messages('virgin', expected_count=0)
@@ -491,14 +493,14 @@ approval:
         anne = self._user_manager.create_address(self._anne)
         self.assertIsNone(anne.verified_on)
         # Run the workflow to model the confirmation step.
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = self._mlist.subscription_policy(self._mlist, anne)
         list(workflow)
         items = get_queue_messages('virgin', expected_count=1)
         message = items[0].msg
         token = workflow.token
         self.assertEqual(message['Subject'], 'confirm {}'.format(token))
         self.assertEqual(
-            message['From'], 'test-confirm+{}@example.com'.format(token))
+                message['From'], 'test-confirm+{}@example.com'.format(token))
         # The confirmation message is not `Precedence: bulk`.
         self.assertIsNone(message['precedence'])
         # The state machine stopped at the moderator approval so there will be
@@ -511,15 +513,16 @@ approval:
         anne = self._user_manager.create_address(self._anne)
         self.assertIsNone(anne.verified_on)
         # Run the workflow to model the confirmation step.
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_confirmed=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_confirmed=True)
         list(workflow)
         items = get_queue_messages('virgin', expected_count=1)
         message = items[0].msg
         token = workflow.token
         self.assertEqual(
-            message['Subject'], 'confirm {}'.format(workflow.token))
+                message['Subject'], 'confirm {}'.format(workflow.token))
         self.assertEqual(
-            message['From'], 'test-confirm+{}@example.com'.format(token))
+                message['From'], 'test-confirm+{}@example.com'.format(token))
         # The state machine stopped at the moderator approval so there will be
         # one token still in the database.
         self._expected_pendings_count = 1
@@ -527,19 +530,20 @@ approval:
     def test_send_confirmation_pre_verified(self):
         # A confirmation message gets sent even when the address is verified
         # when the subscription must be confirmed.
-        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        self._mlist.subscription_policy = ConfirmSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
         self.assertIsNone(anne.verified_on)
         # Run the workflow to model the confirmation step.
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         list(workflow)
         items = get_queue_messages('virgin', expected_count=1)
         message = items[0].msg
         token = workflow.token
         self.assertEqual(
-            message['Subject'], 'confirm {}'.format(workflow.token))
+                message['Subject'], 'confirm {}'.format(workflow.token))
         self.assertEqual(
-            message['From'], 'test-confirm+{}@example.com'.format(token))
+                message['From'], 'test-confirm+{}@example.com'.format(token))
         # The state machine stopped at the moderator approval so there will be
         # one token still in the database.
         self._expected_pendings_count = 1
@@ -551,11 +555,11 @@ approval:
         anne = self._user_manager.create_address(self._anne)
         self.assertIsNone(anne.verified_on)
         # Run the workflow to model the confirmation step.
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = self._mlist.subscription_policy(self._mlist, anne)
         list(workflow)
         # The address is still not verified.
         self.assertIsNone(anne.verified_on)
-        confirm_workflow = SubscriptionWorkflow(self._mlist)
+        confirm_workflow = self._mlist.subscription_policy(self._mlist)
         confirm_workflow.token = workflow.token
         confirm_workflow.restore()
         confirm_workflow.run_thru('do_confirm_verify')
@@ -569,11 +573,11 @@ approval:
         set_preferred(anne)
         # Run the workflow to model the confirmation step.  There is no
         # subscriber attribute yet.
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = self._mlist.subscription_policy(self._mlist, anne)
         list(workflow)
         self.assertEqual(workflow.subscriber, anne)
         # Do a confirmation workflow, which should now set the subscriber.
-        confirm_workflow = SubscriptionWorkflow(self._mlist)
+        confirm_workflow = self._mlist.subscription_policy(self._mlist)
         confirm_workflow.token = workflow.token
         confirm_workflow.restore()
         confirm_workflow.run_thru('do_confirm_verify')
@@ -584,10 +588,10 @@ approval:
         # Subscriptions to the mailing list must be confirmed.  Once that's
         # done, the user's address (which is not initially verified) gets
         # subscribed to the mailing list.
-        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        self._mlist.subscription_policy = ConfirmSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
         self.assertIsNone(anne.verified_on)
-        workflow = SubscriptionWorkflow(self._mlist, anne)
+        workflow = self._mlist.subscription_policy(self._mlist, anne)
         list(workflow)
         # Anne is not yet a member.
         member = self._mlist.regular_members.get_member(self._anne)
@@ -597,7 +601,7 @@ approval:
         self.assertIsNotNone(workflow.token)
         self.assertEqual(workflow.token_owner, TokenOwner.subscriber)
         # Confirm.
-        confirm_workflow = SubscriptionWorkflow(self._mlist)
+        confirm_workflow = self._mlist.subscription_policy(self._mlist)
         confirm_workflow.token = workflow.token
         confirm_workflow.restore()
         list(confirm_workflow)
@@ -615,9 +619,10 @@ approval:
         # the user confirming their subscription, and then the moderator
         # approving it, that different tokens are used in these two cases.
         self._mlist.subscription_policy = (
-            SubscriptionPolicy.confirm_then_moderate)
+            ConfirmModerationSubscriptionPolicy)
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         # Run the state machine up to the first confirmation, and cache the
         # confirmation token.
         list(workflow)
@@ -630,7 +635,7 @@ approval:
         self.assertIsNotNone(workflow.token)
         self.assertEqual(workflow.token_owner, TokenOwner.subscriber)
         # The old token will not work for moderator approval.
-        moderator_workflow = SubscriptionWorkflow(self._mlist)
+        moderator_workflow = self._mlist.subscription_policy(self._mlist)
         moderator_workflow.token = token
         moderator_workflow.restore()
         list(moderator_workflow)
@@ -641,7 +646,7 @@ approval:
         # that there's a new token for the next steps.
         self.assertNotEqual(token, moderator_workflow.token)
         # The old token won't work.
-        final_workflow = SubscriptionWorkflow(self._mlist)
+        final_workflow = self._mlist.subscription_policy(self._mlist)
         final_workflow.token = token
         self.assertRaises(LookupError, final_workflow.restore)
         # Running this workflow will fail.
@@ -666,11 +671,11 @@ approval:
     def test_confirmation_needed_and_pre_confirmed(self):
         # The subscription policy is 'confirm' but the subscription is
         # pre-confirmed so the moderation checks can be skipped.
-        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        self._mlist.subscription_policy = ConfirmSubscriptionPolicy
         anne = self._user_manager.create_address(self._anne)
-        workflow = SubscriptionWorkflow(
-            self._mlist, anne,
-            pre_verified=True, pre_confirmed=True, pre_approved=True)
+        workflow = self._mlist.subscription_policy(
+                self._mlist, anne,
+                pre_verified=True, pre_confirmed=True)
         list(workflow)
         # Anne was subscribed.
         self.assertIsNone(workflow.token)
@@ -680,17 +685,18 @@ approval:
     def test_restore_user_absorbed(self):
         # The subscribing user is absorbed (and thus deleted) before the
         # moderator approves the subscription.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_user(self._anne)
         bill = self._user_manager.create_user('bill@example.com')
         set_preferred(bill)
         # anne subscribes.
-        workflow = SubscriptionWorkflow(self._mlist, anne, pre_verified=True)
+        workflow = self._mlist.subscription_policy(self._mlist, anne,
+                                                   pre_verified=True)
         list(workflow)
         # bill absorbs anne.
         bill.absorb(anne)
         # anne's subscription request is approved.
-        approved_workflow = SubscriptionWorkflow(self._mlist)
+        approved_workflow = self._mlist.subscription_policy(self._mlist)
         approved_workflow.token = workflow.token
         approved_workflow.restore()
         self.assertEqual(approved_workflow.user, bill)
@@ -700,19 +706,19 @@ approval:
     def test_restore_address_absorbed(self):
         # The subscribing user is absorbed (and thus deleted) before the
         # moderator approves the subscription.
-        self._mlist.subscription_policy = SubscriptionPolicy.moderate
+        self._mlist.subscription_policy = ModerationSubscriptionPolicy
         anne = self._user_manager.create_user(self._anne)
         anne_address = anne.addresses[0]
         bill = self._user_manager.create_user('bill@example.com')
         # anne subscribes.
-        workflow = SubscriptionWorkflow(
-            self._mlist, anne_address, pre_verified=True)
+        workflow = self._mlist.subscription_policy(
+                self._mlist, anne_address, pre_verified=True)
         list(workflow)
         # bill absorbs anne.
         bill.absorb(anne)
         self.assertIn(anne_address, bill.addresses)
         # anne's subscription request is approved.
-        approved_workflow = SubscriptionWorkflow(self._mlist)
+        approved_workflow = self._mlist.subscription_policy(self._mlist)
         approved_workflow.token = workflow.token
         approved_workflow.restore()
         self.assertEqual(approved_workflow.user, bill)

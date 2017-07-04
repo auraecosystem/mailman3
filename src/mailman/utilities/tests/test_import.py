@@ -33,8 +33,7 @@ from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.bounce import UnrecognizedBounceDisposition
 from mailman.interfaces.domain import IDomainManager
 from mailman.interfaces.languages import ILanguageManager
-from mailman.interfaces.mailinglist import (
-    IAcceptableAliasSet, SubscriptionPolicy)
+from mailman.interfaces.mailinglist import IAcceptableAliasSet
 from mailman.interfaces.member import DeliveryMode, DeliveryStatus
 from mailman.interfaces.nntp import NewsgroupModeration
 from mailman.interfaces.template import ITemplateLoader, ITemplateManager
@@ -44,6 +43,9 @@ from mailman.testing.layers import ConfigLayer
 from mailman.utilities.filesystem import makedirs
 from mailman.utilities.importer import (
     Import21Error, check_language_code, import_config_pck)
+from mailman.workflows.subscription import (
+    ConfirmModerationSubscriptionPolicy, ConfirmSubscriptionPolicy,
+    ModerationSubscriptionPolicy, OpenSubscriptionPolicy)
 from pickle import load
 from pkg_resources import resource_filename
 from unittest import mock
@@ -295,32 +297,32 @@ class TestBasicImport(unittest.TestCase):
         self.assertEqual(self._mlist.encode_ascii_prefixes, True)
 
     def test_subscription_policy_open(self):
-        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        self._mlist.subscription_policy = ConfirmSubscriptionPolicy
         self._pckdict['subscribe_policy'] = 0
         self._import()
         self.assertEqual(self._mlist.subscription_policy,
-                         SubscriptionPolicy.open)
+                         OpenSubscriptionPolicy)
 
     def test_subscription_policy_confirm(self):
-        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self._mlist.subscription_policy = OpenSubscriptionPolicy
         self._pckdict['subscribe_policy'] = 1
         self._import()
         self.assertEqual(self._mlist.subscription_policy,
-                         SubscriptionPolicy.confirm)
+                         ConfirmSubscriptionPolicy)
 
     def test_subscription_policy_moderate(self):
-        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self._mlist.subscription_policy = OpenSubscriptionPolicy
         self._pckdict['subscribe_policy'] = 2
         self._import()
         self.assertEqual(self._mlist.subscription_policy,
-                         SubscriptionPolicy.moderate)
+                         ModerationSubscriptionPolicy)
 
     def test_subscription_policy_confirm_then_moderate(self):
-        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self._mlist.subscription_policy = OpenSubscriptionPolicy
         self._pckdict['subscribe_policy'] = 3
         self._import()
         self.assertEqual(self._mlist.subscription_policy,
-                         SubscriptionPolicy.confirm_then_moderate)
+                         ConfirmModerationSubscriptionPolicy)
 
     def test_header_matches(self):
         # This test containes real cases of header_filter_rules.

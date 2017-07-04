@@ -13,8 +13,8 @@ A mailing list starts with no pending subscription or unsubscription requests.
 
     >>> ant = create_list('ant@example.com')
     >>> ant.admin_immed_notify = False
-    >>> from mailman.interfaces.mailinglist import SubscriptionPolicy
-    >>> ant.subscription_policy = SubscriptionPolicy.moderate
+    >>> from mailman.workflows.subscription import ModerationSubscriptionPolicy
+    >>> ant.subscription_policy = ModerationSubscriptionPolicy
     >>> transaction.commit()
     >>> dump_json('http://localhost:9001/3.0/lists/ant.example.com/requests')
     http_etag: "..."
@@ -31,7 +31,6 @@ is returned to track her subscription request.
     ...           'subscriber': 'anne@example.com',
     ...           'display_name': 'Anne Person',
     ...           'pre_verified': True,
-    ...           'pre_confirmed': True,
     ...           })
     http_etag: ...
     token: 0000000000000000000000000000000000000001

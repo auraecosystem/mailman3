@@ -31,8 +31,10 @@ from mailman.interfaces.autorespond import ResponseAction
 from mailman.interfaces.bounce import UnrecognizedBounceDisposition
 from mailman.interfaces.digests import DigestFrequency
 from mailman.interfaces.mailinglist import (
-    DMARCMitigateAction, Personalization, ReplyToMunging, SubscriptionPolicy)
+    DMARCMitigateAction, Personalization, ReplyToMunging)
 from mailman.interfaces.nntp import NewsgroupModeration
+from mailman.workflows.subscription import ConfirmSubscriptionPolicy
+from mailman.workflows.unsubscription import ConfirmUnsubscriptionPolicy
 from public import public
 
 
@@ -66,8 +68,8 @@ class BasicOperation:
         mlist.personalize = Personalization.none
         mlist.default_member_action = Action.defer
         mlist.default_nonmember_action = Action.hold
-        mlist.subscription_policy = SubscriptionPolicy.confirm
-        mlist.unsubscription_policy = SubscriptionPolicy.confirm
+        mlist.subscription_policy = ConfirmSubscriptionPolicy
+        mlist.unsubscription_policy = ConfirmUnsubscriptionPolicy
         # Notify the administrator of pending requests and membership changes.
         mlist.admin_immed_notify = True
         mlist.admin_notify_mchanges = False

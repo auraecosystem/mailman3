@@ -642,7 +642,6 @@ won't have to approve her subscription request.
     ...           'display_name': 'Elly Person',
     ...           'pre_verified': True,
     ...           'pre_confirmed': True,
-    ...           'pre_approved': True,
     ...           })
     content-length: 0
     content-type: application/json; charset=UTF-8
@@ -699,7 +698,6 @@ list with her preferred address.
     ...     'subscriber': user_id,
     ...     'pre_verified': True,
     ...     'pre_confirmed': True,
-    ...     'pre_approved': True,
     ...     })
     content-length: 0
     content-type: application/json; charset=UTF-8
