@@ -33,9 +33,8 @@ from mailman.interfaces.member import (AlreadySubscribedError, MemberRole,
                                        MembershipIsBannedError,
                                        NotAMemberError)
 from mailman.interfaces.pending import IPendable, IPendings
-from mailman.interfaces.subscriptions import (
-    SubscriptionConfirmationNeededEvent, SubscriptionPendingError, TokenOwner,
-    UnsubscriptionConfirmationNeededEvent)
+from mailman.interfaces.subscriptions import (SubscriptionPendingError,
+                                              TokenOwner)
 from mailman.interfaces.template import ITemplateLoader
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
@@ -45,7 +44,6 @@ from mailman.utilities.datetime import now
 from mailman.utilities.string import expand, wrap
 from mailman.workflows.base import Workflow
 from zope.component import getUtility
-from zope.event import notify
 from zope.interface import implementer
 from zope.interface.exceptions import DoesNotImplement
 
@@ -266,13 +264,28 @@ class RequestMixin:
         self.push('do_confirm_verify')
         self.save()
         if self._workflow is WhichWorkflow.subscription:
-            event_class = SubscriptionConfirmationNeededEvent
+            template_name = 'list:user:action:subscribe'
         else:
-            event_class = UnsubscriptionConfirmationNeededEvent
+            template_name = 'list:user:action:unsubscribe'
 
-        # Triggering this event causes the confirmation message to be sent.
-        notify(event_class(
-                self.mlist, self.token, self.address.email))
+        subject = 'confirm {}'.format(self.token)
+        confirm_address = self.mlist.confirm_address(self.token)
+        email_address = self.address.email
+        # Send a verification email to the address.
+        template = getUtility(ITemplateLoader).get(template_name, self.mlist)
+        text = expand(template, self.mlist, dict(
+                token=self.token,
+                subject=subject,
+                confirm_email=confirm_address,
+                user_email=email_address,
+                # For backward compatibility.
+                confirm_address=confirm_address,
+                email_address=email_address,
+                domain_name=self.mlist.domain.mail_host,
+                contact_address=self.mlist.owner_address,
+                ))
+        msg = UserNotification(email_address, confirm_address, subject, text)
+        msg.send(self.mlist, add_precedence=False)
         # Now we wait for the confirmation.
         raise StopIteration
 

@@ -18,16 +18,11 @@
 """Handle subscriptions."""
 
 from mailman.database.transaction import flush
-from mailman.email.message import UserNotification
 from mailman.interfaces.listmanager import ListDeletingEvent
 from mailman.interfaces.pending import IPendings
 from mailman.interfaces.subscriptions import (
-    ISubscriptionManager, ISubscriptionService,
-    SubscriptionConfirmationNeededEvent,
-    UnsubscriptionConfirmationNeededEvent)
-from mailman.interfaces.template import ITemplateLoader
+    ISubscriptionManager, ISubscriptionService)
 from mailman.interfaces.workflows import IWorkflowStateManager
-from mailman.utilities.string import expand
 from mailman.workflows.common import (PendableSubscription,
                                       PendableUnsubscription)
 from public import public
@@ -79,41 +74,6 @@ class SubscriptionManager:
         with flush():
             getUtility(IPendings).confirm(token)
             getUtility(IWorkflowStateManager).discard(token)
-
-
-def _handle_confirmation_needed_events(event, template_name):
-    subject = 'confirm {}'.format(event.token)
-    confirm_address = event.mlist.confirm_address(event.token)
-    email_address = event.email
-    # Send a verification email to the address.
-    template = getUtility(ITemplateLoader).get(template_name, event.mlist)
-    text = expand(template, event.mlist, dict(
-        token=event.token,
-        subject=subject,
-        confirm_email=confirm_address,
-        user_email=email_address,
-        # For backward compatibility.
-        confirm_address=confirm_address,
-        email_address=email_address,
-        domain_name=event.mlist.domain.mail_host,
-        contact_address=event.mlist.owner_address,
-        ))
-    msg = UserNotification(email_address, confirm_address, subject, text)
-    msg.send(event.mlist, add_precedence=False)
-
-
-@public
-def handle_SubscriptionConfirmationNeededEvent(event):
-    if not isinstance(event, SubscriptionConfirmationNeededEvent):
-        return
-    _handle_confirmation_needed_events(event, 'list:user:action:subscribe')
-
-
-@public
-def handle_UnsubscriptionConfirmationNeededEvent(event):
-    if not isinstance(event, UnsubscriptionConfirmationNeededEvent):
-        return
-    _handle_confirmation_needed_events(event, 'list:user:action:unsubscribe')
 
 
 @public
