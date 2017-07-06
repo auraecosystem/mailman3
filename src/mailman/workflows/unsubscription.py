@@ -19,7 +19,7 @@
 
 from mailman.core.i18n import _
 from mailman.interfaces.workflows import IUnsubscriptionWorkflow
-from mailman.workflows.common import (UnConfirmationMixin, UnModerationMixin,
+from mailman.workflows.common import (ConfirmationMixin, ModerationMixin,
                                       UnsubscriptionBase)
 from public import public
 from zope.interface import implementer
@@ -57,7 +57,7 @@ class OpenUnsubscriptionPolicy(UnsubscriptionBase):
 
 @public
 @implementer(IUnsubscriptionWorkflow)
-class ConfirmUnsubscriptionPolicy(UnsubscriptionBase, UnConfirmationMixin):
+class ConfirmUnsubscriptionPolicy(UnsubscriptionBase, ConfirmationMixin):
     """"""
 
     name = 'unsub-policy-confirm'
@@ -88,7 +88,7 @@ class ConfirmUnsubscriptionPolicy(UnsubscriptionBase, UnConfirmationMixin):
         :type pre_confirmed: bool
         """
         UnsubscriptionBase.__init__(self, mlist, subscriber)
-        UnConfirmationMixin.__init__(self, pre_confirmed=pre_confirmed)
+        ConfirmationMixin.__init__(self, pre_confirmed=pre_confirmed)
 
     def _step_prepare(self):
         self.push('do_unsubscription')
@@ -98,7 +98,7 @@ class ConfirmUnsubscriptionPolicy(UnsubscriptionBase, UnConfirmationMixin):
 
 @public
 @implementer(IUnsubscriptionWorkflow)
-class ModerationUnsubscriptionPolicy(UnsubscriptionBase, UnModerationMixin):
+class ModerationUnsubscriptionPolicy(UnsubscriptionBase, ModerationMixin):
     """"""
 
     name = 'unsub-policy-moderate'
@@ -128,7 +128,7 @@ class ModerationUnsubscriptionPolicy(UnsubscriptionBase, UnModerationMixin):
         :type pre_approved: bool
         """
         UnsubscriptionBase.__init__(self, mlist, subscriber)
-        UnModerationMixin.__init__(self, pre_approved=pre_approved)
+        ModerationMixin.__init__(self, pre_approved=pre_approved)
 
     def _step_prepare(self):
         self.push('do_unsubscription')
@@ -139,8 +139,8 @@ class ModerationUnsubscriptionPolicy(UnsubscriptionBase, UnModerationMixin):
 @public
 @implementer(IUnsubscriptionWorkflow)
 class ConfirmModerationUnsubscriptionPolicy(UnsubscriptionBase,
-                                            UnConfirmationMixin,
-                                            UnModerationMixin):
+                                            ConfirmationMixin,
+                                            ModerationMixin):
     """"""
 
     name = 'unsub-policy-confirm-moderate'
@@ -180,8 +180,8 @@ class ConfirmModerationUnsubscriptionPolicy(UnsubscriptionBase,
         :type pre_approved: bool
         """
         UnsubscriptionBase.__init__(self, mlist, subscriber)
-        UnConfirmationMixin.__init__(self, pre_confirmed=pre_confirmed)
-        UnModerationMixin.__init__(self, pre_approved=pre_approved)
+        ConfirmationMixin.__init__(self, pre_confirmed=pre_confirmed)
+        ModerationMixin.__init__(self, pre_approved=pre_approved)
 
     def _step_prepare(self):
         self.push('do_unsubscription')
