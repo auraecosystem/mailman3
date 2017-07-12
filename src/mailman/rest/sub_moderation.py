@@ -16,13 +16,16 @@
 # GNU Mailman.  If not, see <http://www.gnu.org/licenses/>.
 
 """REST API for held subscription requests."""
+from itertools import chain
 
 from mailman.app.moderator import send_rejection
+from mailman.config import config
 from mailman.core.i18n import _
 from mailman.interfaces.action import Action
 from mailman.interfaces.member import AlreadySubscribedError
 from mailman.interfaces.pending import IPendings
 from mailman.interfaces.subscriptions import ISubscriptionManager
+from mailman.interfaces.workflows import ISubscriptionWorkflow
 from mailman.rest.helpers import (
     CollectionMixin, bad_request, child, conflict, etag, no_content,
     not_found, okay)
@@ -122,8 +125,15 @@ class SubscriptionRequests(_ModerationBase, CollectionMixin):
         self._mlist = mlist
 
     def _get_collection(self, request):
-        pendings = getUtility(IPendings).find(
-            mlist=self._mlist, pend_type='subscription')
+        sub_workflows = [workflow_class
+                         for workflow_class in config.workflows.values()
+                         if ISubscriptionWorkflow.implementedBy(workflow_class)
+                         ]
+        generators = [getUtility(IPendings).find(mlist=self._mlist,
+                                                 pend_type=sub_workflow.name)
+                      for
+                      sub_workflow in sub_workflows]
+        pendings = chain.from_iterable(generators)
         return [token for token, pendable in pendings]
 
     def on_get(self, request, response):

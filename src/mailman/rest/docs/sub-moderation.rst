@@ -47,7 +47,7 @@ The subscription request can be viewed in the REST API.
         list_id: ant.example.com
         token: 0000000000000000000000000000000000000001
         token_owner: moderator
-        type: subscription
+        type: sub-policy-moderate
         when: 2005-08-01T07:49:23
     http_etag: "..."
     start: 0
@@ -68,7 +68,7 @@ You can view an individual membership change request by providing the token
     list_id: ant.example.com
     token: 0000000000000000000000000000000000000001
     token_owner: moderator
-    type: subscription
+    type: sub-policy-moderate
     when: 2005-08-01T07:49:23
 
 
