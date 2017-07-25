@@ -59,7 +59,7 @@ class SubscriptionManager:
         workflow_type = pendable.get('type')
         if workflow_type in {PendableSubscription.PEND_TYPE,
                              PendableUnsubscription.PEND_TYPE}:
-            workflow = (self._mlist.subscription_policy
+            workflow = (self._mlist.subscription_policy  # pragma: nocover
                         if workflow_type == PendableSubscription.PEND_TYPE
                         else self._mlist.unsubscription_policy)(self._mlist)
         else:
