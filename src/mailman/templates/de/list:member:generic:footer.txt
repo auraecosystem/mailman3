@@ -1,0 +1,3 @@
+_______________________________________________
+$display_name Mailingliste -- $listname
+Sie können sich abmelden, durch eine Email an ${short_listname}-leave@${domain}

@@ -1,0 +1,4 @@
+Ihre Bestätigung ist für eine Mitgliedschaft in einer Mailingliste nötig:
+
+    Für:  $member
+    Mailingliste: $listname

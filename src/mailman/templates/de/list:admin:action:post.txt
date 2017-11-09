@@ -1,0 +1,12 @@
+Als Administrator der Liste, ist ihre Bestätigung für folgende
+Nachricht erforderlich:
+
+    Mailingliste:    $listname
+    Absender:    $sender_email
+    Betreff: $subject
+
+Die Nachricht wird zurückgehalten weil:
+
+$reasons
+
+Besuchen sie die Administrationsoberfläche um darauf zu reagiern.

@@ -1,0 +1,12 @@
+Die Mailingliste '$listname' wurde soeben erstellt.
+
+Es gibt eine Email-Schnittstelle für Benutzer (nicht Administratoren).
+Mehr Informationen über die Schnittstelle können durch das Senden
+einer Email mit dem wort 'help' als Betreff oder im Inhalt der Nachricht
+an:
+
+    $request_email
+
+erhalten werden.
+
+Bei Fragen, bitte an $site_email wenden.

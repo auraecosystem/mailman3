@@ -1,0 +1,15 @@
+Ihre Addresse "$email" wurde eingeladen der $listname
+Mailingliste bei $hostname beizutreten.
+Um diese Einladung anzunehmen, antworten Sie auf diese Nachricht,
+ohne den Betref zu ändern.
+
+Alternativ können Sie eine Email an $requestaddr senden welche NUR
+folgende Zeile enthält:
+
+    confirm $cookie
+
+Beachten Sie, dass ein einfaches Antworten auf diese Nachricht
+reichen sollte.
+
+Um die Einladung abzulehnen, ignorieren sie einfach die Nachricht.
+Bei Fragen wenden sie sich an $listowner.

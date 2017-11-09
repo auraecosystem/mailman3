@@ -1,0 +1,5 @@
+Die angehängte Nachricht wurde als bounce erhalten.
+Entweder konnte das Format nicht erkannt werden, oder es konnte keine
+Adresse eines Mitglieds extrahiert werden.
+Diese Mailingliste wurde so konfiguriert, dass unbekannte bounces an
+Administratoren weitergeleitet werden.

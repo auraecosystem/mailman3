@@ -1,0 +1,4 @@
+Ihre Bestätigung ist notwending um ein Mitglied der Liste auszutragen:
+
+    Für:  $member
+    Mailingliste: $listname
