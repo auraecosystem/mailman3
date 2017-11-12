@@ -80,6 +80,8 @@ class Configuration:
         self.QFILE_SCHEMA_VERSION = version.QFILE_SCHEMA_VERSION
         self._config = None
         self.filename = None
+        self.conf_dir = None
+        self.conf_files = []
         # Whether to create run-time paths or not.  This is for the test
         # suite, which will set this to False until the test layer is set up.
         self.create_paths = True
@@ -120,6 +122,20 @@ class Configuration:
             self.filename = filename
             with open(filename, 'r', encoding='utf-8') as user_config:
                 self.push(filename, user_config.read())
+
+        # If conf_dir in [mailman] is defined, let's explore it.
+        if self.mailman.conf_dir and os.path.exists(self.mailman.conf_dir):
+            if os.path.isdir(self.mailman.conf_dir):
+                self.conf_dir = os.path.abspath(self.mailman.conf_dir)
+
+                # Load all files...
+                for path in os.listdir(self.conf_dir):
+                    # If their name ends with .cfg
+                    if path.endswith(".cfg"):
+                        filename = os.path.join(self.conf_dir, path)
+                        self.conf_files.append(filename)
+                        with open(filename, 'r', encoding='utf-8') as cfile:
+                            self.push(filename, cfile.read())
 
     def push(self, config_name, config_string):
         """Push a new configuration onto the stack."""
