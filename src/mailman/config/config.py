@@ -109,11 +109,6 @@ class Configuration:
 
     def load(self, filename=None):
         """Load the configuration from the schema and config files."""
-        # If filename is *NOT* none, let's define a default config_dir
-        # directory if existent as the "conf.d" directory nearby the
-        # config file.
-        if filename is not None:
-            self.config_dir = os.path.join(os.path.dirname(filename), 'conf.d')
 
         schema_file = resource_filename('mailman.config', 'schema.cfg')
         schema = ConfigSchema(schema_file)
