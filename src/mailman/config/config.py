@@ -122,6 +122,7 @@ class Configuration:
             self._post_process()
         else:
             self.filename = filename
+            self.config_files.append(filename)
             with open(filename, 'r', encoding='utf-8') as user_config:
                 self.push(filename, user_config.read())
 
