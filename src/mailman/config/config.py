@@ -135,7 +135,7 @@ class Configuration:
                 # If their name ends with .cfg
                 if path.endswith(".cfg") and os.path.isfile(path):
                     filename = os.path.join(self.config_dir, path)
-                    self.conf_files.append(filename)
+                    self.config_files.append(filename)
                     with open(filename, 'r', encoding='utf-8') as cfile:
                         self.push(filename, cfile.read())
 
