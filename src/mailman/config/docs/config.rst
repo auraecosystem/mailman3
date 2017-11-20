@@ -61,7 +61,7 @@ with global defaults.  There is a built-in base ``mailman.cfg`` file also
 included in the source tree, which further refines the defaults.
 
 Your custom ``mailman.cfg`` file, found using the search locations described
-above, provides the final override for these settings.
+above, provides some overrides of your choice for these settings.
 
 The ``schema.cfg`` file describes every section, variable, and permissible
 values, so you should consult this for more details.  The ``schema.cfg`` file
@@ -154,3 +154,19 @@ overrides those provided in ``schema.cfg``.
 .. [#] The technical differences are described in the `lazr.config
        <http://pythonhosted.org/lazr.config/>`_ package, upon which Mailman's
        configuration system is based.
+
+Your own mailman.cfg and its config_dir
+=======================================
+
+As previously stated, your own ``mailman.cfg`` file is loaded after
+the two previous files. Its configurations will prevail. There is one
+last layer of configuration that you can enable if you set the
+``config_dir`` in the mailman section file::
+
+    [mailman]
+    config_dir: /etc/mailman3/mailman.conf.d/
+
+If this variable is set, then mailman will load in its configuration
+what comes from each ``.cfg`` file of this directory. This flexibility
+is mostly useful for GNU/Linux distributions that will be able to
+provide customized configuration files of their own. 
