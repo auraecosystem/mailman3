@@ -1,20 +1,23 @@
-Help for $listname mailing list
+Hilfe für die Mailing-Liste "$listname"
 
-This is email command 'help' for version $version of the GNU Mailman list
-manager at $domain.  The following describes commands you can send to get
-information about and control your subscription to Mailman lists at this site.
-A command can be in the Subject line or in the body of the message.
+Dies ist das Hilfe-Kommando ('help') für Version $version der GNU Mailman
+Mailing-Listen-Software bei $domain. Im Folgenden werden Kommandos 
+beschrieben, die Sie an die Liste senden können, um Information abzufragen
+oder die Mitgliedschaft zu steuern. Der Namen des Kommandos kann entweder
+im Betreff einer E-Mail oder im Text enthalten sein.
 
-Commands should be sent to the ${listname}-request@${domain} address.
+Bitte senden Sie Kommandos an die Adresse: ${listname}-request@${domain}.
 
-About the descriptions - words in "<>"s signify REQUIRED items and
-words in "[]" denote OPTIONAL items.  Do not include the "<>"s or
-"[]"s when you use the commands.
+Beachten Sie bitte, dass Parameter in "<>" ERFORDERLICH sind, während
+durch "[]" optionale Parameter gekennzeichnet werdne. Bitte schreiben 
+Sie diese Klammern nicht mit in den Nachrichtentext.
 
-The following commands are valid:
+
+Die folgenden Kommandos sind gültig:
 
     $commands
 
-Questions and concerns for the attention of a person should be sent to:
+Den Administrator dieser Liste können Sie unter dieser Adresse erreichen:
 
     $administrator
+

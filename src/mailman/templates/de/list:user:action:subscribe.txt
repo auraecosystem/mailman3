@@ -1,17 +1,19 @@
-Email Address Registration Confirmation
+Bestätigung der Eintragung Ihrer E-Mail-Adresse
 
-Hello, this is the GNU Mailman server at $domain.
+Hallo, dies ist GNU Mailman auf $domain.
 
-We have received a registration request for the email address
+Wir haben einen Antrag zur Eintragung dieser E-Mail-Adresse erhalten:
 
     $user_email
 
-Before you can start using GNU Mailman at this site, you must first confirm
-that this is your email address.  You can do this by replying to this message,
-keeping the Subject header intact.
+Bevor Sie jedoch GNU Mailman benutzen können, muss diese Eintragung bestätigt
+werden. Bitte antworten Sie hierzu auf diese Nachricht und behalten Sie dabei
+den Betreff bei.
 
-If you do not wish to register this email address, simply disregard this
-message.  If you think you are being maliciously subscribed to the list, or
-have any other questions, you may contact
+Falls Sie sich nicht mit dieser E-Mail-Adresse eintragen wollen, können Sie
+diese Nachricht einfach ignorieren. Falls Sie denken, dass Sie jemand 
+missbräulich in die Liste eingetragen hat oder Sie anderweitige Fragen haben,
+können Sie den Besitzer der Mailing-Liste kontaktieren:
 
     $owner_email
+

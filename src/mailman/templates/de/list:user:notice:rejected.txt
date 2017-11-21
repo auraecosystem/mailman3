@@ -1,6 +1,7 @@
-Your message to the $listname mailing-list was rejected for the following
-reasons:
+Ihre Nachricht an die Mailing-Liste $listname wurde mit folgendem 
+Grund zurückgewiesen:
 
 $reasons
 
-The original message as received by Mailman is attached.
+Die originale Nachricht wurde angehangen.
+

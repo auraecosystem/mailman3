@@ -1,13 +1,13 @@
-Your request to the $listname mailing list
+Ihre Anfrage an die Mailing-Liste $listname
 
     $request
 
-has been rejected by the list moderator.  The moderator gave the
-following reason for rejecting your request:
+... wurde vom Moderator zurückgewiesen. Der Moderator hat den folgenden
+Grund für die Ablehnung angegeben:
 
 "$reason"
 
-Any questions or comments should be directed to the list administrator
-at:
+Fragen und Anmerkungen sollten Sie direkt an den Besitzer der Liste senden:
 
     $owner_email
+

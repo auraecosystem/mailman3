@@ -1,14 +1,15 @@
-This is a probe message.  You can ignore this message.
+Dies ist eine Prüf-Nachricht, Sie können diese ignorieren
 
-The $listname mailing list has received a number of bounces from you,
-indicating that there may be a problem delivering messages to $sender_email.  A
-sample is attached below.  Please examine this message to make sure there are
-no problems with your email address.  You may want to check with your mail
-administrator for more help.
+Die Mailing-Liste $listname hat eine Reihe von Bounces – abgewiesene
+E-Mails – erhalten, was darauf hindeutet, dass es Probleme mit der Zustellung
+an die Adresse $sender_email geben könnte. Ein Beispiel für eine solche
+Nachricht finden Sie weiter unten. Bitte prüfen Sie diese Nachricht, um
+sicherzustellen, dass keine Probleme mit Ihrer E-Mail-Adresse bestehen. Fragen
+Sie im Zweifel Ihren Administrator.
 
-You don't need to do anything to remain an enabled member of the mailing list.
+Sie müssen nichts unternehmen, um weiterhin Mitglied der Liste zu bleiben.
 
-If you have any questions or problems, you can contact the mailing list owner
-at
+Falls Sie Fragen oder Probleme haben, können Sie den Besitzer der
+Mailing-Liste kontaktieren:
 
     $owner_email

@@ -1,12 +1,13 @@
-Your mail to '$listname' with the subject
+Ihre Nachricht an '$listname' mit dem Betreff
 
     $subject
 
-Is being held until the list moderator can review it for approval.
+... wurde zurückgehalten, bis ein Moderator diese akzeptiert.
 
-The message is being held because:
+Die Nachricht wurde zurückgehalten weil:
 
 $reasons
 
-Either the message will get posted to the list, or you will receive
-notification of the moderator's decision.
+Entweder wird die Nachricht an die Liste verteilt oder Sie werden
+einen Hinweis über die Entscheidung des Moderators erhalten.
+

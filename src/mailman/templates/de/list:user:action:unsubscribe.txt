@@ -1,17 +1,19 @@
-Email Address Unsubscription Confirmation
+Bestätigung der E-Mail-Adresse zur Beendigung der Mitgliedschaft
 
-Hello, this is the GNU Mailman server at $domain.
+Hallo, dies ist GNU Mailman auf $domain.
 
-We have received an unsubscription request for the email address
+Wir haben einen Antrag zur Beendigung der Mitgliedschaft von dieser
+E-Mail-Adresse erhalten:
 
     $user_email
 
-Before GNU Mailman can unsubscribe you, you must first confirm your request.
-You can do this by replying to this message, keeping the Subject header
-intact.
+Bevor GNU Mailman die Mitgliedschaft beendet, muss dieser Antrag bestätigt 
+werden. Bitte antworten Sie hierzu auf diese Nachricht und behalten Sie dabei
+den Betreff bei.
 
-If you do not wish to unsubscribe this email address, simply disregard this
-message.  If you think you are being maliciously unsubscribed from the list,
-or have any other questions, you may contact
+Falls Sie sich nicht mit dieser E-Mail-Adresse austragen wollen, können Sie
+diese Nachricht einfach ignorieren. Falls Sie denken, dass Sie jemand 
+missbräulich aus der Liste austragen wollte oder Sie anderweitige Fragen haben,
+können Sie den Besitzer der Mailing-Liste kontaktieren:
 
     $owner_email

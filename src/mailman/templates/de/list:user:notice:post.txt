@@ -1,5 +1,6 @@
-Your message entitled
+Ihre Nachricht mit dem Betreff
 
     $subject
 
-was successfully received by the $display_name mailing list.
+wurde von der Mailing-Liste $display_name empfangen.
+
