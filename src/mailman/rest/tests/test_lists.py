@@ -328,7 +328,7 @@ class ListsTests(RESTAPIHelperBase):
         self.assertEqual(cm.exception.reason, 'Missing parameters: emails')
 
 
-class TestListStyles(RESTAPIHelperBase):
+class ListStylesTests(RESTAPIHelperBase):
     """Test /lists/styles."""
 
     layer = RESTLayer
@@ -617,6 +617,14 @@ class TestLists31(ListsTests, unittest.TestCase):
     api = API31
 
 
+class TestListStyles30(ListStylesTests, unittest.TestCase):
+    api = API30
+
+
+class TestListStyles31(ListStylesTests, unittest.TestCase):
+    api = API31
+
+
 class TestListArchivers30(ListArchiversTests, unittest.TestCase):
     api = API30
 
@@ -772,6 +780,7 @@ class TestListTemplates31(ListTemplatesTests, unittest.TestCase):
             'list:user:notice:post': '',
             'list:user:notice:probe': '',
             'list:user:notice:refuse': '',
+            'list:user:notice:rejected': '',
             'list:user:notice:welcome': 'http://example.org/welcome',
             'password': 'some password',
             'username': 'anne.person',

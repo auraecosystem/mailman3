@@ -65,10 +65,8 @@ class DomainsTests(RESTAPIHelperBase):
             alias_domain='zzz.example.net',
             description='Some other description',
             )
-        content, response = call_api(
-            'http://localhost:9001/3.0/domains/example.com',
-            data,
-            method='PATCH')
+        content, response = self.call_api('/domains/example.com', data,
+                                          method='PATCH')
         self.assertEqual(response.status_code, 204)
         # Check the result.
         domain = getUtility(IDomainManager).get('example.com')
@@ -123,13 +121,11 @@ class DomainsTests(RESTAPIHelperBase):
 
     def test_domain_create_with_alias(self):
         # Create a domain with alias_domain.
-        content, response = call_api(
-            'http://localhost:9001/3.0/domains', dict(
-                mail_host='example.net',
-                owner='anne@example.com',
-                alias_domain='x.example.net',
-                ),
-            method='POST')
+        content, response = self.call_api('/domains', dict(
+            mail_host='example.net',
+            owner='anne@example.com',
+            alias_domain='x.example.net',
+            ), method='POST')
         self.assertEqual(response.status_code, 201)
         # The domain has the expected alias.
         domain = getUtility(IDomainManager).get('example.net')
@@ -382,6 +378,7 @@ class TestDomainTemplates31(DomainTemplatesTests, unittest.TestCase):
             'list:user:notice:post': '',
             'list:user:notice:probe': '',
             'list:user:notice:refuse': '',
+            'list:user:notice:rejected': '',
             'list:user:notice:welcome': 'http://example.org/welcome',
             'password': 'some password',
             'username': 'anne.person',

@@ -70,11 +70,9 @@ class HeaderMatchesTests(RESTAPIHelperBase):
 
     def test_add_bad_regexp(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant.example.com/header-matches'),
-                {
-                    'header': 'header',
-                    'pattern': '+invalid',
+            self.call_api('/lists/ant.example.com/header-matches', {
+                'header': 'header',
+                'pattern': '+invalid',
                 })
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
@@ -85,15 +83,14 @@ class HeaderMatchesTests(RESTAPIHelperBase):
         with transaction():
             header_matches.append('header', 'pattern')
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant.example.com/header-matches/0'),
-                {
-                    'header': 'header',
-                    'pattern': '+invalid',
+            self.call_api('/lists/ant.example.com/header-matches/0', {
+                'header': 'header',
+                'pattern': '+invalid',
                 }, method='PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: pattern')
+
 
 class TestHeaderMatches30(HeaderMatchesTests, unittest.TestCase):
     api = API30

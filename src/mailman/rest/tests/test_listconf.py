@@ -421,77 +421,59 @@ class TestConfiguration30(ConfigurationTests, unittest.TestCase):
         # GL issue #220 claimed advertised was read-only.
         with transaction():
             self._mlist.advertised = False
-        resource, response = call_api(
-            generate_api_url(
-                self.api_version, '/lists/ant.example.com/config/advertised'))
+        resource, response = self.call_api(
+            '/lists/ant.example.com/config/advertised')
         self.assertFalse(resource['advertised'])
-        resource, response = call_api(generate_api_url(
-            self.api_version, '/lists/ant.example.com/config'),
-            dict(advertised=True),
-            'PATCH')
+        resource, response = self.call_api('/lists/ant.example.com/config',
+                                           dict(advertised=True), 'PATCH')
         self.assertTrue(self._mlist.advertised)
 
     def test_patch_bad_description_value(self):
         # Do not accept multiline descriptions.  GL#273
         with self.assertRaises(HTTPError) as cm:
-            call_api(
-                generate_api_url(
-                    self.api_version,
-                    '/lists/ant.example.com/config/description'),
-                dict(description='This\ncontains\nnewlines.'),
-                'PATCH')
+            self.call_api('/lists/ant.example.com/config/description',
+                          dict(description='This\ncontains\nnewlines.'),
+                          'PATCH')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot convert parameters: description')
 
     def test_patch_info(self):
         with transaction():
-            resource, response = call_api(
-                generate_api_url(
-                    self.api_version, '/lists/ant.example.com/config'),
+            resource, response = self.call_api(
+                '/lists/ant.example.com/config',
                 dict(info='multiline\ntest\nvalue'),
                 'PATCH')
             self.assertEqual(self._mlist.info, 'multiline\ntest\nvalue')
         # Now empty it
         with transaction():
-            resource, response = call_api(
-                generate_api_url(
-                    self.api_version, '/lists/ant.example.com/config'),
-                dict(info=''),
-                'PATCH')
+            resource, response = self.call_api('/lists/ant.example.com/config',
+                                               dict(info=''), 'PATCH')
             self.assertEqual(self._mlist.info, '')
 
     def test_delete_top_level_listconf(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, 'lists/ant.example.com/config'),
-                method='DELETE')
+            self.call_api('lists/ant.example.com/config',
+                          method='DELETE')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Cannot delete the list configuration itself')
 
     def test_delete_read_only_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version, '/lists/ant.example.com/config/post_id'),
-                method='DELETE')
+            self.call_api('/lists/ant.example.com/config/post_id',
+                          method='DELETE')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Read-only attribute: post_id')
 
     def test_delete_undeletable_attribute(self):
         with self.assertRaises(HTTPError) as cm:
-            call_api(generate_api_url(
-                self.api_version,
-                '/lists/ant.example.com/config/administrivia'),
-                method='DELETE')
+            self.call_api('/lists/ant.example.com/config/administrivia',
+                          method='DELETE')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Attribute cannot be DELETEd: administrivia')
-
-
-class TestConfiguration30(ConfigurationTests, unittest.TestCase):
-    api_version = '3.0'
 
 
 class TestConfiguration31(ConfigurationTests, unittest.TestCase):
