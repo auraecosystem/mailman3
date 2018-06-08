@@ -9,10 +9,6 @@ Sie eine Nachricht an diese Adresse senden:
 
   $request_email
 
-... und dabei das Kommando 'help' im Betreff oder Nachrichtentext (ohne
+und dabei das Kommando 'help' im Betreff oder Nachrichtentext (ohne
 Anführungszeichen) setzen. Als Antwort erhalten Sie eine Nachricht mit 
-Anweisungen. Sie benötigen Ihr Passwort, um Optionen zu ändern, aber aus
-Sicherheitsgründen ist dies hier nicht inkludiert. Falls Sie Ihr Passwort
-vergessen haben, benutzen Sie bitte auf der Login-Seite die 
-Passwort-vergessen-Funktion.
-
+Anweisungen.

@@ -2,7 +2,7 @@ Ihre Anfrage an die Mailing-Liste $listname
 
     $request
 
-... wurde vom Moderator zurückgewiesen. Der Moderator hat den folgenden
+wurde vom Moderator zurückgewiesen. Der Moderator hat den folgenden
 Grund für die Ablehnung angegeben:
 
 "$reason"

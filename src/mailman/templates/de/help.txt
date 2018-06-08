@@ -1,7 +1,7 @@
 Hilfe für die Mailing-Liste "$listname"
 
 Dies ist das Hilfe-Kommando ('help') für Version $version der GNU Mailman
-Mailing-Listen-Software bei $domain. Im Folgenden werden Kommandos 
+Mailing-Listen-Software bei $domain. Im Folgenden werden Kommandos
 beschrieben, die Sie an die Liste senden können, um Information abzufragen
 oder die Mitgliedschaft zu steuern. Der Namen des Kommandos kann entweder
 im Betreff einer E-Mail oder im Text enthalten sein.
@@ -9,7 +9,7 @@ im Betreff einer E-Mail oder im Text enthalten sein.
 Bitte senden Sie Kommandos an die Adresse: ${listname}-request@${domain}.
 
 Beachten Sie bitte, dass Parameter in "<>" ERFORDERLICH sind, während
-durch "[]" optionale Parameter gekennzeichnet werdne. Bitte schreiben 
+durch "[]" optionale Parameter gekennzeichnet werden. Bitte schreiben
 Sie diese Klammern nicht mit in den Nachrichtentext.
 
 

@@ -2,7 +2,7 @@ Ihre Nachricht an '$listname' mit dem Betreff
 
     $subject
 
-... wurde zurückgehalten, bis ein Moderator diese akzeptiert.
+wurde zurückgehalten, bis ein Moderator diese akzeptiert.
 
 Die Nachricht wurde zurückgehalten weil:
 

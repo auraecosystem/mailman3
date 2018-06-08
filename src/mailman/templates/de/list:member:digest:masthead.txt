@@ -2,13 +2,13 @@ Bitte senden Sie Posts für die Mailing-Liste $display_name an:
 	$listname
 
 Um Mitglied zu werden oder Ihre Mitgliedschaft zu beenden, senden Sie bitte
-eine E-Mail mit dem Kommando 'help' entweder im Nachrichtentext oder 
+eine E-Mail mit dem Kommando 'help' entweder im Nachrichtentext oder
 Betreff an:
 	$request_email
 
 Sie können den Besitzer der Mailing-Liste über diese Adresse erreichen:
 	$owner_email
 
-Bitte passen Sie beim Antworten den Betreff Ihrer E-Mail an, so dass er 
+Bitte passen Sie beim Antworten den Betreff Ihrer E-Mail an, so dass er
 aussagekräftig ist.
 

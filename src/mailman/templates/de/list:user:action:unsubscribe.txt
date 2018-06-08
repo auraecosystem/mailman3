@@ -7,12 +7,12 @@ E-Mail-Adresse erhalten:
 
     $user_email
 
-Bevor GNU Mailman die Mitgliedschaft beendet, muss dieser Antrag bestätigt 
+Bevor GNU Mailman die Mitgliedschaft beendet, muss dieser Antrag bestätigt
 werden. Bitte antworten Sie hierzu auf diese Nachricht und behalten Sie dabei
 den Betreff bei.
 
 Falls Sie sich nicht mit dieser E-Mail-Adresse austragen wollen, können Sie
-diese Nachricht einfach ignorieren. Falls Sie denken, dass Sie jemand 
+diese Nachricht einfach ignorieren. Falls Sie denken, dass Sie jemand
 missbräulich aus der Liste austragen wollte oder Sie anderweitige Fragen haben,
 können Sie den Besitzer der Mailing-Liste kontaktieren:
 
