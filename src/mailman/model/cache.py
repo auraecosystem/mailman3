@@ -156,11 +156,14 @@ class CacheManager:
         # Find all the cache entries which have expired.  We can probably do
         # this more efficiently, but for now there probably aren't that many
         # cached files.
-        for entry in store.query(CacheEntry):
-            if entry.is_expired:
-                file_path, dir_path = self._id_to_path(entry.file_id)
-                os.remove(file_path)
-                store.delete(entry)
+        entries = store.query(CacheEntry).filter(
+                CacheEntry.is_expired is True).all()
+        if entries is None:
+            return
+        for entry in entries:
+            file_path, dir_path = self._id_to_path(entry.file_id)
+            os.remove(file_path)
+            store.delete(entry)
 
     @dbconnection
     def clear(self, store):
