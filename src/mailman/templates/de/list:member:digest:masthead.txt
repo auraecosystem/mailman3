@@ -5,7 +5,7 @@ Um die Liste per E-Mail zu abonnieren oder um sich abzumelden,
 senden Sie bitte Nachricht mit dem Betreff oder Inhalt 'help' an
 	$request_email
 
-Sie erreichen die Administator*in dieser Liste unter
+Sie erreichen den Administator dieser Liste unter
 	$owner_email
 
 Wenn Sie antworten, ergänzen Sie bitte den Betreff der Nachricht, so

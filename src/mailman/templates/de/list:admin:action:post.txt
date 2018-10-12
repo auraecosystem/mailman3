@@ -1,4 +1,4 @@
-Ihre Einwilligung als Administrator*in ist für folgende Nachricht
+Ihre Einwilligung als Administrator ist für folgende Nachricht
 and die Mailingliste nötig:
 
     Liste:    $listname

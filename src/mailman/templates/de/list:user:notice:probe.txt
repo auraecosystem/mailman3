@@ -7,10 +7,10 @@ Sie die Nachricht um sicher zu gehen, dass es keine Schwierigkeiten mit Ihrer
 Adresse gibt. Im Zweifelsfall wenden Sie sich an die Administration Ihres
 Mail-Systems.
 
-Sie müssen nichts weiter unternehmen, um weiterhin Abonnent*in der Liste
+Sie müssen nichts weiter unternehmen, um weiterhin Abonnent der Liste
 zu bleiben.
 
 Sollten Sie weitere Fragen oder Probleme haben, wenden Sie sich bitte an
-die Besitzer*in der Liste unter 
+den Besitzer der Liste unter 
 
     $owner_email

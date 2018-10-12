@@ -1,8 +1,8 @@
 Die Mailingliste '$listname' wurde eben für Sie erstellt. Es folgen
 grundlegende Informationen zu Ihrer Liste.
 
-Es gibt ein E-Mail-basiertes Interface für BenutzerInnen (nicht
-AdministratorInnen) der Liste; Informationen darüber erhalten Sie,
+Es gibt ein E-Mail-basiertes Interface für Nutzer (nicht für
+Administratoren) der Liste; Informationen darüber erhalten Sie,
 indem Sie eine E-Mail mit dem Wort 'help' als Betreff oder Inhalt
 an folgende Adresse senden:
 

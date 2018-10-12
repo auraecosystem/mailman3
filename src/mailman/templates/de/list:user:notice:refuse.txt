@@ -2,11 +2,11 @@ Ihre Anfrage an die Mailingliste $listname
 
     $request
 
-wurde von einer Moderator*in mit folgender Begründung abgelehnt:
+wurde von einem Moderator mit folgender Begründung abgelehnt:
 
 "$reason"
 
-Für weitere Fragen oder Anmerkungen wenden Sie sich bitte an die
-Administrator*in unter:
+Für weitere Fragen oder Anmerkungen wenden Sie sich bitte an den
+Administrator unter:
 
     $owner_email

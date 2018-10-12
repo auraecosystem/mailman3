@@ -1,6 +1,6 @@
 Adress-Bestätigung zur Anmeldung
 
-Hallo, hier ist die Mailinglistensoftware auf $domain.
+Hallo, hier ist die GNU Mailman Mailinglistensoftware auf $domain.
 
 Wir haben eine Anfrage zur Registrierung von folgender
 Adresse erhalten
