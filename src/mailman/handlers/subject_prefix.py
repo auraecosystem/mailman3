@@ -86,7 +86,7 @@ def all_same_charset(mlist, msgdata, subject, prefix, prefix_pattern, ws):
     # At this point, the subject may become null if someone posted mail
     # with "Subject: [subject prefix]".
     if subject_text.strip() == '':
-        with _.push(mlist.preferred_language.code):
+        with _.using(mlist.preferred_language.code):
             subject_text = _('(no subject)')
     else:
         subject_text = re.sub(prefix_pattern, '', subject_text)
@@ -114,7 +114,7 @@ def mixed_charsets(mlist, msgdata, subject, prefix, prefix_pattern, ws):
     list_charset = mlist.preferred_language.charset
     chunks = decode_header(subject.encode())
     if len(chunks) == 0:
-        with _.push(mlist.preferred_language.code):
+        with _.using(mlist.preferred_language.code):
             subject_text = _('(no subject)')
         chunks = [(prefix, list_charset),
                   (subject_text, list_charset),
