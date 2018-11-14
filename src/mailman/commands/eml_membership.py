@@ -26,6 +26,7 @@ from mailman.interfaces.member import (
 from mailman.interfaces.subscriptions import (
     ISubscriptionManager, SubscriptionPendingError)
 from mailman.interfaces.usermanager import IUserManager
+from mailman.utilities.string import oneline
 from public import public
 from zope.component import getUtility
 from zope.interface import implementer
@@ -76,7 +77,8 @@ used.
         delivery_mode = self._parse_arguments(arguments, results)
         if delivery_mode is ContinueProcessing.no:
             return ContinueProcessing.no
-        display_name, email = parseaddr(msg['from'])
+        display_name, email = parseaddr(oneline(str(msg['from']),
+                                                in_unicode=True))
         # Address could be None or the empty string.
         if not email:
             email = msg.sender
@@ -94,7 +96,8 @@ used.
             return ContinueProcessing.yes
         joins.add(email)
         results.joins = joins
-        person = formataddr((display_name, email))                # noqa: F841
+        person = oneline(formataddr((display_name, email)),    # noqa: F841
+                         in_unicode=True)
         subscriber = match_subscriber(email, display_name)
         try:
             ISubscriptionManager(mlist).register(subscriber)

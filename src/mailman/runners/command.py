@@ -37,6 +37,7 @@ from mailman.email.message import UserNotification
 from mailman.interfaces.autorespond import ResponseAction
 from mailman.interfaces.command import ContinueProcessing, IEmailResults
 from mailman.interfaces.languages import ILanguageManager
+from mailman.utilities.string import oneline
 from public import public
 from zope.component import getUtility
 from zope.interface import implementer
@@ -181,9 +182,10 @@ class CommandRunner(Runner):
         # Include just a few key pieces of information from the original: the
         # sender, date, and message id.
         print(_('- Original message details:'), file=results)
-        subject = msg.get('subject', 'n/a')                      # noqa: F841
-        date = msg.get('date', 'n/a')                            # noqa: F841
-        from_ = msg.get('from', 'n/a')                           # noqa: F841
+        subject = oneline(msg.get('subject', 'n/a'),              # noqa: F841
+                          in_unicode=True)
+        date = msg.get('date', 'n/a')                             # noqa: F841
+        from_ = oneline(msg.get('from', 'n/a'), in_unicode=True)  # noqa: F841
         print(_('    From: $from_'), file=results)
         print(_('    Subject: $subject'), file=results)
         print(_('    Date: $date'), file=results)
