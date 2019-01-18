@@ -152,6 +152,40 @@ class Reserved:
 class TopLevel:
     """Top level collections and entries."""
 
+    _system_segments = ['preferences',
+                        'versions',
+                        # 'configuration',
+                        'pipelines',
+                        'chains']
+
+    _lists_segments = ['styles',
+                       'find',
+                       '<listname>']
+
+    _members_segments = ['find']
+
+    _addresses_segments = ['<email>']
+
+    _domains_segments = ['<domain>']
+
+    _members_segments = ['find',
+                         '<member_id>']
+
+    _users_segments = ['<user>']
+
+    _templates_segments = [('<listname>', '<template>'),
+                           ('<listname>', '<template>', '<language>')]
+
+    _uris_segments = ['<uri>']
+
+    _queues_segments = ['<queue_name>',
+                        ('<queue_name>', '<file>')]
+
+    _plugins_segments = ['<plugin_name>']
+
+    _bans_segments = ['<email>']
+
+
     @child()
     def system(self, context, segments):
         """/<api>/system"""
@@ -207,6 +241,7 @@ class TopLevel:
     def lists(self, context, segments):
         """/<api>/lists
            /<api>/lists/styles
+           /<api>/lists/find
            /<api>/lists/<list>
            /<api>/lists/<list>/...
         """
