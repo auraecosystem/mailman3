@@ -105,6 +105,8 @@ class MemberCollection(_MemberBase):
 class AMember(_MemberBase):
     """A member."""
 
+    _all_segments = ['preferences']
+
     def __init__(self, member_id):
         # The member_id is either the member's UUID or the string
         # representation of the member's UUID.

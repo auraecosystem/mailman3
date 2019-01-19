@@ -1,9 +1,19 @@
 import ast
 import inspect
+import pdb
+import logging
 
+from contextlib import suppress
+from mailman.interfaces.usermanager import IUserManager
+from mailman.interfaces.member import AlreadySubscribedError
+from mailman.interfaces.domain import IDomainManager, BadDomainSpecificationError
+from mailman.interfaces.listmanager import IListManager, ListAlreadyExistsError
 from mailman.core.api import API30, API31
 from mailman.rest.root import Root
+from zope.component import getUtility
 
+
+log = logging.getLogger('api-inspect')
 
 def get_decorators(cls):
     target = cls
@@ -16,7 +26,10 @@ def get_decorators(cls):
             args = []
             if isinstance(n, ast.Call):
                 name = n.func.attr if isinstance(n.func, ast.Attribute) else n.func.id
-                args = [ast.literal_eval(arg) for arg in n.args]
+                try:
+                    args = [ast.literal_eval(arg) for arg in n.args]
+                except Exception:
+                    pass
             else:
                 name = n.attr if isinstance(n, ast.Attribute) else n.id
 
@@ -98,10 +111,48 @@ def get_supported_methods(node):
 
     Falcon uses `on_<METHOD>` functions to check if a method is supported by an
     endpoint, so we will do the same.
+
     """
+    # TODO: This method needs to be a bit more introspective of the source code. There
+    # are cases where the `on_get()` and similar methods are implemented in the
+    # superclass instead. We might have to go up until type type.
     return {value: node.__dict__[key]
             for key, value in FUNCTION_TO_HTTP_METHOD.items()
             if key in node.__dict__.keys()}
+
+
+def preseed_data():
+    """Create some pre-seeded data to Mailman's database."""
+    user_mgr = getUtility(IUserManager)
+    auser = user_mgr.make_user('testemail1@example.com', 'Test Person')
+
+    domain_mgr = getUtility(IDomainManager)
+    with suppress(BadDomainSpecificationError):
+        domain_mgr.add('example.org')
+
+    list_mgr = getUtility(IListManager)
+    try:
+        mlist = list_mgr.create('mlist@example.org')
+    except ListAlreadyExistsError:
+        mlist = list_mgr.get('mlist@example.org')
+
+    with suppress(AlreadySubscribedError):
+        member = mlist.subscribe(user_mgr.get_address('testemail1@example.com'))
+
+    for mem in mlist.members.members:
+        if mem.address.email == 'testemail1@example.com':
+            SEGMENT_MAP['<member>'] = mem.member_id
+
+
+SEGMENT_MAP = {
+    '<email>': 'testemail1@example.com',
+    '<user>': 'testemail1@example.com',
+    '<domain>': 'example.org',
+    '<mailinglist>': 'mlist@example.org',
+    '<uri>': 'list:user:notice:welcome',
+    '<language>': 'en',
+    '<template>': 'list:admin:action:post',
+}
 
 
 def create_api_map(node_name, node):
@@ -114,6 +165,7 @@ def create_api_map(node_name, node):
     - The response from every endpoint.
 
     """
+    preseed_data()
     def get_child_with_name(decos):
         res = {}
         for key, value in decos.items():
@@ -129,14 +181,14 @@ def create_api_map(node_name, node):
     # decorator on it. If the decorator got a parameter, we use that as the
     # name, otherwise, we use the name of the method as the name.
     children_with_decos = get_child_with_name(get_decorators(node.__class__))
-    print(children_with_decos)
+
     api_node = APINode(
         name=node_name,
         class_name=node.__class__,
         supported_methods=get_supported_methods(node.__class__)
     )
 
-    print('Visited node {0} which supports {1} with children with decorator {2}'.format(
+    log.debug('Visited node {0} which supports {1} with children with decorator {2}'.format(
         api_node.name,
         api_node.supported_methods.keys(),
         children_with_decos))
@@ -144,23 +196,44 @@ def create_api_map(node_name, node):
     for child, name in children_with_decos.items():
         child_name = '{0}/{1}'.format(node_name, name)
 
-        node.api = API31()
+        if '3.1' in child_name:
+            node.api = API31()
+        elif '3.0'in child_name:
+            node.api = API30()
+        else:
+            raise ValueError('Unsupported API version')
 
         allowed_segments = [None]
 
         if hasattr(node.__class__, '_{}_segments'.format(child)):
             allowed_segments.extend(getattr(node.__class__, '_{}_segments'.format(child)))
-        else:
-            print('Class {0} has not attributes _{1}_segments'.format(node.__class__, child))
 
         for segment in allowed_segments:
             if not segment:
                 segments = []
             else:
-                segments = [segment]
-            print('Visiting child {0} of {1} with segment {2}'.format(child, node.__class__.__name__, segment))
+                if isinstance(segment, tuple):
+                    s = []
+                    for key in segment:
+                        if key in SEGMENT_MAP:
+                            s.append(SEGMENT_MAP[key])
+                        else:
+                            s.append(key)
+                    segment = tuple(s)
 
-            retval = getattr(node, child)({}, segments)
+                if segment in SEGMENT_MAP:
+                    segments = [SEGMENT_MAP[segment]]
+                else:
+                    segments = [segment]
+
+            print('Visiting child {0} of {1} with segment {2}'.format(
+                child, node.__class__.__name__, segment))
+
+            try:
+                retval = getattr(node, child)({}, segments)
+            except Exception as e:
+                print(e)
+                continue
 
             if isinstance(retval, (list, tuple)):
                 retclass = retval[0]
@@ -169,7 +242,14 @@ def create_api_map(node_name, node):
 
             child_node = None
 
-            child_name_with_seg = '{0}/{1}'.format(child_name, segment) if segment else child_name
+            if segment:
+                if isinstance(segment, tuple):
+                    child_name_with_seg = '{0}/{1}'.format(child_name, '/'.join(segment))
+                else:
+                    child_name_with_seg = '{0}/{1}'.format(child_name, segment)
+            else:
+                child_name_with_seg = child_name
+
             try:
                 child_node = create_api_map(child_name_with_seg, retclass)
             except Exception as e:

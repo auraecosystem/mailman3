@@ -160,7 +160,7 @@ class TopLevel:
 
     _lists_segments = ['styles',
                        'find',
-                       '<listname>']
+                       '<mailinglist>']
 
     _members_segments = ['find']
 
@@ -169,12 +169,12 @@ class TopLevel:
     _domains_segments = ['<domain>']
 
     _members_segments = ['find',
-                         '<member_id>']
+                         '<member>']
 
     _users_segments = ['<user>']
 
-    _templates_segments = [('<listname>', '<template>'),
-                           ('<listname>', '<template>', '<language>')]
+    _templates_segments = [('<mailinglist>', '<template>'),
+                           ('<mailinglist>', '<template>', '<language>')]
 
     _uris_segments = ['<uri>']
 
@@ -275,6 +275,7 @@ class TopLevel:
             try:
                 member_id = self.api.to_uuid(segment)
             except ValueError:
+                print('Bad member id {}'.format(segment))
                 member_id = None
             resource = AMember(member_id)
         return resource, segments
@@ -314,6 +315,7 @@ class TopLevel:
             return BadRequest(), []
         mlist = getUtility(IListManager).get(fqdn_listname)
         if mlist is None:
+            print('Bad Mlist {}'.format(mlist))
             return NotFound(), []
         # XXX dig out content-type from context.
         content_type = None
