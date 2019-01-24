@@ -139,7 +139,7 @@ class APINode:
         return method_params_as_str
 
     def to_dict(self):
-        retval =  {self._name: {s.lower(): {'responses': { 200 : {} },
+        retval =  {self._name: {s.lower(): {'responses': { 200 : {'description': 'OK'} },
                                             'description': self._get_method_doc(s)}
                          for s in self.supported_methods.keys()}}
         for method in retval[self._name]:
