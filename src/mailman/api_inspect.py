@@ -9,7 +9,6 @@ from mailman.interfaces.member import AlreadySubscribedError
 from mailman.interfaces.domain import IDomainManager, BadDomainSpecificationError
 from mailman.interfaces.listmanager import IListManager, ListAlreadyExistsError
 from mailman.core.api import API30, API31
-from mailman.rest.root import Root
 from zope.component import getUtility
 
 
@@ -48,15 +47,15 @@ class APINode:
     #: A list of supported HTTP methods.
     _supported_methods = None
     #: GET params. {key_name: key_type}
-    _get_params = {}
+    _get_params = None
     #: POST params.
-    _post_params = {}
+    _post_params = None
     #: PUT params.
-    _put_params = {}
+    _put_params = None
     #: PATCH params.
-    _patch_params = {}
+    _patch_params = None
     #: DELETE params, this should almost always be empty.
-    _delete_params = {}
+    _delete_params = None
     # Child Nodes.
     _child_nodes = None
     # Class name
@@ -96,7 +95,61 @@ class APINode:
         else:
             self._child_nodes.append(node)
 
-API = None
+    def _get_method_doc(self, method):
+        if not self._supported_methods:
+            ''
+        if method.upper() in self._supported_methods:
+            return self._supported_methods[method.upper()].__doc__ or ''
+
+    def _get_schema(self, method):
+        import pdb
+        if not hasattr(self._class_name, '_{}_params'.format(method.lower())):
+            return {}
+        method_params = getattr(self._class_name,
+                                '_{}_params'.format(method.lower()))
+        setattr(self, '_{}_params'.format(method.lower()), method_params)
+
+        method_params_as_str = []
+        for key, value in method_params.items():
+            if key == '_optional':
+                continue
+            required = True
+            if '_optional' in method_params:
+                if key in method_params['_optional']:
+                    required = False
+            param_desc = None
+
+            # TODO: Requires parsing of PatchValidators.
+            if value in (str, int, bool):
+                param_type = value.__name__
+            elif value.__class__.__name__ is 'GetterSetter':
+                param_type = value.decoder.__name__
+            else:
+                param_type = 'str'
+                param_desc = value.__doc__
+            current_param = {'in': 'formData',
+                             'name': key,
+                             'type': param_type,
+                             'required': required}
+
+            if param_desc:
+                current_param['description'] = param_desc
+
+            method_params_as_str.append(current_param)
+        return method_params_as_str
+
+    def to_dict(self):
+        retval =  {self._name: {s.lower(): {'responses': { 200 : {} },
+                                            'description': self._get_method_doc(s)}
+                         for s in self.supported_methods.keys()}}
+        for method in retval[self._name]:
+            schema = self._get_schema(method)
+            if schema:
+                retval[self._name][method] =  {'consumes': ['application/x-www-form-urlencoded'],
+                                               'parameters' : schema}
+
+        return retval
+
 
 FUNCTION_TO_HTTP_METHOD = {
     'on_get': 'GET',
@@ -109,7 +162,7 @@ FUNCTION_TO_HTTP_METHOD = {
 def get_supported_methods(node):
     """Return the HTTP methods supported by this object.
 
-    Falcon uses `on_<METHOD>` functions to check if a method is supported by an
+    We use `on_<METHOD>` functions to check if a method is supported by an
     endpoint, so we will do the same.
 
     """
@@ -226,7 +279,7 @@ def create_api_map(node_name, node):
                 else:
                     segments = [segment]
 
-            print('Visiting child {0} of {1} with segment {2}'.format(
+            log.debug('Visiting child {0} of {1} with segment {2}'.format(
                 child, node.__class__.__name__, segment))
 
             try:
@@ -269,3 +322,24 @@ def print_children(node, space = 0):
     if node.child_nodes:
         for each in node.child_nodes:
             print_children(each)
+
+
+def get_openapi_defaults():
+    openapi = {
+        'swagger': '2.0',
+        'info': {
+            'title': 'Mailman Core API',
+            'version': '3.1',
+        },
+        'host': 'localhost',
+        'paths': {}
+    }
+    return openapi
+
+
+def gen_openapi_spec(node, openapi):
+    api_path, params = list(node.to_dict().items())[0]
+    openapi['paths'][api_path] = params
+    if node.child_nodes:
+        for child_node in node.child_nodes:
+            gen_openapi_spec(child_node, openapi)

@@ -150,6 +150,8 @@ class _UserBase(CollectionMixin):
 class AllUsers(_UserBase):
     """The users."""
 
+    _post_validators = CREATION_FIELDS
+
     def on_get(self, request, response):
         """/users"""
         resource = self._make_collection(request)
@@ -158,7 +160,7 @@ class AllUsers(_UserBase):
     def on_post(self, request, response):
         """Create a new user."""
         try:
-            validator = Validator(**CREATION_FIELDS)
+            validator = Validator(**_post_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))
@@ -169,6 +171,8 @@ class AllUsers(_UserBase):
 @public
 class AUser(_UserBase):
     """A user."""
+
+    _put_params = ATTRIBUTES
 
     def __init__(self, user_identifier):
         """Get a user by various type of identifiers.
@@ -263,7 +267,7 @@ class AUser(_UserBase):
         if self._user is None:
             not_found(response)
             return
-        validator = Validator(**ATTRIBUTES)
+        validator = Validators(**self._put_validator)
         try:
             validator.update(self._user, request)
         except UnknownPATCHRequestError as error:
@@ -387,6 +391,8 @@ class AddressUser(_UserBase):
 class Login:
     """<api>/users/<uid>/login"""
 
+    _post_params = dict(cleartext_password=GetterSetter(str))
+
     def __init__(self, user):
         assert user is not None
         self._user = user
@@ -395,7 +401,7 @@ class Login:
         # We do not want to encrypt the plaintext password given in the POST
         # data.  That would hash the password, but we need to have the
         # plaintext in order to pass into passlib.
-        validator = Validator(cleartext_password=GetterSetter(str))
+        validator = Validator(**self._post_params)
         try:
             values = validator(request)
         except ValueError as error:
@@ -415,6 +421,9 @@ class Login:
 class OwnersForDomain(_UserBase):
     """Owners for a particular domain."""
 
+    _post_params = dict(
+        owner=ListOfDomainOwners(list_of_strings_validator))
+
     def __init__(self, domain):
         self._domain = domain
 
@@ -431,8 +440,7 @@ class OwnersForDomain(_UserBase):
         if self._domain is None:
             not_found(response)
             return
-        validator = Validator(
-            owner=ListOfDomainOwners(list_of_strings_validator))
+        validator = Validator(**self._post_params)
         try:
             validator.update(self._domain, request)
         except ValueError as error:

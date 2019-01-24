@@ -51,6 +51,9 @@ class _QueuesBase(CollectionMixin):
 class AQueue(_QueuesBase):
     """A single queue."""
 
+    _post_paramss = dict(list_id=str,
+                         text=str)
+
     def __init__(self, name):
         self._name = name
 
@@ -64,8 +67,7 @@ class AQueue(_QueuesBase):
     def on_post(self, request, response):
         """Inject a message into the queue."""
         try:
-            validator = Validator(list_id=str,
-                                  text=str)
+            validator = Validator(**self._post_params)
             values = validator(request)
         except ValueError as error:
             bad_request(response, str(error))

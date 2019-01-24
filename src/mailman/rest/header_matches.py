@@ -129,6 +129,13 @@ class HeaderMatch(_HeaderMatchBase):
 class HeaderMatches(_HeaderMatchBase, CollectionMixin):
     """The list of all header matches."""
 
+    _post_params = dict(
+        header=str,
+        pattern=GetterSetter(regexp_validator),
+        action=enum_validator(Action),
+        _optional=('action',)
+    )
+
     def _get_collection(self, request):
         """See `CollectionMixin`."""
         return list(self.header_matches)
@@ -140,12 +147,7 @@ class HeaderMatches(_HeaderMatchBase, CollectionMixin):
 
     def on_post(self, request, response):
         """Add a header match."""
-        validator = Validator(
-            header=str,
-            pattern=GetterSetter(regexp_validator),
-            action=enum_validator(Action),
-            _optional=('action',)
-            )
+        validator = Validator(**self._post_params)
         try:
             arguments = validator(request)
         except ValueError as error:

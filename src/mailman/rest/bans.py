@@ -74,6 +74,8 @@ class BannedEmail(_BannedBase):
 class BannedEmails(_BannedBase, CollectionMixin):
     """The list of all banned emails."""
 
+    _post_params = dict(email=str)
+
     def _resource_as_dict(self, ban):
         """See `CollectionMixin`."""
         resource = dict(
@@ -95,7 +97,7 @@ class BannedEmails(_BannedBase, CollectionMixin):
 
     def on_post(self, request, response):
         """Ban some email from subscribing."""
-        validator = Validator(email=str)
+        validator = Validator(**self._post_params)
         try:
             email = validator(request)['email']
         except ValueError as error:

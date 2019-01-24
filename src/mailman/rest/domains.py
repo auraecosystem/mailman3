@@ -144,18 +144,19 @@ class ADomain(_DomainBase):
 class AllDomains(_DomainBase):
     """The domains."""
 
+    _post_params = dict(mail_host=str,
+                        description=str,
+                        alias_domain=str,
+                        owner=list_of_strings_validator,
+                        _optional=('description',
+                                   'owner',
+                                   'alias_domain'))
+
     def on_post(self, request, response):
         """Create a new domain."""
         domain_manager = getUtility(IDomainManager)
         try:
-            validator = Validator(mail_host=str,
-                                  description=str,
-                                  alias_domain=str,
-                                  owner=list_of_strings_validator,
-                                  _optional=('description',
-                                             'owner',
-                                             'alias_domain')
-                                  )
+            validator = Validator(**self._post_params)
             values = validator(request)
             # For consistency, owners are passed in as multiple `owner` keys,
             # but .add() requires an `owners` keyword.  Match impedence.

@@ -51,6 +51,8 @@ class _ModerationBase:
 class IndividualRequest(_ModerationBase):
     """Resource for moderating a membership change."""
 
+    _post_params = dict(action=enum_validator(Action))
+
     def __init__(self, mlist, token):
         super().__init__()
         self._mlist = mlist
@@ -70,7 +72,7 @@ class IndividualRequest(_ModerationBase):
 
     def on_post(self, request, response):
         try:
-            validator = Validator(action=enum_validator(Action))
+            validator = Validator(**self._post_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))

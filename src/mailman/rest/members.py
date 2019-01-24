@@ -204,17 +204,16 @@ class AllMembers(_MemberBase):
     def on_post(self, request, response):
         """Create a new member."""
         try:
-            validator = Validator(
-                list_id=str,
-                subscriber=subscriber_validator(self.api),
-                display_name=str,
-                delivery_mode=enum_validator(DeliveryMode),
-                role=enum_validator(MemberRole),
-                pre_verified=as_boolean,
-                pre_confirmed=as_boolean,
-                pre_approved=as_boolean,
-                _optional=('delivery_mode', 'display_name', 'role',
-                           'pre_verified', 'pre_confirmed', 'pre_approved'))
+            validator = Validator(list_id=str,
+                                  subscriber=subscriber_validator(self.api),
+                                  display_name=str,
+                                  delivery_mode=enum_validator(DeliveryMode),
+                                  role=enum_validator(MemberRole),
+                                  pre_verified=as_boolean,
+                                  pre_confirmed=as_boolean,
+                                  pre_approved=as_boolean,
+                                  _optional=('delivery_mode', 'display_name', 'role',
+                                             'pre_verified', 'pre_confirmed', 'pre_approved'))
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))
@@ -363,6 +362,18 @@ class _FoundMembers(MemberCollection):
 class FindMembers(_MemberBase):
     """/members/find"""
 
+    _params = dict(
+        list_id=str,
+        subscriber=str,
+        role=enum_validator(MemberRole),
+        # Allow pagination.
+        page=int,
+        count=int,
+        _optional=('list_id', 'subscriber', 'role', 'page', 'count'))
+
+    _get_params = _params
+    _post_params = _params
+
     def on_get(self, request, response):
         return self._find(request, response)
 
@@ -372,14 +383,7 @@ class FindMembers(_MemberBase):
     def _find(self, request, response):
         """Find a member"""
         service = getUtility(ISubscriptionService)
-        validator = Validator(
-            list_id=str,
-            subscriber=str,
-            role=enum_validator(MemberRole),
-            # Allow pagination.
-            page=int,
-            count=int,
-            _optional=('list_id', 'subscriber', 'role', 'page', 'count'))
+        validator = Validator(**self._validator_params)
         try:
             data = validator(request)
         except ValueError as error:

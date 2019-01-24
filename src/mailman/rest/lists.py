@@ -292,12 +292,14 @@ class AList(_ListBase):
 class AllLists(_ListBase):
     """The mailing lists."""
 
+    _post_params = dict(fqdn_listname=str,
+                        style_name=str,
+                        _optional=('style_name',))
+
     def on_post(self, request, response):
         """Create a new mailing list."""
         try:
-            validator = Validator(fqdn_listname=str,
-                                  style_name=str,
-                                  _optional=('style_name',))
+            validator = dict(**self._post_params)
             mlist = create_list(**validator(request))
         except ListAlreadyExistsError:
             bad_request(response, b'Mailing list exists')
@@ -324,6 +326,8 @@ class AllLists(_ListBase):
 class MembersOfList(MemberCollection):
     """The members of a mailing list."""
 
+    _delete_params = dict(emails=list_of_strings_validator)
+
     def __init__(self, mailing_list, role):
         super().__init__()
         self._mlist = mailing_list
@@ -341,7 +345,7 @@ class MembersOfList(MemberCollection):
         """Delete the members of the named mailing list."""
         status = {}
         try:
-            validator = Validator(emails=list_of_strings_validator)
+            validator = Validator(**self._delete_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))
@@ -433,6 +437,12 @@ class ListArchivers:
 class ListDigest:
     """Simple resource representing actions on a list's digest."""
 
+    _post_params = dict(
+        send=as_boolean,
+        bump=as_boolean,
+        periodic=as_boolean,
+        _optional=('send', 'bump', 'periodic'))
+
     def __init__(self, mlist):
         self._mlist = mlist
 
@@ -445,11 +455,7 @@ class ListDigest:
 
     def on_post(self, request, response):
         try:
-            validator = Validator(
-                send=as_boolean,
-                bump=as_boolean,
-                periodic=as_boolean,
-                _optional=('send', 'bump', 'periodic'))
+            validator = Validator(self._post_params)
             values = validator(request)
         except ValueError as error:
             bad_request(response, str(error))

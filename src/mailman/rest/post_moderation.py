@@ -101,6 +101,8 @@ class _HeldMessageBase(_ModerationBase):
 class HeldMessage(_HeldMessageBase):
     """Resource for moderating a held message."""
 
+    _post_validator = dict(action=enum_validator(Action))
+
     def __init__(self, mlist, request_id):
         self._mlist = mlist
         self._request_id = request_id
@@ -119,7 +121,7 @@ class HeldMessage(_HeldMessageBase):
 
     def on_post(self, request, response):
         try:
-            validator = Validator(action=enum_validator(Action))
+            validator = Validator(**self._post_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))

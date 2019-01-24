@@ -170,6 +170,13 @@ class AnAddress(_AddressBase):
 class UserAddresses(_AddressBase):
     """The addresses of a user."""
 
+    _post_params = dict(
+        email=str,
+        display_name=str,
+        absorb_existing=bool,
+        _optional=('display_name', 'absorb_existing'))
+
+
     def __init__(self, user):
         super().__init__()
         self._user = user
@@ -191,10 +198,7 @@ class UserAddresses(_AddressBase):
         """
         assert self._user is not None
         user_manager = getUtility(IUserManager)
-        validator = Validator(email=str,
-                              display_name=str,
-                              absorb_existing=bool,
-                              _optional=('display_name', 'absorb_existing'))
+        validator = Validator(**self._post_params)
         try:
             data = validator(request)
         except ValueError as error:
