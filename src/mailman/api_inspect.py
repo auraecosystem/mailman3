@@ -39,6 +39,11 @@ def get_decorators(cls):
     node_iter.visit(ast.parse(inspect.getsource(target)))
     return decorators
 
+BUILTIN_TO_SWAGGER = {
+    'str': 'string',
+    'int': 'integer',
+    'bool': 'boolean',
+}
 
 class APINode:
     """An API node is a part of the API."""
@@ -118,10 +123,9 @@ class APINode:
                 if key in method_params['_optional']:
                     required = False
             param_desc = None
-
             # TODO: Requires parsing of PatchValidators.
             if value in (str, int, bool):
-                param_type = value.__name__
+                param_type = BUILTIN_TO_SWAGGER[value.__name__]
             elif value.__class__.__name__ is 'GetterSetter':
                 param_type = value.decoder.__name__
             else:
