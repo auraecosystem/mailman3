@@ -142,11 +142,12 @@ class APINode:
         retval =  {self._name: {s.lower(): {'responses': { 200 : {'description': 'OK'} },
                                             'description': self._get_method_doc(s)}
                          for s in self.supported_methods.keys()}}
+
         for method in retval[self._name]:
             schema = self._get_schema(method)
             if schema:
-                retval[self._name][method] =  {'consumes': ['application/x-www-form-urlencoded'],
-                                               'parameters' : schema}
+                retval[self._name][method]['consumes'] = ['application/x-www-form-urlencoded']
+                retval[self._name][method]['parameters'] = schema
 
         return retval
 
