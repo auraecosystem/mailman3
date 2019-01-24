@@ -69,3 +69,12 @@ diffcov:
   - tox -e py37-diffcov
   except:
   - master
+
+genapispec:
+  script:
+  - tox -e genspec
+  - mv mailman-spec.yaml public/
+  artifacts:
+    paths:
+     - public
+    expire_in: 5 days
