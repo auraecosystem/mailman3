@@ -45,6 +45,16 @@ BUILTIN_TO_SWAGGER = {
     'bool': 'boolean',
 }
 
+SEGMENT_MAP = {
+    '<email>': 'testemail1@example.com',
+    '<user>': 'testemail1@example.com',
+    '<domain>': 'example.org',
+    '<mailinglist>': 'mlist@example.org',
+    '<uri>': 'list:user:notice:welcome',
+    '<language>': 'en',
+    '<template>': 'list:admin:action:post',
+}
+
 class APINode:
     """An API node is a part of the API."""
     #: The name of the node.
@@ -113,14 +123,21 @@ class APINode:
             return self._supported_methods[method.upper()].__doc__ or ''
 
     def _get_schema(self, method):
+        method_params_as_str = []
+        for key, value in SEGMENT_MAP.items():
+            if key in self._name:
+                current_param = {'in': 'path',
+                                 'name': key[1:-1],
+                                 'required': True}
+                method_params_as_str.append(current_param)
 
         if not hasattr(self._class_name, '_{}_params'.format(method.lower())):
-            return {}
+            return method_params_as_str
+
         method_params = getattr(self._class_node,
                                 '_{}_params'.format(method.lower()))
         setattr(self, '_{}_params'.format(method.lower()), method_params)
 
-        method_params_as_str = []
         if not method_params:
             method_params = {}
 
@@ -132,18 +149,21 @@ class APINode:
                 if key in method_params['_optional']:
                     required = False
             param_desc = None
+            param_enum = None
             # TODO: Requires parsing of PatchValidators.
             if value in (str, int, bool):
                 param_type = BUILTIN_TO_SWAGGER[value.__name__]
             elif value.__class__.__name__ is 'GetterSetter':
+                if 'mailman.rest.validator.enum_validator' in repr(value.decoder):
+                    param_enum = self._get_enum_values(value.decoder._enum_class)
                 try:
                     param_type = value.decoder.__name__
                 except AttributeError:
                     paaram_type = repr(value.decoder)
-
             else:
                 param_type = 'str'
                 param_desc = value.__doc__
+
             current_param = {'in': 'formData',
                              'name': key,
                              'type': param_type,
@@ -151,9 +171,15 @@ class APINode:
 
             if param_desc:
                 current_param['description'] = param_desc
+            if param_enum:
+                current_param['enum'] = param_enum
 
             method_params_as_str.append(current_param)
+
         return method_params_as_str
+
+    def _get_enum_values(self, enum_class):
+        return list(name for name, _ in enum_class.__members__.items())
 
     def to_dict(self):
         retval =  {self._name: {s.lower(): {'responses': { 200 : {'description': 'OK'} },
@@ -213,17 +239,6 @@ def preseed_data():
     for mem in mlist.members.members:
         if mem.address.email == 'testemail1@example.com':
             SEGMENT_MAP['<member>'] = mem.member_id
-
-
-SEGMENT_MAP = {
-    '<email>': 'testemail1@example.com',
-    '<user>': 'testemail1@example.com',
-    '<domain>': 'example.org',
-    '<mailinglist>': 'mlist@example.org',
-    '<uri>': 'list:user:notice:welcome',
-    '<language>': 'en',
-    '<template>': 'list:admin:action:post',
-}
 
 
 def create_api_map(node_name, node):
