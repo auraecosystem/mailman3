@@ -77,6 +77,10 @@ class APINode:
     _child_nodes = None
     # Class name
     _class_name = None
+    # tags
+    _tag = None
+    # API version
+    _api_version = None
 
     def __repr__(self):
         return '<APINode "{0}" class:{1} supporting {2}>'.format(
@@ -90,18 +94,16 @@ class APINode:
         self._class_name = class_name
         self._supported_methods = supported_methods
         self._class_node = class_node
-
+        self._tag = []
         if '3.1' in self._name:
             self._class_node.api = API31()
+            self._api_version = '3.1'
         elif '3.0'in self._name:
             self._class_node.api = API30()
-
+            self._api_version = '3.0'
         all_parts = name.split('/')
-        self.tag = None
-        print(all_parts)
         if len(all_parts) >= 4:
-            print(all_parts[3])
-            self.tag = all_parts[3]
+            self._tag.append(self._api_version + '-' + all_parts[3])
 
     @property
     def name(self):
@@ -207,8 +209,7 @@ class APINode:
 
         for method in retval[self._name]:
             schema = self._get_schema(method)
-            if self.tag:
-                retval[self._name][method]['tags'] = [self.tag]
+            retval[self._name][method]['tags'] = self._tag
             if schema:
                 retval[self._name][method]['consumes'] = ['application/x-www-form-urlencoded']
                 retval[self._name][method]['parameters'] = schema
