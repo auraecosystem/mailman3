@@ -103,7 +103,7 @@ class APINode:
             self._api_version = '3.0'
         all_parts = name.split('/')
         if len(all_parts) >= 4:
-            self._tag.append(self._api_version + '-' + all_parts[3])
+            self._tag.append(all_parts[3])
 
     @property
     def name(self):
@@ -388,9 +388,15 @@ def get_openapi_defaults():
         'info': {
             'title': 'Mailman Core API',
             'version': '3.1',
+            'description': 'This is documentation for GNU Mailman Core. '
+                           'More examples for this is available at '
+                           'https://mailman.readthedocs.io/en/latest/src/mailman/rest/docs/rest.html',
+            'contact': {'name': 'Mailman Developers', 'email': 'mailman-users@mailman3.org'},
+            'license': {'name': 'GPLv3'},
         },
         'host': 'localhost',
-        'paths': {}
+        'paths': {},
+
     }
     return openapi
 
