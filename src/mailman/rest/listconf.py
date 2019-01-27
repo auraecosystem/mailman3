@@ -221,7 +221,7 @@ class ListConfiguration:
     @property
     def _put_params(self):
         validators = VALIDATORS.copy()
-        attributes = api_attributes(self.api)
+        self._attributes = api_attributes(self.api)
         if self.api.version_info == (3, 0):
             validators.update({
                 attribute: URIAttributeMapper(str)
@@ -275,12 +275,12 @@ class ListConfiguration:
                 # contain sufficient details, so just return it as the reason.
                 bad_request(response, str(error))
                 return
-        elif attribute not in attributes:
+        elif attribute not in self._attributes:
             # Here we're PUTting to a specific resource, but that attribute is
             # bogus so the URL is considered pointing to a missing resource.
             not_found(response, 'Unknown attribute: {}'.format(attribute))
             return
-        elif attributes[attribute].decoder is None:
+        elif self._attributes[attribute].decoder is None:
             bad_request(
                 response, 'Read-only attribute: {}'.format(attribute))
             return

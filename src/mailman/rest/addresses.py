@@ -176,7 +176,6 @@ class UserAddresses(_AddressBase):
         absorb_existing=bool,
         _optional=('display_name', 'absorb_existing'))
 
-
     def __init__(self, user):
         super().__init__()
         self._user = user

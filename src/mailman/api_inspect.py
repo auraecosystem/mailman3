@@ -53,6 +53,8 @@ SEGMENT_MAP = {
     '<uri>': 'list:user:notice:welcome',
     '<language>': 'en',
     '<template>': 'list:admin:action:post',
+    '<queue_name>': 'virgin',
+    '<file>': 'example.pck',
 }
 
 class APINode:
@@ -93,6 +95,13 @@ class APINode:
             self._class_node.api = API31()
         elif '3.0'in self._name:
             self._class_node.api = API30()
+
+        all_parts = name.split('/')
+        self.tag = None
+        print(all_parts)
+        if len(all_parts) >= 4:
+            print(all_parts[3])
+            self.tag = all_parts[3]
 
     @property
     def name(self):
@@ -150,16 +159,27 @@ class APINode:
                     required = False
             param_desc = None
             param_enum = None
+            param_type = None
             # TODO: Requires parsing of PatchValidators.
             if value in (str, int, bool):
                 param_type = BUILTIN_TO_SWAGGER[value.__name__]
+            elif (value.__class__.__name__ is 'GetterSetter' and
+                  value.decoder in (str, int, bool)):
+                param_type = BUILTIN_TO_SWAGGER[value.decoder.__name__]
             elif value.__class__.__name__ is 'GetterSetter':
-                if 'mailman.rest.validator.enum_validator' in repr(value.decoder):
-                    param_enum = self._get_enum_values(value.decoder._enum_class)
                 try:
                     param_type = value.decoder.__name__
+                    param_desc = value.decoder.__doc__.splitlines()[0]
                 except AttributeError:
-                    paaram_type = repr(value.decoder)
+                    param_type = value.decoder.__class__.__name__
+                    if 'enum_validator' in repr(value.decoder):
+                        param_type = 'string'
+                        param_enum = self._get_enum_values(value.decoder._enum_class)
+                        param_desc = value.decoder._enum_class.__doc__.splitlines()[0]
+            elif 'enum_validator' in repr(value):
+                param_type = 'string'
+                param_enum = self._get_enum_values(value._enum_class)
+                param_desc = value._enum_class.__doc__.splitlines()[0]
             else:
                 param_type = 'str'
                 param_desc = value.__doc__
@@ -168,7 +188,6 @@ class APINode:
                              'name': key,
                              'type': param_type,
                              'required': required}
-
             if param_desc:
                 current_param['description'] = param_desc
             if param_enum:
@@ -188,6 +207,8 @@ class APINode:
 
         for method in retval[self._name]:
             schema = self._get_schema(method)
+            if self.tag:
+                retval[self._name][method]['tags'] = [self.tag]
             if schema:
                 retval[self._name][method]['consumes'] = ['application/x-www-form-urlencoded']
                 retval[self._name][method]['parameters'] = schema
@@ -299,7 +320,7 @@ def create_api_map(node_name, node):
             if not segment:
                 segments = []
             else:
-                if isinstance(segment, tuple):
+                if isinstance(segment, (list, tuple)):
                     s = []
                     for key in segment:
                         if key in SEGMENT_MAP:
@@ -307,14 +328,15 @@ def create_api_map(node_name, node):
                         else:
                             s.append(key)
                     segment = tuple(s)
+                    # print(segment)
 
                 if segment in SEGMENT_MAP:
                     segments = [SEGMENT_MAP[segment]]
                 else:
                     segments = [segment]
 
-            log.debug('Visiting child {0} of {1} with segment {2}'.format(
-                child, node.__class__.__name__, segment))
+            # print('Visiting child {0} of {1} with segment {2}'.format(
+            #    child, node.__class__.__name__, segment))
 
             try:
                 retval = getattr(node, child)({}, segments)
@@ -329,6 +351,7 @@ def create_api_map(node_name, node):
 
             child_node = None
 
+            print(segments)
             if segment:
                 if isinstance(segment, tuple):
                     child_name_with_seg = '{0}/{1}'.format(child_name, '/'.join(segment))

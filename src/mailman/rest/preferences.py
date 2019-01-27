@@ -85,10 +85,10 @@ class Preferences(ReadOnlyPreferences):
         if self._parent is None:
             not_found(response)
             return
-        kws = _put_params
+        kws = self._put_params
         if is_optional:
             # For a PUT, all attributes are optional.
-            kws = _patch_patams
+            kws = self._patch_params
         try:
             Validator(**kws).update(self._parent, request)
         except ValueError as error:

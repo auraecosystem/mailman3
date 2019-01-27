@@ -150,7 +150,7 @@ class _UserBase(CollectionMixin):
 class AllUsers(_UserBase):
     """The users."""
 
-    _post_validators = CREATION_FIELDS
+    _post_params = CREATION_FIELDS
 
     def on_get(self, request, response):
         """/users"""
@@ -160,7 +160,7 @@ class AllUsers(_UserBase):
     def on_post(self, request, response):
         """Create a new user."""
         try:
-            validator = Validator(**_post_params)
+            validator = Validator(**self._post_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))
@@ -173,6 +173,7 @@ class AUser(_UserBase):
     """A user."""
 
     _put_params = ATTRIBUTES
+    _patch_params = dict(ATTRIBUTES, **{'_optional': list(ATTRIBUTES.keys())})
 
     def __init__(self, user_identifier):
         """Get a user by various type of identifiers.
@@ -267,7 +268,7 @@ class AUser(_UserBase):
         if self._user is None:
             not_found(response)
             return
-        validator = Validators(**self._put_validator)
+        validator = Validator(**self._put_validator)
         try:
             validator.update(self._user, request)
         except UnknownPATCHRequestError as error:
