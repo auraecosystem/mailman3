@@ -218,6 +218,18 @@ class ListConfiguration:
         self._mlist = mailing_list
         self._attribute = attribute
 
+    @property
+    def _put_params(self):
+        validators = VALIDATORS.copy()
+        attributes = api_attributes(self.api)
+        if self.api.version_info == (3, 0):
+            validators.update({
+                attribute: URIAttributeMapper(str)
+                for attribute in TEMPLATE_ATTRIBUTES
+            })
+            validators['_optional'] = TEMPLATE_ATTRIBUTES.keys()
+        return validators
+
     def on_get(self, request, response):
         """Get a mailing list configuration."""
         resource = {}
@@ -247,14 +259,7 @@ class ListConfiguration:
         # backward compatibility, in API 3.0 all of the *_uri attributes are
         # optional.  In API 3.1 none of these are allowed since they are
         # handled by the template manager API.
-        validators = VALIDATORS.copy()
-        attributes = api_attributes(self.api)
-        if self.api.version_info == (3, 0):
-            validators.update({
-                attribute: URIAttributeMapper(str)
-                for attribute in TEMPLATE_ATTRIBUTES
-                })
-            validators['_optional'] = TEMPLATE_ATTRIBUTES.keys()
+        validators = self._put_params
         if attribute is None:
             # This is a request to update all the list's writable
             # configuration variables.  All must be provided in the request.

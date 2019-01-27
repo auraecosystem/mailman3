@@ -51,6 +51,15 @@ class _DomainBase(CollectionMixin):
 class ADomain(_DomainBase):
     """A domain."""
 
+    _params = dict(
+        alias_domain=GetterSetter(str),
+        description=GetterSetter(str),
+        owner=ListOfDomainOwners(list_of_strings_validator),
+    )
+
+    _put_params = _params
+    _patch_params = dict(_params, **{'_optional': list(_params.keys())})
+
     def __init__(self, domain):
         self._domain = domain
 
@@ -76,11 +85,9 @@ class ADomain(_DomainBase):
         domain = getUtility(IDomainManager).get(self._domain)
         if domain is None:
             not_found(response)
-        kws = dict(
-            alias_domain=GetterSetter(str),
-            description=GetterSetter(str),
-            owner=ListOfDomainOwners(list_of_strings_validator),
-            )
+
+        kws = self._params
+
         if is_optional:
             # For a PATCH, all attributes are optional.
             kws['_optional'] = kws.keys()

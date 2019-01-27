@@ -299,6 +299,29 @@ class AddressUser(_UserBase):
         self._address = address
         self._user = address.user
 
+    @property
+    def _post_params(self):
+        # When creating a linked user by POSTing, the user either must already
+        # exist, or it can be automatically created, if the auto_create flag
+        # is given and true (if missing, it defaults to true).  However, in
+        # this case we do not accept 'email' as a POST field.
+        fields = CREATION_FIELDS.copy()
+        del fields['email']
+        fields['user_id'] = self.api.to_uuid
+        fields['auto_create'] = as_boolean
+        fields['_optional'] = fields['_optional'] + (
+            'user_id', 'auto_create', 'is_server_owner')
+        return fields
+
+    @property
+    def _put_params(self):
+        # Process post data and check for an existing user.
+        fields = CREATION_FIELDS.copy()
+        fields['user_id'] = self.api.to_uuid
+        fields['_optional'] = fields['_optional'] + (
+            'user_id', 'email', 'is_server_owner')
+        return fields
+
     def on_get(self, request, response):
         """Return a single user end-point."""
         if self._user is None:
@@ -319,18 +342,8 @@ class AddressUser(_UserBase):
         if self._user:
             conflict(response)
             return
-        # When creating a linked user by POSTing, the user either must already
-        # exist, or it can be automatically created, if the auto_create flag
-        # is given and true (if missing, it defaults to true).  However, in
-        # this case we do not accept 'email' as a POST field.
-        fields = CREATION_FIELDS.copy()
-        del fields['email']
-        fields['user_id'] = self.api.to_uuid
-        fields['auto_create'] = as_boolean
-        fields['_optional'] = fields['_optional'] + (
-            'user_id', 'auto_create', 'is_server_owner')
         try:
-            validator = Validator(**fields)
+            validator = Validator(**self._post_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))
@@ -360,13 +373,8 @@ class AddressUser(_UserBase):
         """Set or replace the addresses's user."""
         if self._user:
             self._user.unlink(self._address)
-        # Process post data and check for an existing user.
-        fields = CREATION_FIELDS.copy()
-        fields['user_id'] = self.api.to_uuid
-        fields['_optional'] = fields['_optional'] + (
-            'user_id', 'email', 'is_server_owner')
         try:
-            validator = Validator(**fields)
+            validator = Validator(**self._put_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))

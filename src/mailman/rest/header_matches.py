@@ -58,6 +58,16 @@ class _HeaderMatchBase:
 class HeaderMatch(_HeaderMatchBase):
     """A header match."""
 
+    _params = dict(
+        header=lowercase,
+        pattern=GetterSetter(regexp_validator),
+        position=int,
+        action=enum_validator(Action),
+        )
+
+    _put_params = dict(_params, **{'_optional': (('action', 'position'))})
+    _patch_params = dict(_params, **{'_optional': list(_params.keys())})
+
     def __init__(self, mlist, position):
         super().__init__(mlist)
         self._position = position
@@ -90,18 +100,12 @@ class HeaderMatch(_HeaderMatchBase):
             not_found(response, 'No header match at this position: {}'.format(
                       self._position))
             return
-        kws = dict(
-            header=lowercase,
-            pattern=GetterSetter(regexp_validator),
-            position=int,
-            action=enum_validator(Action),
-            )
         if is_optional:
             # For a PATCH, all attributes are optional.
-            kws['_optional'] = kws.keys()
+            kws = self._patch_params
         else:
             # For a PUT, position can remain unchanged and action can be None.
-            kws['_optional'] = ('action', 'position')
+            kws = self._put_params
         validator = Validator(**kws)
         try:
             arguments = validator(request)

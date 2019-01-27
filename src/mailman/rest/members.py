@@ -106,6 +106,11 @@ class AMember(_MemberBase):
     """A member."""
 
     _all_segments = ['preferences']
+    _patch_params = dict(
+        address=str,
+        delivery_mode=enum_validator(DeliveryMode),
+        moderation_action=enum_validator(Action, allow_blank=True),
+        _optional=('address', 'delivery_mode', 'moderation_action'))
 
     def __init__(self, member_id):
         # The member_id is either the member's UUID or the string
@@ -170,12 +175,7 @@ class AMember(_MemberBase):
             not_found(response)
             return
         try:
-            values = Validator(
-                address=str,
-                delivery_mode=enum_validator(DeliveryMode),
-                moderation_action=enum_validator(Action, allow_blank=True),
-                _optional=('address', 'delivery_mode', 'moderation_action'),
-                )(request)
+            values = Validator(**self._patch_params)(request)
         except ValueError as error:
             bad_request(response, str(error))
             return
@@ -201,19 +201,24 @@ class AMember(_MemberBase):
 class AllMembers(_MemberBase):
     """The members."""
 
+    @property
+    def _post_params(self):
+        return dict(
+            list_id=str,
+            subscriber=subscriber_validator(self.api),
+            display_name=str,
+            delivery_mode=enum_validator(DeliveryMode),
+            role=enum_validator(MemberRole),
+            pre_verified=as_boolean,
+            pre_confirmed=as_boolean,
+            pre_approved=as_boolean,
+            _optional=('delivery_mode', 'display_name', 'role',
+                       'pre_verified', 'pre_confirmed', 'pre_approved'))
+
     def on_post(self, request, response):
         """Create a new member."""
         try:
-            validator = Validator(list_id=str,
-                                  subscriber=subscriber_validator(self.api),
-                                  display_name=str,
-                                  delivery_mode=enum_validator(DeliveryMode),
-                                  role=enum_validator(MemberRole),
-                                  pre_verified=as_boolean,
-                                  pre_confirmed=as_boolean,
-                                  pre_approved=as_boolean,
-                                  _optional=('delivery_mode', 'display_name', 'role',
-                                             'pre_verified', 'pre_confirmed', 'pre_approved'))
+            validator = Validator(**self._post_params)
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))

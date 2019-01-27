@@ -73,10 +73,16 @@ class APINode:
             list(self._supported_methods.keys()),
         )
 
-    def __init__(self, name, class_name, supported_methods):
+    def __init__(self, name, class_name, class_node, supported_methods):
         self._name = name
         self._class_name = class_name
         self._supported_methods = supported_methods
+        self._class_node = class_node
+
+        if '3.1' in self._name:
+            self._class_node.api = API31()
+        elif '3.0'in self._name:
+            self._class_node.api = API30()
 
     @property
     def name(self):
@@ -107,14 +113,17 @@ class APINode:
             return self._supported_methods[method.upper()].__doc__ or ''
 
     def _get_schema(self, method):
-        import pdb
+
         if not hasattr(self._class_name, '_{}_params'.format(method.lower())):
             return {}
-        method_params = getattr(self._class_name,
+        method_params = getattr(self._class_node,
                                 '_{}_params'.format(method.lower()))
         setattr(self, '_{}_params'.format(method.lower()), method_params)
 
         method_params_as_str = []
+        if not method_params:
+            method_params = {}
+
         for key, value in method_params.items():
             if key == '_optional':
                 continue
@@ -127,7 +136,11 @@ class APINode:
             if value in (str, int, bool):
                 param_type = BUILTIN_TO_SWAGGER[value.__name__]
             elif value.__class__.__name__ is 'GetterSetter':
-                param_type = value.decoder.__name__
+                try:
+                    param_type = value.decoder.__name__
+                except AttributeError:
+                    paaram_type = repr(value.decoder)
+
             else:
                 param_type = 'str'
                 param_desc = value.__doc__
@@ -243,6 +256,7 @@ def create_api_map(node_name, node):
     api_node = APINode(
         name=node_name,
         class_name=node.__class__,
+        class_node=node,
         supported_methods=get_supported_methods(node.__class__)
     )
 

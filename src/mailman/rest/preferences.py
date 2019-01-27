@@ -68,22 +68,27 @@ class ReadOnlyPreferences:
 class Preferences(ReadOnlyPreferences):
     """Preferences which can be changed."""
 
+    _params = dict(
+        acknowledge_posts=GetterSetter(as_boolean),
+        hide_address=GetterSetter(as_boolean),
+        delivery_mode=GetterSetter(enum_validator(DeliveryMode)),
+        delivery_status=GetterSetter(enum_validator(DeliveryStatus)),
+        preferred_language=GetterSetter(language_validator),
+        receive_list_copy=GetterSetter(as_boolean),
+        receive_own_postings=GetterSetter(as_boolean),
+    )
+
+    _put_params = dict(_params)
+    _patch_params = dict(_params, **{'_optional': list(_params.keys())})
+
     def patch_put(self, request, response, is_optional):
         if self._parent is None:
             not_found(response)
             return
-        kws = dict(
-            acknowledge_posts=GetterSetter(as_boolean),
-            hide_address=GetterSetter(as_boolean),
-            delivery_mode=GetterSetter(enum_validator(DeliveryMode)),
-            delivery_status=GetterSetter(enum_validator(DeliveryStatus)),
-            preferred_language=GetterSetter(language_validator),
-            receive_list_copy=GetterSetter(as_boolean),
-            receive_own_postings=GetterSetter(as_boolean),
-            )
+        kws = _put_params
         if is_optional:
             # For a PUT, all attributes are optional.
-            kws['_optional'] = kws.keys()
+            kws = _patch_patams
         try:
             Validator(**kws).update(self._parent, request)
         except ValueError as error:

@@ -139,6 +139,24 @@ class _ListOfLists(_ListBase):
 class FindLists(_ListBase):
     """The mailing lists that a user is a member of."""
 
+    @property
+    def _post_params(self):
+        return self._params
+
+    @property
+    def _get_params(self):
+        return self._params
+
+    @property
+    def _params(self):
+        return dict(
+            subscriber=subscriber_validator(self.api),
+            role=enum_validator(MemberRole),
+            # Allow pagination.
+            page=int,
+            count=int,
+            _optional=('role', 'page', 'count'))
+
     def on_get(self, request, response):
         return self._find(request, response)
 
@@ -146,13 +164,7 @@ class FindLists(_ListBase):
         return self._find(request, response)
 
     def _find(self, request, response):
-        validator = Validator(
-            subscriber=subscriber_validator(self.api),
-            role=enum_validator(MemberRole),
-            # Allow pagination.
-            page=int,
-            count=int,
-            _optional=('role', 'page', 'count'))
+        validator = Validator(**self._params)
         try:
             data = validator(request)
         except ValueError as error:
