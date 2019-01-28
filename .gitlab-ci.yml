@@ -77,3 +77,14 @@ genapispec:
     paths:
      - mailman-spec.yaml
     expire_in: 2 weeks
+
+genapispechtml:
+  stage: deploy
+  image: node:6
+  script:
+    - npm install redoc-cli
+    - redoc-cli bundle mailman-spec.yaml
+    - ls
+  artifacts:
+    paths:
+      - ./*
