@@ -2,7 +2,10 @@ import ast
 import inspect
 import pdb
 import logging
+import traceback
+import falcon.testing
 
+from falcon import Request, Response
 from contextlib import suppress
 from mailman.interfaces.usermanager import IUserManager
 from mailman.interfaces.member import AlreadySubscribedError
@@ -202,8 +205,20 @@ class APINode:
     def _get_enum_values(self, enum_class):
         return list(name for name, _ in enum_class.__members__.items())
 
+    def _get_response(self, method):
+        try:
+            on_method = getattr(self._class_node, 'on_{}'.format(method.lower()))
+            req = Request(env=falcon.testing.create_environ(path=self._name, method=method.upper))
+            resp = Response()
+            on_method(req, resp)
+            return {resp.status: {'description': resp.data}}
+        except Exception as e:
+            print(e)
+            # traceback.print_exc()
+            return {'200' : {'description' : 'OK'}}
+
     def to_dict(self):
-        retval =  {self._name: {s.lower(): {'responses': { 200 : {'description': 'OK'} },
+        retval =  {self._name: {s.lower(): {'responses': self._get_response(s), # 200 : {'description': 'OK'} },
                                             'description': self._get_method_doc(s)}
                          for s in self.supported_methods.keys()}}
 
