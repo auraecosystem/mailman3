@@ -46,18 +46,12 @@ class Bouncer:
     help=_("""\
     Import Mailman 2.1 list data'.  Requires the fully-qualified name of the
     list to import and the path to the Mailman 2.1 pickle file."""))
-@click.option(
-    '--quiet', '-q',
-    is_flag=True, default=False,
-    help=_("""\
-    Don't print import progress.  Error messages are still printed to standard
-    error."""))
 @click.argument('listspec')
 @click.argument(
     'pickle_file', metavar='PICKLE_FILE',
     type=click.File(mode='rb'))
 @click.pass_context
-def import21(ctx, quiet, listspec, pickle_file):
+def import21(ctx, listspec, pickle_file):
     mlist = getUtility(IListManager).get(listspec)
     if mlist is None:
         ctx.fail(_('No such list: $listspec'))
@@ -79,7 +73,7 @@ def import21(ctx, quiet, listspec, pickle_file):
                         config_dict), file=sys.stderr)
                     continue
                 try:
-                    import_config_pck(mlist, config_dict, verbose=not quiet)
+                    import_config_pck(mlist, config_dict)
                 except Import21Error as error:
                     print(error, file=sys.stderr)
                     sys.exit(1)

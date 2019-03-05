@@ -23,7 +23,7 @@ import sys
 import logging
 import datetime
 
-from click import progressbar
+import click
 from contextlib import ExitStack
 from mailman.config import config
 from mailman.handlers.decorate import decorate_template
@@ -245,15 +245,13 @@ EXCLUDES = set((
 
 
 @public
-def import_config_pck(mlist, config_dict, verbose=False):
+def import_config_pck(mlist, config_dict):
     """Apply a config.pck configuration dictionary to a mailing list.
 
     :param mlist: The mailing list.
     :type mlist: IMailingList
     :param config_dict: The Mailman 2.1 configuration dictionary.
     :type config_dict: dict
-    :param verbose: Display a progress bar when importing rosters.
-    :type verbose: bool
     """
     for key, value in config_dict.items():
         # Some attributes must not be directly imported.
@@ -510,13 +508,12 @@ def import_config_pck(mlist, config_dict, verbose=False):
     # Don't send welcome messages when we import the rosters.
     send_welcome_message = mlist.send_welcome_message
     mlist.send_welcome_message = False
-    import_roster_f = import_roster_progress if verbose else import_roster
     try:
-        import_roster_f(mlist, config_dict, members, MemberRole.member)
-        import_roster_f(mlist, config_dict, config_dict.get('owner', []),
-                        MemberRole.owner)
-        import_roster_f(mlist, config_dict, config_dict.get('moderator', []),
-                        MemberRole.moderator)
+        import_roster(mlist, config_dict, members, MemberRole.member)
+        import_roster(mlist, config_dict, config_dict.get('owner', []),
+                      MemberRole.owner)
+        import_roster(mlist, config_dict, config_dict.get('moderator', []),
+                      MemberRole.moderator)
         # Now import the '*_these_nonmembers' properties, filtering out the
         # regexps which will remain in the property.
         for action_name in ('accept', 'hold', 'reject', 'discard'):
@@ -524,8 +521,8 @@ def import_config_pck(mlist, config_dict, verbose=False):
             emails = [addr
                       for addr in config_dict.get(prop_name, [])
                       if not addr.startswith('^')]
-            import_roster_f(mlist, config_dict, emails, MemberRole.nonmember,
-                            Action[action_name])
+            import_roster(mlist, config_dict, emails, MemberRole.nonmember,
+                          Action[action_name])
             # Only keep the regexes in the legacy list property.
             list_prop = getattr(mlist, prop_name)
             for email in emails:
@@ -534,9 +531,11 @@ def import_config_pck(mlist, config_dict, verbose=False):
         mlist.send_welcome_message = send_welcome_message
 
 
-def import_roster_progress(mlist, config_dict, members, role, action=None):
-    """Import members lists from a config.pck configuration dictionary, with
-    a progress bar.
+def import_roster(mlist, config_dict, members, role, action=None):
+    """Import members lists from a config.pck configuration dictionary.
+
+    This function wraps `_import_roster`, which actually performs the import,
+    in a progress bar.
 
     :param mlist: The mailing list.
     :type mlist: IMailingList
@@ -550,36 +549,28 @@ def import_roster_progress(mlist, config_dict, members, role, action=None):
     :type action: Action
     """
     name = (action and action.name) or role.name
-    with progressbar(
+    with click.progressbar(
             members, label='Importing {} {:<10}'.format(
                 mlist.list_id, name + 's')) as iterator:
-        import_roster(mlist, config_dict, iterator, role, action=action)
+        _import_roster(mlist, config_dict, iterator, role, action=action)
 
 
-def import_roster(mlist, config_dict, members, role, action=None):
+def _import_roster(mlist, config_dict, members, role, action=None):
     """Import members lists from a config.pck configuration dictionary.
 
-    :param mlist: The mailing list.
-    :type mlist: IMailingList
-    :param config_dict: The Mailman 2.1 configuration dictionary.
-    :type config_dict: dict
-    :param members: The members list to import.
-    :type members: list
-    :param role: The MemberRole to import them as.
-    :type role: MemberRole enum
-    :param action: The default nonmember action.
-    :type action: Action
+    The function signature is the same as `import_roster`. This function is
+    used internally.
     """
     usermanager = getUtility(IUserManager)
     validator = getUtility(IEmailValidator)
     roster = mlist.get_roster(role)
+    skipped = []
     for email in members:
         # For owners and members, the emails can have a mixed case, so
         # lowercase them all.
         email = bytes_to_str(email).lower()
         if roster.get_member(email) is not None:
-            print('{} is already imported with role {}'.format(email, role),
-                  file=sys.stderr)
+            skipped.append((email, role))
             continue
         address = usermanager.get_address(email)
         user = usermanager.get_user(email)
@@ -666,3 +657,6 @@ def import_roster(mlist, config_dict, members, role, action=None):
             member.preferences.receive_own_postings = not bool(prefs & 2)
             # DontReceiveDuplicates
             member.preferences.receive_list_copy = not bool(prefs & 256)
+    for email, role in skipped:
+        print('{} is already imported with role {}'.format(email, role),
+              file=sys.stderr)
