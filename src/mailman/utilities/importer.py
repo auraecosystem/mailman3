@@ -23,6 +23,7 @@ import sys
 import logging
 import datetime
 
+from click import progressbar
 from contextlib import ExitStack
 from mailman.config import config
 from mailman.handlers.decorate import decorate_template
@@ -48,7 +49,6 @@ from public import public
 from sqlalchemy import Boolean
 from urllib.error import URLError
 from zope.component import getUtility
-from click import progressbar
 
 log = logging.getLogger('mailman.error')
 
