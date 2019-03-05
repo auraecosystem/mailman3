@@ -20,10 +20,10 @@
 import os
 import re
 import sys
+import click
 import logging
 import datetime
 
-import click
 from contextlib import ExitStack
 from mailman.config import config
 from mailman.handlers.decorate import decorate_template
