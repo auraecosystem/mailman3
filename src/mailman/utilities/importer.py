@@ -252,6 +252,8 @@ def import_config_pck(mlist, config_dict, verbose=False):
     :type mlist: IMailingList
     :param config_dict: The Mailman 2.1 configuration dictionary.
     :type config_dict: dict
+    :param verbose: Display a progress bar when importing rosters.
+    :type verbose: bool
     """
     for key, value in config_dict.items():
         # Some attributes must not be directly imported.
@@ -533,6 +535,20 @@ def import_config_pck(mlist, config_dict, verbose=False):
 
 
 def import_roster_progress(mlist, config_dict, members, role, action=None):
+    """Import members lists from a config.pck configuration dictionary, with
+    a progress bar.
+
+    :param mlist: The mailing list.
+    :type mlist: IMailingList
+    :param config_dict: The Mailman 2.1 configuration dictionary.
+    :type config_dict: dict
+    :param members: The members list to import.
+    :type members: list
+    :param role: The MemberRole to import them as.
+    :type role: MemberRole enum
+    :param action: The default nonmember action.
+    :type action: Action
+    """
     name = (action and action.name) or role.name
     with progressbar(
             members, label='Importing {} {:<10}'.format(
