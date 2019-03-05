@@ -50,7 +50,7 @@ class Bouncer:
     '--verbose', '-v',
     is_flag=True, default=False,
     help=_("""\
-    A more verbose output including the count of members imported so far."""))
+    A more verbose output including import progress."""))
 @click.argument('listspec')
 @click.argument(
     'pickle_file', metavar='PICKLE_FILE',

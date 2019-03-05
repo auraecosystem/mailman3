@@ -48,6 +48,7 @@ from public import public
 from sqlalchemy import Boolean
 from urllib.error import URLError
 from zope.component import getUtility
+from click import progressbar
 
 log = logging.getLogger('mailman.error')
 
@@ -252,8 +253,6 @@ def import_config_pck(mlist, config_dict, verbose=False):
     :param config_dict: The Mailman 2.1 configuration dictionary.
     :type config_dict: dict
     """
-    if verbose:
-        print('Importing list: {}'.format(mlist.list_id), file=sys.stderr)
     for key, value in config_dict.items():
         # Some attributes must not be directly imported.
         if key in EXCLUDES:
@@ -509,13 +508,13 @@ def import_config_pck(mlist, config_dict, verbose=False):
     # Don't send welcome messages when we import the rosters.
     send_welcome_message = mlist.send_welcome_message
     mlist.send_welcome_message = False
+    import_roster_f = import_roster_progress if verbose else import_roster
     try:
-        import_roster(mlist, config_dict, members, MemberRole.member,
-                      verbose=verbose)
-        import_roster(mlist, config_dict, config_dict.get('owner', []),
-                      MemberRole.owner, verbose=verbose)
-        import_roster(mlist, config_dict, config_dict.get('moderator', []),
-                      MemberRole.moderator, verbose=verbose)
+        import_roster_f(mlist, config_dict, members, MemberRole.member)
+        import_roster_f(mlist, config_dict, config_dict.get('owner', []),
+                        MemberRole.owner)
+        import_roster_f(mlist, config_dict, config_dict.get('moderator', []),
+                        MemberRole.moderator)
         # Now import the '*_these_nonmembers' properties, filtering out the
         # regexps which will remain in the property.
         for action_name in ('accept', 'hold', 'reject', 'discard'):
@@ -523,20 +522,25 @@ def import_config_pck(mlist, config_dict, verbose=False):
             emails = [addr
                       for addr in config_dict.get(prop_name, [])
                       if not addr.startswith('^')]
-            import_roster(mlist, config_dict, emails, MemberRole.nonmember,
-                          Action[action_name], verbose=verbose)
+            import_roster_f(mlist, config_dict, emails, MemberRole.nonmember,
+                            Action[action_name])
             # Only keep the regexes in the legacy list property.
             list_prop = getattr(mlist, prop_name)
             for email in emails:
                 list_prop.remove(email)
     finally:
         mlist.send_welcome_message = send_welcome_message
-    if verbose:
-        print('Import done: {}'.format(mlist.list_id), file=sys.stderr)
 
 
-def import_roster(mlist, config_dict, members, role, action=None,
-                  verbose=False):
+def import_roster_progress(mlist, config_dict, members, role, action=None):
+    name = (action and action.name) or role.name
+    with progressbar(
+            members, label='Importing {} {:<10}'.format(
+                mlist.list_id, name + 's')) as iterator:
+        import_roster(mlist, config_dict, iterator, role, action=action)
+
+
+def import_roster(mlist, config_dict, members, role, action=None):
     """Import members lists from a config.pck configuration dictionary.
 
     :param mlist: The mailing list.
@@ -553,9 +557,7 @@ def import_roster(mlist, config_dict, members, role, action=None,
     usermanager = getUtility(IUserManager)
     validator = getUtility(IEmailValidator)
     roster = mlist.get_roster(role)
-    ct = 0
     for email in members:
-        ct += 1
         # For owners and members, the emails can have a mixed case, so
         # lowercase them all.
         email = bytes_to_str(email).lower()
@@ -648,5 +650,3 @@ def import_roster(mlist, config_dict, members, role, action=None,
             member.preferences.receive_own_postings = not bool(prefs & 2)
             # DontReceiveDuplicates
             member.preferences.receive_list_copy = not bool(prefs & 256)
-        if verbose:
-            print('imported: {}'.format(ct), end='\r', file=sys.stderr)
