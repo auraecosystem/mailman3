@@ -41,7 +41,7 @@ class Deliver(VERPMixin, DecoratingMixin, PersonalizedMixin,
               IndividualDelivery):
     """Deliver one message to one recipient.
 
-    All current individualized features are avaialble to this
+    All current individualized features are available to this
     `IMailTransportAgentDelivery` instance:
 
     * VERP
