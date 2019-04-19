@@ -115,9 +115,13 @@ class SubscriptionService:
         if list_id is not None:
             q_address = q_address.filter(Member.list_id == list_id)
             q_user = q_user.filter(Member.list_id == list_id)
-        if role is not None:
-            q_address = q_address.filter(Member.role == role)
-            q_user = q_user.filter(Member.role == role)
+        if role:
+            if isinstance(role, list):
+                q_address = q_address.filter(Member.role.in_(tuple(role)))
+                q_user = q_user.filter(Member.role.in_(tuple(role)))
+            else:
+                q_address = q_address.filter(Member.role == role)
+                q_user = q_user.filter(Member.role == role)
         # Do a UNION of the two queries, sort the result and generate Members.
         return q_address.union(q_user).order_by(*order).from_self(Member)
 
