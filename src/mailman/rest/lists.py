@@ -42,7 +42,8 @@ from mailman.rest.post_moderation import HeldMessages
 from mailman.rest.sub_moderation import SubscriptionRequests
 from mailman.rest.uris import AListURI, AllListURIs
 from mailman.rest.validator import (
-    Validator, enum_list_validator, list_of_strings_validator, subscriber_validator)
+    Validator, enum_list_validator, list_of_strings_validator,
+    subscriber_validator)
 from public import public
 from zope.component import getUtility
 

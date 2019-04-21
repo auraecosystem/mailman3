@@ -116,7 +116,7 @@ class SubscriptionService:
             q_address = q_address.filter(Member.list_id == list_id)
             q_user = q_user.filter(Member.list_id == list_id)
         if role:
-            if isinstance(role, list):
+            if isinstance(role, (tuple, list)):
                 q_address = q_address.filter(Member.role.in_(role))
                 q_user = q_user.filter(Member.role.in_(role))
             else:

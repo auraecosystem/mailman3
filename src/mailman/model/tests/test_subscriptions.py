@@ -235,6 +235,25 @@ class TestSubscriptionService(unittest.TestCase):
         self.assertEqual(cm.exception.list_id, None)
         self.assertEqual(cm.exception.role, None)
 
+    def test_find_members_multiple_roles(self):
+        list1 = create_list('test1@example.com')
+        list2 = create_list('test2@example.com')
+        user1 = self._user_manager.create_user('user1@example.com')
+        user2 = self._user_manager.create_user('user2@example.com')
+        user3 = self._user_manager.create_user('user3@example.com')
+        set_preferred(user1)
+        set_preferred(user2)
+        set_preferred(user3)
+        list1.subscribe(user1, MemberRole.moderator)
+        list2.subscribe(user2, MemberRole.owner)
+        list1.subscribe(user3, MemberRole.member)
+        members = self._service.find_members(role=[MemberRole.moderator,
+                                                   MemberRole.owner])
+        users = [member.user for member in members]
+        self.assertEqual(len(users), 2)
+        self.assertIn(user1, users)
+        self.assertIn(user2, users)
+
     def test_leave_no_such_list(self):
         # Trying to leave a nonexistent list raises an exception.
         self.assertRaises(NoSuchListError, self._service.leave,

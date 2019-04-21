@@ -25,6 +25,7 @@ Bugs
 REST
 ----
 * Expose a user's preferred address using REST API. (Closes #240)
+* Allow filtering by multiple roles when searching for members and lists.
 
 
 3.2.2

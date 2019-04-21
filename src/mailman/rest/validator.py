@@ -82,24 +82,13 @@ class enum_list_validator:
     """Convert a list of enum value names into a list of enum values."""
 
     def __init__(self, enum_class, *, allow_blank=False):
-        self._enum_validator = enum_validator(enum_class, allow_blank=allow_blank)
+        self._enum_validator = enum_validator(enum_class,
+                                              allow_blank=allow_blank)
 
     def __call__(self, enum_list):
-        if isinstance(enum_list, list):
-            enum_result_list = []
-            try:
-                for enum_value in enum_list:
-                    enum_result_list.append(self._enum_validator(enum_value))
-            except ValueError:
-                raise
-            return enum_result_list
-        else:
-            return self._enum_validator(enum_list)
-
-    @property
-    def _accepted_values(self):
-        """Joined comma separated self._enum_class values"""
-        return self._enum_validator._accepted_values()
+        if not isinstance(enum_list, (list, tuple)):
+            enum_list = (enum_list,)
+        return [self._enum_validator(enum) for enum in enum_list]
 
 
 @public

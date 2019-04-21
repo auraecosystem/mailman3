@@ -23,8 +23,8 @@ from mailman.core.api import API30, API31
 from mailman.interfaces.action import Action
 from mailman.interfaces.usermanager import IUserManager
 from mailman.rest.validator import (
-    email_or_regexp_validator, email_validator, enum_validator,
-    integer_ge_zero_validator, list_of_emails_validator,
+    email_or_regexp_validator, email_validator, enum_list_validator,
+    enum_validator, integer_ge_zero_validator, list_of_emails_validator,
     list_of_strings_validator, subscriber_validator)
 from mailman.testing.layers import RESTLayer
 from zope.component import getUtility
@@ -105,6 +105,22 @@ class TestValidators(unittest.TestCase):
 
     def test_enum_validator_blank(self):
         self.assertEqual(enum_validator(Action, allow_blank=True)(''), None)
+
+    def test_enum_list_validator_valid(self):
+        self.assertEqual(enum_list_validator(Action)(['hold', 'accept']),
+                         [Action.hold, Action.accept])
+
+    def test_enum_list_validator_invalid(self):
+        self.assertRaises(ValueError,
+                          enum_list_validator(Action), ['hold', 'not-a-thing'])
+
+    def test_enum_list_validator_blank(self):
+        self.assertEqual(
+            enum_list_validator(Action, allow_blank=True)(['hold', '']),
+            [Action.hold, None])
+
+    def test_enum_list_validator_single(self):
+        self.assertEqual(enum_list_validator(Action)('hold'), [Action.hold])
 
     def test_list_of_emails_validator_valid(self):
         self.assertEqual(

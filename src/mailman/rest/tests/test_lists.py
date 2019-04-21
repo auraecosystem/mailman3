@@ -160,6 +160,37 @@ class TestFindLists(unittest.TestCase):
         self.assertEqual(cm.exception.reason,
                          'Invalid Parameter "subscriber": .')
 
+    def test_find_lists_with_multiple_roles(self):
+        # Test GET /lists/find with a valid subscriber and multiple valid
+        # roles.
+        with transaction():
+            list2 = create_list('test2@example.com')
+            list3 = create_list('test3@example.com')
+            create_list('test4@example.com')
+            anne_addr = self._user_manager.create_address('anne@example.com')
+            self._mlist.subscribe(anne_addr, role=MemberRole.owner)
+            list2.subscribe(anne_addr, role=MemberRole.moderator)
+            list3.subscribe(anne_addr, role=MemberRole.member)
+        # With role=[owner, moderator], two list will be returned.
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists/find',
+            {'subscriber': 'anne@example.com',
+             'role': ['owner', 'moderator']})
+        self.assertEqual(json['total_size'], 2)
+        lists = [json['entries'][0]['list_id'], json['entries'][1]['list_id']]
+        self.assertIn('test.example.com', lists)
+        self.assertIn('test2.example.com', lists)
+        # With role=[moderator, member], we should get the third instead of the
+        # first list.
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists/find',
+            {'subscriber': 'anne@example.com',
+             'role': ['moderator', 'member']})
+        self.assertEqual(json['total_size'], 2)
+        lists = [json['entries'][0]['list_id'], json['entries'][1]['list_id']]
+        self.assertIn('test2.example.com', lists)
+        self.assertIn('test3.example.com', lists)
+
 
 class TestLists(unittest.TestCase):
     """Test various aspects of mailing list resources."""

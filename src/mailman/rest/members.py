@@ -35,7 +35,7 @@ from mailman.rest.helpers import (
     created, etag, no_content, not_found, okay)
 from mailman.rest.preferences import Preferences, ReadOnlyPreferences
 from mailman.rest.validator import (
-    Validator, enum_validator, subscriber_validator)
+    Validator, enum_list_validator, enum_validator, subscriber_validator)
 from public import public
 from uuid import UUID
 from zope.component import getUtility
@@ -373,7 +373,7 @@ class FindMembers(_MemberBase):
         validator = Validator(
             list_id=str,
             subscriber=str,
-            role=enum_validator(MemberRole),
+            role=enum_list_validator(MemberRole),
             # Allow pagination.
             page=int,
             count=int,
