@@ -22,6 +22,7 @@
 # tests.  They're not exactly integration tests, but they do touch lots of
 # parts of the system.
 
+import pytest
 import unittest
 
 from mailman.app.lifecycle import create_list
@@ -66,16 +67,12 @@ class TestEmailToOwner(unittest.TestCase):
         self._pipelineq = make_testable_runner(PipelineRunner, 'pipeline')
         self._outq = make_testable_runner(OutgoingRunner, 'out')
 
+    @pytest.fixture(autouse=True)
+    def _setup_pytest(self, smtp_layer, lmtp_layer):
+        self.smtp_layer = smtp_layer
+        self.lmtp_layer = lmtp_layer
+
     def test_owners_get_email(self):
-        # XXX 2012-03-23 BAW: We can't use a layer here because we need both
-        # the SMTPLayer and LMTPLayer and these are incompatible.  There's no
-        # way to make zope.test* happy without causing errors or worse.  Live
-        # with this hack until we can rip all that layer crap out and use
-        # something like testresources.
-        def wait():
-            get_lmtp_client(quiet=True)
-        lmtpd = TestableMaster(wait)
-        lmtpd.start('lmtp')
         # Post a message to the list's -owner address, and all the owners will
         # get a copy of the message.
         lmtp = get_lmtp_client(quiet=True)
@@ -87,7 +84,6 @@ Message-ID: <ant>
 
 Can you help me?
 """)
-        lmtpd.stop()
         # There should now be one message sitting in the incoming queue.
         # Check that, then process it.  Don't use get_queue_messages() since
         # that will empty the queue.
@@ -105,7 +101,7 @@ Can you help me?
         # owners and moderators.  Of course, Bart is both an owner and a
         # moderator, so he'll get only one copy of the message.  Dave does not
         # get a copy of the message.
-        messages = sorted(SMTPLayer.smtpd.messages, key=itemgetter('x-rcptto'))
+        messages = sorted(self.smtp_layer.messages, key=itemgetter('x-rcptto'))
         self.assertEqual(len(messages), 3)
         self.assertEqual(messages[0]['x-rcptto'], 'anne@example.com')
         self.assertEqual(messages[1]['x-rcptto'], 'bart@example.com')

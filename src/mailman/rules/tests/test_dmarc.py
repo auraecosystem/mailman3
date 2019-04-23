@@ -18,6 +18,7 @@
 """Tests and mocks for DMARC rule."""
 
 import os
+import pytest
 import threading
 
 from contextlib import ExitStack
@@ -490,13 +491,8 @@ To: ant@example.com
 
 
 # New in Python 3.5.
-try:
-    from http import HTTPStatus
-except ImportError:
-    class HTTPStatus:
-        FORBIDDEN = 403
-        NOT_FOUND = 404
-        OK = 200
+
+from http import HTTPStatus
 
 
 # We need a web server to vend non-mailman: urls.
@@ -537,8 +533,23 @@ class HTTPLayer(ConfigLayer):
         cls._thread.join()
 
 
+@pytest.fixture(scope='class')
+def http_layer(config_initialize):
+    httpd = HTTPServer(('localhost', 8180), TestableHandler)
+    _thread = threading.Thread(target=httpd.serve_forever)
+    _thread.daemon = True
+    _thread.start()
+    wait_for_webservice('localhost', 8180)
+
+    yield
+
+    httpd.shutdown()
+    httpd.server_close()
+    _thread.join()
+
+
+@pytest.mark.usefixtures('http_layer')
 class TestSuffixList(TestCase):
-    layer = HTTPLayer
 
     def test_cached_copy_is_good(self):
         cache_path = os.path.join(config.VAR_DIR, dmarc.LOCAL_FILE_NAME)

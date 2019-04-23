@@ -59,7 +59,7 @@ from zope.component import getUtility
 
 TEST_TIMEOUT = datetime.timedelta(seconds=5)
 NL = '\n'
-
+testing = False
 
 @public
 class MockAndMonkeyLayer:
@@ -428,5 +428,4 @@ def is_testing():
     :return: True when in testing mode.
     :rtype: bool
     """
-    return (MockAndMonkeyLayer.testing_mode or
-            as_boolean(config.devmode.testing))
+    return testing

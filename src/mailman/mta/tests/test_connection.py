@@ -17,6 +17,7 @@
 
 """Test MTA connections."""
 
+import pytest
 import unittest
 
 from mailman.config import config
@@ -32,6 +33,10 @@ from unittest.mock import patch
 
 class TestConnection(unittest.TestCase):
     layer = SMTPLayer
+
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(self, smtp_layer):
+        self.smtp_layer = smtp_layer
 
     def test_authentication_error(self):
         # Logging in to the MTA with a bad user name and password produces a
@@ -60,7 +65,7 @@ To: bart@example.com
 Subject: aardvarks
 
 """)
-        self.assertEqual(self.layer.smtpd.get_authentication_credentials(),
+        self.assertEqual(self.smtp_layer.get_authentication_credentials(),
                          'AHRlc3R1c2VyAHRlc3RwYXNz')
 
     def test_sendmail_accepts_string(self):
@@ -117,14 +122,18 @@ To: bart@example.com
 Subject: aardvarks
 """
 
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(self, smtp_layer):
+        self.smtp_layer = smtp_layer
+
     def test_count_0(self):
         # So far, no connections.
-        self.assertEqual(self.layer.smtpd.get_connection_count(), 0)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 0)
 
     def test_count_1(self):
         self.connection.sendmail(
             'anne@example.com', ['bart@example.com'], self.msg_text)
-        self.assertEqual(self.layer.smtpd.get_connection_count(), 1)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 1)
 
     def test_count_2(self):
         self.connection.sendmail(
@@ -133,7 +142,7 @@ Subject: aardvarks
         self.connection.sendmail(
             'cate@example.com', ['dave@example.com'], self.msg_text)
         self.connection.quit()
-        self.assertEqual(self.layer.smtpd.get_connection_count(), 2)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 2)
 
     def test_count_2_no_quit(self):
         self.connection.sendmail(
@@ -141,7 +150,7 @@ Subject: aardvarks
         self.connection.sendmail(
             'cate@example.com', ['dave@example.com'], self.msg_text)
         self.connection.quit()
-        self.assertEqual(self.layer.smtpd.get_connection_count(), 1)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 1)
 
     def test_count_reset(self):
         self.connection.sendmail(

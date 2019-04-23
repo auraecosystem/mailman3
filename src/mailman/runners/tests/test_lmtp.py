@@ -18,6 +18,7 @@
 """Tests for the LMTP server."""
 
 import os
+import pytest
 import smtplib
 import unittest
 
@@ -31,6 +32,7 @@ from mailman.testing.layers import LMTPLayer
 from zope.component import getUtility
 
 
+@pytest.mark.usefixtures('lmtp_layer')
 class TestLMTP(unittest.TestCase):
     """Test various aspects of the LMTP server."""
 
@@ -291,6 +293,7 @@ Subject: This should be accepted.
         self.assertEqual(items[0].msgdata['listid'], 'test.example.com')
 
 
+@pytest.mark.usefixtures('lmtp_layer')
 class TestBugs(unittest.TestCase):
     """Test some LMTP related bugs."""
 

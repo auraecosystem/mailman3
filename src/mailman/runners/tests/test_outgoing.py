@@ -518,7 +518,7 @@ Message-Id: <first>
         retry_period = as_timedelta(config.mta.delivery_retry_period)
         deliver_until = datetime(2005, 8, 1, 7, 49, 23) + retry_period
         msgdata = dict(last_recip_count=2,
-                       deliver_until=deliver_until)
+                      deliver_until=deliver_until)
         self._outq.enqueue(self._msg, msgdata, listid='test.example.com')
         # Before the runner runs, several days pass.
         factory.fast_forward(retry_period.days + 1)

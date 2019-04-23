@@ -19,6 +19,7 @@
 
 
 import sys
+import pytest
 import unittest
 
 from contextlib import ExitStack
@@ -76,6 +77,7 @@ class TestInteract(unittest.TestCase):
         stderr = self._stderr.getvalue().splitlines()
         self.assertEqual(stderr[0], 'Welcome')
 
+    @pytest.mark.usefixtures('disabled_capsys')
     def test_interact_no_upframe(self):
         upframed = False                                         # noqa: F841
         fp = self._enter(NamedTemporaryFile('w', encoding='utf-8'))

@@ -18,6 +18,7 @@
 """Test the REST runner."""
 
 import os
+import pytest
 import signal
 import unittest
 
@@ -28,12 +29,14 @@ from mailman.testing.layers import RESTLayer
 class TestRESTRunner(unittest.TestCase):
     """Test the REST runner."""
 
-    layer = RESTLayer
+    @pytest.fixture(autouse=True)
+    def _rest_layer(self, rest_layer):
+        self.rest_layer = rest_layer
 
     def test_sighup_restart(self):
         # The REST runner must survive a SIGHUP.
         wait_for_webservice()
-        for pid in self.layer.server.runner_pids:
+        for pid in self.rest_layer.runner_pids:
             os.kill(pid, signal.SIGHUP)
         wait_for_webservice()
         # This should not raise an exception.  The best way to assert this is
