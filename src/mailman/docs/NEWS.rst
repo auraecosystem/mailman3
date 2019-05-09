@@ -21,12 +21,41 @@ Bugs
 * A list member with ``receive_list_copy`` set to ``False`` who is addressed in
   ``CC`` will now be removed from ``CC`` even if this results in no ``CC``.
   (Closes #575)
+* ``X-Mailman-Approved-At`` header now has correct timezone.  (Closes #584)
+* A spurious ``invalid FilterAction: discard. Treating as discard`` log
+  message is eliminated.  (Closes #592)
+* A post from a nonmember matching the legacy ``accept_these_nonmembers`` is
+  now subject to subsequent rules rather than accepted immediately.
+  (Closes #587)
+
+Command line
+------------
+* The ``mailman import21`` command now leaves only regexps in the legacy
+  ``*_these_nonmembers`` list attributes.  (Closes #588)
+* The ``mailman import21`` command now imports nonmember accept actions as
+  ``Action.defer`` rather than ``Action.accept``.  (Closes #579)
+* The ``mailman import21`` command now correctly imports ``*_these_nonmembers``
+  actions for nonmembers following a member in the list.  (closes #580)
+* The progress meter while ``mailman import21`` is importing rosters has been
+  shortened so it no longer wraps and scrolls.  (Closes #589)
 
 REST
 ----
 * Expose a user's preferred address using REST API. (Closes #240)
+* Expose `header_matches/find` API to find a list of ``HeaderMatches`` belonging
+  to a MailingList. (See !497)
+* Allow adding a comment when rejecting held messages. (Closes #594)
+* Fix a 500 error when creating a user with invalid email address. (Closes #263)
 * Allow filtering by multiple roles when searching for members and lists.
 
+Other
+-----
+* Add a new attribute ``tag`` to ``HeaderMatch`` to find and manage a set of
+  rules. (See !497)
+* Expired cached entries will be deleted efficiently. (Closes #462)
+* REST Runner now uses Gunicorn to run WSGI server instead of the standard
+  library wsgiref for better performance.
+* Add support for SMPTS/STARTTLS for connections to MTA. (See !508)
 
 3.2.2
 =====
