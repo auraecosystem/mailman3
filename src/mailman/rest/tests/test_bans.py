@@ -120,4 +120,4 @@ class TestBans(unittest.TestCase):
             '/bans/^[^@]+')
         self.assertEqual(json['self_link'],
                          'http://localhost:9001/3.0/lists/ant.example.com'
-                         '/bans/%5E%5B%5E%40%5D%2B')
+                         '/bans/1')

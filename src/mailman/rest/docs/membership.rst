@@ -1049,6 +1049,7 @@ issuing a GET request on the ``/bans`` child.
         email: banned@example.com
         http_etag: "..."
         list_id: ant.example.com
+        id: 1
         self_link: .../3.0/lists/ant.example.com/bans/1
     ...
 
@@ -1058,6 +1059,7 @@ You can always GET a single banned address.
     ...           '/bans/banned@example.com')
     email: banned@example.com
     http_etag: "..."
+    id: 1
     list_id: ant.example.com
     self_link: .../3.0/lists/ant.example.com/bans/1
 
@@ -1095,12 +1097,14 @@ Note that entries in the global bans do not have a ``list_id`` field.
     entry 0:
         email: banned@example.com
         http_etag: "..."
+        id: 1
         self_link: http://localhost:9001/3.0/bans/1
     ...
 
     >>> dump_json('http://localhost:9001/3.0/bans/banned@example.com')
     email: banned@example.com
     http_etag: "..."
+    id: 1
     self_link: http://localhost:9001/3.0/bans/1
 
 As with list-centric bans, you can delete a global ban.
