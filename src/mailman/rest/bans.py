@@ -38,24 +38,29 @@ class _BannedBase:
             base_location = ''
         else:
             base_location = 'lists/{}/'.format(self._mlist.list_id)
+
+        ban_id = self.ban_manager.get_ban_id(email)
         if email.startswith('^'):
             email = quote_plus(email)
-        return self.api.path_to('{}bans/{}'.format(base_location, email))
+        return self.api.path_to('{}bans/{}'.format(
+            base_location, ban_id if ban_id != -1 else email))
 
 
 @public
 class BannedEmail(_BannedBase):
     """A banned email."""
 
-    def __init__(self, mlist, email):
+    def __init__(self, mlist, email, id=''):
         super().__init__(mlist)
         self._email = email
+        self._id = id
 
     def on_get(self, request, response):
         """Get a banned email."""
         if self.ban_manager.is_banned(self._email):
+            ban = self.ban_manager.get(self._email)
             resource = dict(
-                email=self._email,
+                email=ban.email,
                 self_link=self._location(self._email),
                 )
             if self._mlist is not None:
