@@ -107,6 +107,7 @@ class IBanManager(Interface):
         :return: The unique ID of the ban in database. -1 if not exist.
         :rtype: int
         """
+
     def get(pattern):
         """ Check whether the given pattern is banned and return the object.
 

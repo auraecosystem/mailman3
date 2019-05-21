@@ -50,10 +50,9 @@ class _BannedBase:
 class BannedEmail(_BannedBase):
     """A banned email."""
 
-    def __init__(self, mlist, email, id=''):
+    def __init__(self, mlist, email):
         super().__init__(mlist)
         self._email = email
-        self._id = id
 
     def on_get(self, request, response):
         """Get a banned email."""
@@ -62,6 +61,7 @@ class BannedEmail(_BannedBase):
             resource = dict(
                 email=ban.email,
                 self_link=self._location(self._email),
+                id=ban.id
                 )
             if self._mlist is not None:
                 resource['list_id'] = self._mlist.list_id
@@ -86,6 +86,7 @@ class BannedEmails(_BannedBase, CollectionMixin):
         """See `CollectionMixin`."""
         resource = dict(
             email=ban.email,
+            id=ban.id,
             self_link=self._location(ban.email),
             )
         if ban.list_id is not None:
