@@ -25,7 +25,7 @@ from mailman.database.types import SAUnicode
 from mailman.interfaces.bans import IBan, IBanManager
 from mailman.utilities.queries import QuerySequence
 from public import public
-from sqlalchemy import Column, Integer, or_, and_
+from sqlalchemy import and_, Column, Integer, or_
 from zope.interface import implementer
 
 
@@ -81,7 +81,7 @@ class BanManager:
             # specific email address first.
             bans = store.query(Ban).filter(
                 and_(or_(Ban.email == email, Ban.id == email),
-                     Ban.list_id == None))
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return True
             # And now look for global pattern bans.
@@ -100,7 +100,7 @@ class BanManager:
             # Try global bans next.
             bans = store.query(Ban).filter(
                 and_(or_(Ban.email == email, Ban.id == email),
-                     Ban.list_id == None))
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return True
             # Now try specific mailing list bans, but with a pattern.
@@ -125,7 +125,7 @@ class BanManager:
             # specific email address first.
             bans = store.query(Ban).filter(
                 and_(or_(Ban.email == pattern, Ban.id == pattern),
-                     Ban.list_id == None))
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return bans[0].id
         else:
@@ -138,7 +138,7 @@ class BanManager:
             # Try global bans next.
             bans = store.query(Ban).filter(
                 and_(or_(Ban.email == pattern, Ban.id == pattern),
-                     Ban.list_id == None))
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return bans[0].id
         return -1
@@ -151,7 +151,7 @@ class BanManager:
             # specific email address first.
             bans = store.query(Ban).filter(
                 and_(or_(Ban.email == pattern, Ban.id == pattern),
-                     Ban.list_id == None))
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return bans[0]
         else:
@@ -164,7 +164,7 @@ class BanManager:
             # Try global bans next.
             bans = store.query(Ban).filter(
                 and_(or_(Ban.email == pattern, Ban.id == pattern),
-                     Ban.list_id == None))
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return bans[0]
         return None
