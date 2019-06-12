@@ -25,10 +25,10 @@ GNU Mailman 3 consists of a `suite of programs`_ that work together:
 Only the Core is required.  You can write or integrate your own web user
 interface or archiver that speaks to the Core over its REST API.  The REST API
 is a pure HTTP-based API so you don't *have* to use Python, or even our
-official bindings.  And you can deploy whatever components you want using
-whatever mechanisms you want.
+official bindings.  It can be deployed using any components and mechanisms of your
+preference.
 
-But we really like Postorius and HyperKitty and hope you will too!
+But, we really like Postorius and HyperKitty and hope you will too!
 
 
 Copyright
@@ -38,7 +38,7 @@ Copyright 1998-2018 by the Free Software Foundation, Inc.
 
 This file is part of GNU Mailman.
 
-GNU Mailman is free software: you can redistribute it and/or modify it under
+GNU Mailman is a free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
 Foundation, either version 3 of the License, or (at your option) any later
 version.
@@ -63,15 +63,15 @@ History
 =======
 
 Mailman was originally developed by John Viega in the mid-1990s.  Subsequent
-development (through version 1.0b3) was by Ken Manheimer.  Further work
+development (through version 1.0b3) was done by Ken Manheimer.  Further work
 towards the 1.0 final release was a group effort, with the core contributors
 being: Barry Warsaw, Ken Manheimer, Scott Cotton, Harald Meland, and John
-Viega.  Since version 1.0 the project has been led by Barry Warsaw with
-contributions from many; see the `ACKNOWLEDGMENTS`_ file for details.  Jeremy
+Viega.  Since version 1.0, the project has been led by Barry Warsaw with
+contributions from many; see the `ACKNOWLEDGEMENTS`_ file for details.  Jeremy
 Hylton helped considerably with the Pipermail code in Mailman 2.0.  Mailman
 2.1 is primarily maintained by Mark Sapiro, with previous help by Tokio
 Kikuchi (RIP).  Barry Warsaw is the lead developer on Mailman 3.  Aurélien
-Bompard and Florian Fuchs lead development of Postorius and HyperKitty.
+Bompard and Florian Fuchs lead the development of Postorius and HyperKitty.
 Abhilash Raj is a core developer contributing to all the bits and maintains
 the CI infrastructure.
 
