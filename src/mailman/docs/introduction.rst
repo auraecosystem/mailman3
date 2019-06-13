@@ -38,7 +38,7 @@ Copyright 1998-2018 by the Free Software Foundation, Inc.
 
 This file is part of GNU Mailman.
 
-GNU Mailman is a free software: you can redistribute it and/or modify it under
+GNU Mailman is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
 Foundation, either version 3 of the License, or (at your option) any later
 version.
@@ -54,9 +54,9 @@ GNU Mailman.  If not, see <https://www.gnu.org/licenses/>.
 Spelling
 ========
 
-The name of this software is spelled `Mailman` with a leading capital `M`
-but with a lower case second `m`.  Any other spelling is incorrect.  Its full
-name is `GNU Mailman` but is often referred colloquially as `Mailman`.
+The name of this software is spelled `Mailman`_ with a leading capital `M`_
+but with a lower case second `m`_.  Any other spelling is incorrect.  Its full
+name is `GNU Mailman`_ but is often referred colloquially as `Mailman`_.
 
 
 History
@@ -70,10 +70,8 @@ Viega.  Since version 1.0, the project has been led by Barry Warsaw with
 contributions from many; see the `ACKNOWLEDGEMENTS`_ file for details.  Jeremy
 Hylton helped considerably with the Pipermail code in Mailman 2.0.  Mailman
 2.1 is primarily maintained by Mark Sapiro, with previous help by Tokio
-Kikuchi (RIP).  Barry Warsaw is the lead developer on Mailman 3.  Aurélien
+Kikuchi (RIP).  Abhilash Raj is the lead developer on Mailman 3.  Aurélien
 Bompard and Florian Fuchs lead the development of Postorius and HyperKitty.
-Abhilash Raj is a core developer contributing to all the bits and maintains
-the CI infrastructure.
 
 
 Project details
