@@ -41,20 +41,13 @@ class Bouncer:
         pass
 
 
-@click.command(
-    cls=I18nCommand,
-    help=_("""\
-    Import Mailman 2.1 list data'.  Requires the fully-qualified name of the
-    list to import and the path to the Mailman 2.1 pickle file."""))
-@click.argument('listspec')
-@click.argument(
-    'pickle_file', metavar='PICKLE_FILE',
-    type=click.File(mode='rb'))
-@click.pass_context
-def import21(ctx, listspec, pickle_file):
-    mlist = getUtility(IListManager).get(listspec)
-    if mlist is None:
-        ctx.fail(_('No such list: $listspec'))
+@public
+def import_list(mlist, pickle_file, dry_run=False):
+    """Import the config for the mlist from pickle_file.
+
+    :param mlist: MalingList instance to import config to.
+    :param pickle_file: Open pickle file to import config from.
+    """
     with ExitStack() as resources:
         resources.enter_context(hacked_sys_modules('Mailman.Bouncer', Bouncer))
         resources.enter_context(transaction())
@@ -65,18 +58,39 @@ def import21(ctx, listspec, pickle_file):
             except EOFError:
                 break
             except pickle.UnpicklingError:
-                ctx.fail(
+                print(
                     _('Not a Mailman 2.1 configuration file: $pickle_file'))
+                return False
             else:
                 if not isinstance(config_dict, dict):
                     print(_('Ignoring non-dictionary: {0!r}').format(
                         config_dict), file=sys.stderr)
                     continue
+                if dry_run:
+                    print(_('Skipping importing of config due to --dry-run'))
+                    return True
                 try:
                     import_config_pck(mlist, config_dict)
                 except Import21Error as error:
                     print(error, file=sys.stderr)
-                    sys.exit(1)
+                    return False
+
+
+@click.command(
+    cls=I18nCommand,
+    help=_("""\
+    Import Mailman 2.1 list data.  Requires the fully-qualified name of the
+    list to import and the path to the Mailman 2.1 pickle file."""))
+@click.argument('listspec')
+@click.argument(
+    'pickle_file', metavar='PICKLE_FILE',
+    type=click.File(mode='rb'))
+@click.pass_context
+def import21(ctx, listspec, pickle_file):
+    mlist = getUtility(IListManager).get(listspec)
+    if mlist is None:
+        ctx.fail(_('No such list: $listspec'))
+    import_list(mlist, pickle_file)
 
 
 @public
