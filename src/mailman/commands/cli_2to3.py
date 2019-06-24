@@ -1,4 +1,4 @@
-# Copyright (C) 2010-2019 by the Free Software Foundation, Inc.
+# Copyright (C) 2019 by the Free Software Foundation, Inc.
 #
 # This file is part of GNU Mailman.
 #
@@ -33,6 +33,10 @@ from mailman.utilities.options import I18nCommand
 from public import public
 from zope.component import getUtility
 from zope.interface import implementer
+
+
+# Template command to import archives into Hyperkitty.
+HK_IMPORT_CMD = '{django_command} hyperkitty_import -l {listname} {mbox_path}'
 
 
 def get_all_lists(bin_path):
@@ -98,6 +102,18 @@ def verbose_print(verbose, value):
         print(value)
 
 
+def get_mbox_path(ml, var_path):
+    """Get full path to mbox file to import.
+
+    :param ml: The mailing list to get mbox archives for.
+    :param var_path: The var_prefix configuration in Mailman 2.1.
+    """
+    mbox_path = os.path.join(var_path, 'archives', '{}.mbox'.format(ml))
+    if os.path.exists(mbox_path):
+        return mbox_path + '/*'
+    return None
+
+
 @click.command(
     cls=I18nCommand,
     help=_("""\
@@ -144,9 +160,15 @@ def verbose_print(verbose, value):
               help=_("""Do not make any changes, just emulate the import
                      process to check everything works okay except the actual
                      config import and deleting."""))
+@click.option('--django-admin-command',
+              help=_("""Full command to invoke `django-admin`
+                     (or `python manage.py`) for the installation of Hyperkitty
+                     so that a list of commands to be run for import of
+                     archives can be created."""))
 @click.pass_context
 def import2to3(ctx, domain, create_domain, mailman2_bin_path,
-               mailman2_var_path, lists, delete, verbose, dry_run):
+               mailman2_var_path, lists, delete, verbose, dry_run,
+               django_admin_command):
     # First, get the var directory for Mailman 2 using `mailman-config`
     # command.
     if not mailman2_var_path:
@@ -229,6 +251,17 @@ def import2to3(ctx, domain, create_domain, mailman2_bin_path,
     click.secho('Failed to import {} lists.'.format(len(failed)), color='red')
     for ml, reason in failed:
         click.secho('{} - {}'.format(ml, str(reason)))
+
+    print(_('To import the archives, run the following commands:'))
+    missing = []
+    for ml in success:
+        mbox_path = get_mbox_path(ml, mailman2_var_path)
+        if mbox_path is not None:
+            print(HK_IMPORT_CMD.format(django_command=django_admin_command,
+                                       listname='{}@{}'.format(ml, domain),
+                                       mbox_path=mbox_path))
+        else:
+            missing.append(ml)
 
 
 @public
