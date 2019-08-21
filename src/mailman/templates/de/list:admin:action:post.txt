@@ -1,5 +1,5 @@
 Ihre Einwilligung als Administrator ist für folgende Nachricht
-and die Mailingliste nötig:
+an die Mailingliste nötig:
 
     Liste:    $listname
     Absender: $sender_email

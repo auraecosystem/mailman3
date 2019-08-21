@@ -1,4 +1,4 @@
-Ihre Nachricht and die Mailingliste $listname wurde mit folgender Begründung 
+Ihre Nachricht an die Mailingliste $listname wurde mit folgender Begründung 
 abgelehnt:
 
 $reasons
