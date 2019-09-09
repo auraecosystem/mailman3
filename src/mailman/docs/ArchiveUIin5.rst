@@ -6,7 +6,7 @@ Set up the archive ui in five minutes
    This document is way out of date.  If you have access to the Web,
    the most recent explanation of setting up a full Mailman 3 system,
    including Postorius and HyperKitty, is the `Development Setup Guide`_ at
-   `FedoraHosted`_.  If you must work offline, this document may be of some
+   `GitLab`_.  If you must work offline, this document may be of some
    use, but be careful.
 
 The `hyperkitty`_ application aims at providing an interface to visualize and
@@ -96,9 +96,9 @@ Running hyperkitty
     % python manage.py runserver
 
 
-.. _`Development Setup Guide`: https://fedorahosted.org/hyperkitty/wiki/DevelopmentSetupGuide
-.. _`FedoraHosted`: https://fedorahosted.org/
-.. _`hyperkitty`: https://fedorahosted.org/hyperkitty/
+.. _`Development Setup Guide`: http://docs.mailman3.org/en/latest/devsetup.html
+.. _`GitLab`: https://gitlab.com/
+.. _`hyperkitty`: https://gitlab.com/mailman/hyperkitty
 .. _`Django`: http://djangoproject.org/
 .. _`notmuch mail indexer`: http://notmuchmail.org
 .. _`bunch`: http://pypi.python.org/pypi/bunch
