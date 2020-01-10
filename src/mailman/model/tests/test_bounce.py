@@ -184,8 +184,9 @@ Message-Id: <first>
         # Now, process the events and check that user is disabled.
         for event in events:
             self._processor.process_event(event)
-
-        self.assertEqual(member.bounce_score, 2)
+        # The first event scores 1 and disables delivery.  The second is
+        # not processed because delivery is already disabled.
+        self.assertEqual(member.bounce_score, 1)
         self.assertEqual(
             member.preferences.delivery_status, DeliveryStatus.by_bounces)
 
