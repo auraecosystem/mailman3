@@ -262,6 +262,7 @@ class BounceProcessor:
                       member.mailing_list.display_name)
 
             send_user_disable_warning(
-                member.mailing_list, member.address, member.preferred_language)
+                member.mailing_list, member.address.email,
+                member.preferred_language)
             member.total_warnings_sent += 1
             member.last_warning_sent = now()

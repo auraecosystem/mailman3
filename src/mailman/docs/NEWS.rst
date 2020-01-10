@@ -37,6 +37,8 @@ Bugs
 * Bouncing member is not removed until
   ``bounce_you_are_disabled_warnings_interval`` after the last warning was
   sent.  (Closes #664)
+* Fixed recipient address in delivery disabled by bounce notice to the user.
+  (Closes #665)
 
 REST
 ----

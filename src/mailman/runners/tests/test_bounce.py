@@ -357,8 +357,7 @@ Message-Id: <first>
         self.assertEqual(owner_notif.msg['Subject'],
                          "anne@example.com's subscription disabled on Test")
 
-        self.assertEqual(disable_notice.msg['to'].email,
-                         'anne@example.com')
+        self.assertEqual(disable_notice.msg['to'], 'anne@example.com')
         self.assertEqual(
             str(disable_notice.msg['subject']),
             'Your subscription for Test mailing list has been disabled')
@@ -381,6 +380,24 @@ Message-Id: <first>
             'Your subscription for Test mailing list has been disabled')
         self.assertEqual(anne.total_warnings_sent, 2)
         self.assertEqual(anne.last_warning_sent.day, now().day)
+
+    def test_events_bounce_already_disabled(self):
+        # A bounce received for an already disabled member is only logged.
+        anne = self._subscribe_and_add_bounce_event(
+            'anne@example.com', subscribe=False, create=False)
+        self._mlist.bounce_score_threshold = 3
+        anne.bounce_score = 3
+        anne.preferences.delivery_status = DeliveryStatus.by_bounces
+        anne.total_warnings_sent = 1
+        anne.last_warning_sent = now() - timedelta(days=3)
+        mark = LogFileMark('mailman.bounce')
+        self._runner.run()
+        get_queue_messages('virgin', expected_count=0)
+        self.assertEqual(anne.total_warnings_sent, 1)
+        self.assertIn(
+           'Residual bounce received for member anne@example.com '
+           'on list test.example.com.', mark.read()
+           )
 
     def test_events_membership_removal(self):
         self._mlist.bounce_notify_owner_on_removal = True
