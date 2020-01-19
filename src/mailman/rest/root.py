@@ -18,9 +18,11 @@
 """The root of the REST API."""
 
 from mailman.config import config
-from mailman.core.api import API30, API31
+from mailman.core.api import API30, API31, GraphAPI
 from mailman.core.constants import system_preferences
 from mailman.core.system import system
+from mailman.graphql.schema import schema
+from mailman.graphql.api import GraphQLAPI
 from mailman.interfaces.listmanager import IListManager
 from mailman.model.uid import UID
 from mailman.rest.addresses import AllAddresses, AnAddress
@@ -67,6 +69,12 @@ class Root:
         # versions of JavaScript.
         context['api'] = API31
         return TopLevel()
+
+    @child('graphql')
+    def graphql(self, context, segments):
+        # Plugging in GraphQL into the API.
+        context['api'] = GraphAPI
+        return GraphQLAPI(schema=schema, db_session=config.db.store)
 
 
 @public

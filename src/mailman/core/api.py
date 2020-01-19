@@ -83,3 +83,11 @@ class API31:
         if isinstance(uuid, UUID):
             return uuid
         return UUID(hex=uuid)
+
+@public
+@implementer(IAPI)
+class GraphAPI:
+
+    version = '0.1'
+    version_info = (0, 1)
+
