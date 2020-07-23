@@ -101,8 +101,7 @@ class TestJoin(unittest.TestCase):
                               results)
         self.assertIn(
             'Confirmation email sent to Bob Dylan <bob@example.com>',
-            str(results)
-        )
+            str(results))
 
     def test_join_other_bogus(self):
         # Try to subscribe a bogus different address via join.

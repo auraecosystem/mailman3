@@ -61,8 +61,7 @@ class Join:
     # XXX 2012-02-29 BAW: DeliveryMode.summary is not yet supported.
     argument_description = (
         '[digest=<no|mime|plain>] '
-        '[address=<user@example.com|"User Name <user@example.com>">]'
-        )
+        '[address=<user@example.com|"User Name <user@example.com>">]')
     description = _("""\
 You will be asked to confirm your subscription request and you may be issued a
 provisional password.
