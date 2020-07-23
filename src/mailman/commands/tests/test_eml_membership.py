@@ -97,9 +97,12 @@ class TestJoin(unittest.TestCase):
         msg['From'] = 'anne@example.com'
         results = Results()
         self._command.process(self._mlist, msg, {},
-                              ('address=\"Bob Dylan <bob@example.com>\"',), results)
-        self.assertIn('Confirmation email sent to Bob Dylan <bob@example.com>',
-                      str(results))
+                              ('address=\"Bob Dylan <bob@example.com>\"',),
+                              results)
+        self.assertIn(
+            'Confirmation email sent to Bob Dylan <bob@example.com>',
+            str(results)
+        )
 
     def test_join_other_bogus(self):
         # Try to subscribe a bogus different address via join.
