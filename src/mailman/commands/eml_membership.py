@@ -60,7 +60,7 @@ class Join:
     name = 'join'
     # XXX 2012-02-29 BAW: DeliveryMode.summary is not yet supported.
     argument_description = ('[digest=<no|mime|plain>] '
-                            '[address=user@example.com]')
+                            '[address=<user@example.com|"User Name <user@example.com>">]')
     description = _("""\
 You will be asked to confirm your subscription request and you may be issued a
 provisional password.
@@ -81,7 +81,8 @@ other than the sender of the command.
         if not address:
             display_name, email = parseaddr(msg['from'])
         else:
-            display_name, email = ('', address)
+            #Accept quoted parameters
+            display_name, email = parseaddr(address.strip('\"'))
         # Address could be None or the empty string.
         if not email:
             email = msg.sender
