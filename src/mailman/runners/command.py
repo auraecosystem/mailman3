@@ -120,7 +120,7 @@ class CommandFinder:
             if type(line) is str:
                 current_line = line
             else:
-                current_line = line.decode('utf-8');
+                current_line = line.decode('utf-8')
             # handle arguments as words, words with words parameters
             # and words with quoted parameters
             parts = re.findall(r"\w+(?:=(?:\".*?\"|[^\s]+))?", current_line)
