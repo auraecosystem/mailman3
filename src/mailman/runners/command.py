@@ -118,8 +118,8 @@ class CommandFinder:
             self.processed_lines.append(line)
             # handle arguments as words, words with words parameters
             # and words with quoted parameters
-            parts = re.findall(r"\w+(?:=(?:\".*?\"|[^\s]+))?",
-                               line.decode('utf-8'))
+            current_line = (type(line) is str) ? line : line.decode('utf-8');
+            parts = re.findall(r"\w+(?:=(?:\".*?\"|[^\s]+))?", current_line)
             if len(parts) == 0:
                 continue
             # Ensure that all the parts are unicodes.  Since we only accept
