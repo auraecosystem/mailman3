@@ -116,9 +116,13 @@ class CommandFinder:
         while self.command_lines:
             line = self.command_lines.pop(0)
             self.processed_lines.append(line)
+            # make sure the line is string for regex findall
+            if type(line) is str:
+                current_line = line
+            else:
+                current_line = line.decode('utf-8');
             # handle arguments as words, words with words parameters
             # and words with quoted parameters
-            current_line = (type(line) is str) ? line : line.decode('utf-8');
             parts = re.findall(r"\w+(?:=(?:\".*?\"|[^\s]+))?", current_line)
             if len(parts) == 0:
                 continue
