@@ -83,7 +83,7 @@ other than the sender of the command.
             display_name, email = parseaddr(msg['from'])
         else:
             # Accept quoted parameters
-            display_name, email = parseaddr(address.strip('\"'))
+            display_name, email = parseaddr(address.strip('"\''))
         # Address could be None or the empty string.
         if not email:
             email = msg.sender
