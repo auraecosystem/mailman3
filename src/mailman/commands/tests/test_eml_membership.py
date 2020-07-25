@@ -97,7 +97,7 @@ class TestJoin(unittest.TestCase):
         msg['From'] = 'anne@example.com'
         results = Results()
         self._command.process(self._mlist, msg, {},
-                              ('address=\"Bob Dylan <bob@example.com>\"',),
+                              ('address="Bob Dylan <bob@example.com>"',),
                               results)
         self.assertIn(
             'Confirmation email sent to Bob Dylan <bob@example.com>',
