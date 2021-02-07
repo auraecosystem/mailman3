@@ -19,6 +19,7 @@
 
 import os
 import sys
+import json
 import time
 import uuid
 import shutil
@@ -27,8 +28,10 @@ import socket
 import logging
 import smtplib
 import datetime
+import functools
 import threading
 
+from collections import defaultdict
 from contextlib import contextmanager, suppress
 from email import message_from_bytes, message_from_string
 from lazr.config import as_timedelta
@@ -42,8 +45,11 @@ from mailman.interfaces.styles import IStyleManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.digest import DigestRunner
 from mailman.utilities.mailbox import Mailbox
+from pathlib import Path
 from public import public
 from requests import request
+from sqlalchemy import event as sa_event
+from sqlalchemy.engine import Engine
 from unittest import mock
 from urllib.error import HTTPError
 from zope import event
@@ -272,6 +278,85 @@ def wait_for_webservice(hostname=None, port=None):
         raise RuntimeError('Connection refused')
 
 
+#: Global variable that stores a mapping of URL/endpoint to number of SQL
+#: queries SA runs for this API endpoint.
+database_counter = defaultdict(list)
+
+
+def write_database_counter(data, filename='mailman-database-counter.json'):
+    """Merge data with contents of filename and write back to filename.
+
+    :param filename: The path to the file to read/write data.
+    :type filename: str
+    :param data: Data to write to filename.
+    :type data: Dict[str, List[int]]
+    """
+    global database_counter
+    existing_data = {}
+    if Path(filename).exists():
+        with open(filename) as fd:
+            try:
+                existing_data = json.load(fd)
+            except json.JSONDecodeError:
+                pass
+
+    for key, value in data.items():
+        if key in existing_data:
+            existing_data[key].extend(value)
+        else:
+            existing_data[key] = value
+
+    with open(filename, 'w') as fd:
+        fd.write(json.dumps(existing_data))
+
+
+def count_database_connections(fn):
+    """A decorator that counts total number of database queries.
+
+
+    The purpose of this decorator is to count the total number of database
+    queries made during the executable of the function it wraps. It is right
+    now meant to wrap `call_api`, only because it picks the first argument to
+    it as the URL. Otherwise, rest of the code is generic.
+
+    Also, it is a no-op outside the testsuite.
+    """
+    count = 0
+
+    # Install the event listener that counts the database queries.
+    @sa_event.listens_for(Engine, 'before_cursor_execute', retval=True)
+    def count_statements(
+            conn, cursor, statement, parameters, context, exectutemany):
+        nonlocal count
+        count += 1
+        return statement, parameters
+
+    # Add the count to a global var (database_counter) and then reset the value
+    # of count.
+    @functools.wraps(fn)
+    def wrapper(*args, **kw):
+        nonlocal count
+        # args[0] shouldn't raise KeyError because url is a required argument.
+        url = kw.get('url') or args[0]
+
+        if 'method' in kw:
+            method = kw.get('method')
+        elif 'data' in kw:
+            method = 'POST'
+        else:
+            method = 'GET'
+        key = f'{method}:{url}'
+
+        database_counter[key].append(count)
+        write_database_counter(database_counter)
+        count = 0
+        res = fn(*args, **kw)
+        return res
+
+    return wrapper
+
+
+@count_database_connections
 @public
 def call_api(url, data=None, method=None, username=None, password=None,
              headers=None, json=None):
@@ -309,6 +394,7 @@ def call_api(url, data=None, method=None, username=None, password=None,
     basic_auth = (
         (config.webservice.admin_user if username is None else username),
         (config.webservice.admin_pass if password is None else password))
+
     response = request(
         method, url, data=data, auth=basic_auth, headers=headers, json=json)
     # For backward compatibility with existing doctests, turn non-2xx response
