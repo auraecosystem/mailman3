@@ -303,6 +303,7 @@ def write_database_counter(data, filename='mailman-database-counter.json'):
     for key, value in data.items():
         if key in existing_data:
             existing_data[key].extend(value)
+            existing_data[key] = list(set(existing_data[key]))
         else:
             existing_data[key] = value
 
