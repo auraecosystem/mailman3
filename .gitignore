@@ -12,4 +12,4 @@ dist
 venv
 *.mo
 *.po~
-/mailman-database-counter.json
+/.mailman-database-counter.json

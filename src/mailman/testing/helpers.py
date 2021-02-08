@@ -283,7 +283,7 @@ def wait_for_webservice(hostname=None, port=None):
 database_counter = defaultdict(list)
 
 
-def write_database_counter(data, filename='mailman-database-counter.json'):
+def write_database_counter(data, filename='.mailman-database-counter.json'):
     """Merge data with contents of filename and write back to filename.
 
     :param filename: The path to the file to read/write data.
