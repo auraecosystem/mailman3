@@ -23,8 +23,7 @@ from mailman.database.types import SAUnicode, UUID
 from mailman.interfaces.address import (
     AddressAlreadyLinkedError, AddressNotLinkedError)
 from mailman.interfaces.user import (
-    IUser, PasswordChangeEvent, UnverifiedAddressError,
-    UserDisplayNameChangeEvent)
+    IUser, PasswordChangeEvent, UnverifiedAddressError)
 from mailman.model.address import Address
 from mailman.model.member import Member
 from mailman.model.preferences import Preferences
@@ -50,7 +49,7 @@ class User(Model):
     __tablename__ = 'user'
 
     id = Column(Integer, primary_key=True)
-    _display_name = Column(SAUnicode)
+    display_name = Column(SAUnicode)
     _password = Column('password', SAUnicode)
     _user_id = Column(UUID, index=True)
     _created_on = Column(DateTime)
@@ -82,7 +81,7 @@ class User(Model):
         assert store.query(User).filter_by(_user_id=user_id).count() == 0, (
             'Duplicate user id {}'.format(user_id))
         self._user_id = user_id
-        self._display_name = ('' if display_name is None else display_name)
+        self.display_name = ('' if display_name is None else display_name)
         if preferences is not None:
             store.add(preferences)
             self.preferences = preferences
@@ -102,15 +101,6 @@ class User(Model):
     def created_on(self):
         """See `IUser`."""
         return self._created_on
-
-    @property
-    def display_name(self):
-        return self._display_name
-
-    @display_name.setter
-    def display_name(self, new_display_name):
-        self._display_name = new_display_name
-        notify(UserDisplayNameChangeEvent(self))
 
     @property
     def password(self):

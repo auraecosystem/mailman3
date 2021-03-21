@@ -101,4 +101,7 @@ class TestAddress(unittest.TestCase):
         self.assertEqual(self._address.display_name, "James Person")
         # change display_name test
         self._address.display_name = "Carl Johnson"
-        self.assertEqual(self._address.display_name, "Carl Johnson")
+        # get new reference
+        self._newaddress = self._usermgr.get_address(
+            "JamesJhonson@example.com")
+        self.assertEqual(self._newaddress.display_name, "Carl Johnson")

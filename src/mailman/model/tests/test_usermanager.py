@@ -132,8 +132,10 @@ class TestUserManager(unittest.TestCase):
         # Successfull name change test
         self._usermanager.update_display_name(
             "CarlJson@example.com", "Jhonny Harris")
-        self.assertEqual(user.display_name, "Jhonny Harris")
-        self.assertEqual(address.display_name, "Jhonny Harris")
+        newuser = self._usermanager.get_user("CarlJson@example.com")
+        newaddress = self._usermanager.get_address("CarlJson@example.com")
+        self.assertEqual(newuser.display_name, "Jhonny Harris")
+        self.assertEqual(newaddress.display_name, "Jhonny Harris")
         # Unsuccesfull name change
         # The email does not exist, this should return False
         self.assertEqual(

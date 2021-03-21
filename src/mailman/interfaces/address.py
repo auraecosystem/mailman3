@@ -82,18 +82,6 @@ class AddressVerificationEvent:
 
 
 @public
-class AddressDisplayNameChangeEvent:
-    """Event which gets triggered when a address changes their display name."""
-
-    def __init__(self, address):
-        self.address = address
-
-    def __str__(self):
-        return '<{} {}>'.format(
-            self.__class__.__name__, self.address.display_name)
-
-
-@public
 class IAddress(Interface):
     """Email address related information."""
 

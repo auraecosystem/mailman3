@@ -21,8 +21,7 @@ from email.utils import formataddr
 from mailman.database.model import Model
 from mailman.database.types import SAUnicode
 from mailman.interfaces.address import (
-    AddressDisplayNameChangeEvent, AddressVerificationEvent,
-    IAddress, IEmailValidator)
+    AddressVerificationEvent, IAddress, IEmailValidator)
 from mailman.utilities.datetime import now
 from public import public
 from sqlalchemy import Column, DateTime, ForeignKey, Integer
@@ -42,7 +41,7 @@ class Address(Model):
     id = Column(Integer, primary_key=True)
     email = Column(SAUnicode, index=True, unique=True)
     _original = Column(SAUnicode)
-    _display_name = Column(SAUnicode)
+    display_name = Column(SAUnicode)
     _verified_on = Column('verified_on', DateTime)
     registered_on = Column(DateTime)
 
@@ -57,13 +56,13 @@ class Address(Model):
         getUtility(IEmailValidator).validate(email)
         lower_case = email.lower()
         self.email = lower_case
-        self._display_name = display_name
+        self.display_name = display_name
         self._original = (None if lower_case == email else email)
         self.registered_on = now()
 
     def __str__(self):
         addr = (self.email if self._original is None else self._original)
-        return formataddr((self._display_name, addr))
+        return formataddr((self.display_name, addr))
 
     def __repr__(self):
         verified = ('verified' if self.verified_on else 'not verified')
@@ -78,15 +77,6 @@ class Address(Model):
     @property
     def verified_on(self):
         return self._verified_on
-
-    @property
-    def display_name(self):
-        return self._display_name
-
-    @display_name.setter
-    def display_name(self, new_display_name):
-        self._display_name = new_display_name
-        notify(AddressDisplayNameChangeEvent(self))
 
     @verified_on.setter
     def verified_on(self, timestamp):

@@ -28,18 +28,6 @@ class UnverifiedAddressError(AddressError):
 
 
 @public
-class UserDisplayNameChangeEvent:
-    """Event which gets triggered when a user changes their display name."""
-
-    def __init__(self, user):
-        self.user = user
-
-    def __str__(self):
-        return '<{} {}>'.format(
-            self.__class__.__name__, self.user.display_name)
-
-
-@public
 class PasswordChangeEvent:
     """Event which gets triggered when a user changes their password."""
 

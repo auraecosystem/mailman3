@@ -322,5 +322,8 @@ class TestUser(unittest.TestCase):
         self._james = self._manager.create_user(
             'james@example.com', 'James Person')
         self.assertEqual(self._james.display_name, "James Person")
+        # Change Name
         self._james.display_name = "Carl Johnson"
-        self.assertEqual(self._james.display_name, "Carl Johnson")
+        # Fetch from Db
+        self._jamesnew = self._manager.get_user("james@example.com")
+        self.assertEqual(self._jamesnew.display_name, "Carl Johnson")
