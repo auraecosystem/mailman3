@@ -121,3 +121,30 @@ class TestUserManager(unittest.TestCase):
         # without the fix.
         config.db.store.flush()
         self.assertIsNone(self._usermanager.get_address('anne@example.com'))
+
+    def test_display_name_change(self):
+        """ Test Change in display name for user and address both
+        with one api only """
+        user = self._usermanager.make_user("CarlJson@example.com", "Carl Json")
+        address = self._usermanager.get_address("CarlJson@example.com")
+
+        self.assertEqual(user.display_name, "Carl Json")
+        self.assertEqual(address.display_name, "Carl Json")
+
+        # Successfull name change test
+        self._usermanager.update_display_name(
+            "CarlJson@example.com", "Jhonny Harris"
+        )
+
+        self.assertEqual(user.display_name, "Jhonny Harris")
+        self.assertEqual(address.display_name, "Jhonny Harris")
+        
+        # Unsuccesfull name change
+        # The email does not exist, this should return False
+        self.assertEqual(
+            self._usermanager.update_display_name(
+                "Carlson@example.com", "Jhonny Harris"
+            ),
+            False
+        )
+        

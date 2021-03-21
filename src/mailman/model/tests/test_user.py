@@ -316,3 +316,15 @@ class TestUser(unittest.TestCase):
         new_addr = self._manager.get_address('addr@example.com')
         # Both the addresses should be same.
         self.assertEqual(addr.id, new_addr.id)
+
+    def test_display_name_change(self):
+        """ Testing Change in display name for user"""
+        self._james = self._manager.create_user(
+            'james@example.com', 'James Person'
+        )
+        self.assertEqual(self._james.display_name, "James Person")
+        self._james.display_name = "Carl Johnson"
+        self.assertEqual(self._james.display_name, "Carl Johnson")
+        
+
+

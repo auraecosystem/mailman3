@@ -125,3 +125,15 @@ class IUserManager(Interface):
 
     server_owners = Attribute(
         """An iterator over all the `IUsers` who are server owners.""")
+    
+    def update_display_name(email, new_display_name):
+        """Update display_name for user and address with provided email
+        
+        :param email: The text email address for display name to be changed
+        :type  email: str
+        :param new_display_name: New Display name to substitute with
+        :type  new_display_name: str
+        
+        :return: True if successfully update, False if some error happens.
+        :rtype : bool
+        """

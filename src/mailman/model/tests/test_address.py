@@ -90,3 +90,14 @@ class TestAddress(unittest.TestCase):
         with self.assertRaises(ExistingAddressError) as cm:
             self._usermgr.create_address('FPERSON@example.com')
         self.assertEqual(cm.exception.address, 'FPERSON@example.com')
+
+    def test_display_name_change(self):
+        """ Testing Change in display name for address"""
+        self._address = self._usermgr.create_address('JamesJhonson@example.com')
+        self.assertEqual(self._address.display_name, "")
+        
+        self._address.display_name = "James Person"
+        self.assertEqual(self._address.display_name, "James Person")
+
+        self._address.display_name = "Carl Johnson"
+        self.assertEqual(self._address.display_name, "Carl Johnson")

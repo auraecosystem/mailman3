@@ -159,3 +159,18 @@ class UserManager:
         """ See `IUserManager."""
         yield from store.query(User).filter_by(
             is_server_owner=True).order_by(User.id)
+
+    def update_display_name(self, email, new_display_name):
+        """ See `IUserManager."""
+        user = self.get_user(email)
+        address = self.get_address(email)
+
+        if user==None or address==None:
+            # Needs more work in terms of return type
+            # Indicates either one is absent
+            return False
+        
+        user.display_name = new_display_name
+        address.display_name = new_display_name
+        
+        return True
