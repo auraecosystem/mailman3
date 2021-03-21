@@ -164,13 +164,10 @@ class UserManager:
         """ See `IUserManager."""
         user = self.get_user(email)
         address = self.get_address(email)
-
-        if user==None or address==None:
+        if ((user is None) or (address is None)):
             # Needs more work in terms of return type
             # Indicates either one is absent
             return False
-        
         user.display_name = new_display_name
         address.display_name = new_display_name
-        
         return True

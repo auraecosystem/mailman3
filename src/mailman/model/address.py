@@ -21,9 +21,8 @@ from email.utils import formataddr
 from mailman.database.model import Model
 from mailman.database.types import SAUnicode
 from mailman.interfaces.address import (
-    AddressVerificationEvent, IAddress, 
-    IEmailValidator, AddressDisplayNameChangeEvent
-)
+    AddressDisplayNameChangeEvent, AddressVerificationEvent,
+    IAddress, IEmailValidator)
 from mailman.utilities.datetime import now
 from public import public
 from sqlalchemy import Column, DateTime, ForeignKey, Integer
@@ -79,7 +78,7 @@ class Address(Model):
     @property
     def verified_on(self):
         return self._verified_on
-    
+
     @property
     def display_name(self):
         return self._display_name

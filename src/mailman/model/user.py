@@ -23,8 +23,8 @@ from mailman.database.types import SAUnicode, UUID
 from mailman.interfaces.address import (
     AddressAlreadyLinkedError, AddressNotLinkedError)
 from mailman.interfaces.user import (
-    IUser, PasswordChangeEvent, UnverifiedAddressError, UserDisplayNameChangeEvent
-)
+    IUser, PasswordChangeEvent, UnverifiedAddressError,
+    UserDisplayNameChangeEvent)
 from mailman.model.address import Address
 from mailman.model.member import Member
 from mailman.model.preferences import Preferences

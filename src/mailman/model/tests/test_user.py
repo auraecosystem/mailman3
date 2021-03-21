@@ -320,11 +320,7 @@ class TestUser(unittest.TestCase):
     def test_display_name_change(self):
         """ Testing Change in display name for user"""
         self._james = self._manager.create_user(
-            'james@example.com', 'James Person'
-        )
+            'james@example.com', 'James Person')
         self.assertEqual(self._james.display_name, "James Person")
         self._james.display_name = "Carl Johnson"
         self.assertEqual(self._james.display_name, "Carl Johnson")
-        
-
-

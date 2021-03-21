@@ -80,6 +80,7 @@ class AddressVerificationEvent:
             ('unverified' if self.address.verified_on is None
              else self.address.verified_on))
 
+
 @public
 class AddressDisplayNameChangeEvent:
     """Event which gets triggered when a address changes their display name."""
@@ -90,6 +91,7 @@ class AddressDisplayNameChangeEvent:
     def __str__(self):
         return '<{} {}>'.format(
             self.__class__.__name__, self.address.display_name)
+
 
 @public
 class IAddress(Interface):

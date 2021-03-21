@@ -26,6 +26,7 @@ from zope.interface import Attribute, Interface
 class UnverifiedAddressError(AddressError):
     """Unverified address cannot be used as a user's preferred address."""
 
+
 @public
 class UserDisplayNameChangeEvent:
     """Event which gets triggered when a user changes their display name."""
@@ -36,6 +37,7 @@ class UserDisplayNameChangeEvent:
     def __str__(self):
         return '<{} {}>'.format(
             self.__class__.__name__, self.user.display_name)
+
 
 @public
 class PasswordChangeEvent:
