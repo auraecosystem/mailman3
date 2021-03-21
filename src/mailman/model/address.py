@@ -63,7 +63,7 @@ class Address(Model):
 
     def __str__(self):
         addr = (self.email if self._original is None else self._original)
-        return formataddr((self.display_name, addr))
+        return formataddr((self._display_name, addr))
 
     def __repr__(self):
         verified = ('verified' if self.verified_on else 'not verified')
