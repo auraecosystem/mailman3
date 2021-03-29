@@ -51,6 +51,33 @@ class TestBans(unittest.TestCase):
         self.assertEqual(cm.exception.reason,
                          'Email is not banned: notbanned@example.com')
 
+    def test_list_banning_after_banned(self):
+        manager = IBanManager(self._mlist)
+        with transaction():
+            manager.ban('banned@example.com')
+        url = ('http://localhost:9001/3.0/lists/ant.example.com'
+               '/bans/banned@example.com')
+        json, response = call_api(url)
+        self.assertEqual(json['email'], 'banned@example.com')
+        with self.assertRaises(HTTPError) as cm:
+            call_api(url, method='POST')
+        self.assertEqual(cm.exception.code, 405)
+        self.assertEqual(cm.exception.reason,
+                         'Address is already banned')
+
+    def test_global_banning_after_banned(self):
+        manager = IBanManager(None)
+        with transaction():
+            manager.ban('banned@example.com')
+        url = ('http://localhost:9001/3.0/bans/banned@example.com')
+        json, response = call_api(url)
+        self.assertEqual(json['email'], 'banned@example.com')
+        with self.assertRaises(HTTPError) as cm:
+            call_api(url, method='POST')
+        self.assertEqual(cm.exception.code, 405)
+        self.assertEqual(cm.exception.reason,
+                         'Address is banned globally')
+
     def test_not_found_after_unbanning(self):
         manager = IBanManager(self._mlist)
         with transaction():
