@@ -39,13 +39,12 @@ def ascii_header(mlist, msgdata, subject, prefix, prefix_pattern, ws):
         if charset not in ASCII_CHARSETS:
             return None
     subject_text = EMPTYSTRING.join(str(subject).splitlines())
+    subject_text = re.sub(prefix_pattern, '', subject_text)
     # At this point, the subject may become null if someone posted mail
     # with "Subject: [subject prefix]".
     if subject_text.strip() == '':
         with _.using(mlist.preferred_language.code):
             subject_text = _('(no subject)')
-    else:
-        subject_text = re.sub(prefix_pattern, '', subject_text)
     msgdata['stripped_subject'] = subject_text
     rematch = re.match(RE_PATTERN, subject_text, re.I)
     if rematch:
@@ -83,13 +82,12 @@ def all_same_charset(mlist, msgdata, subject, prefix, prefix_pattern, ws):
         if charset != list_charset:
             return None
     subject_text = EMPTYSTRING.join(chunks)
+    subject_text = re.sub(prefix_pattern, '', subject_text)
     # At this point, the subject may become null if someone posted mail
     # with "Subject: [subject prefix]".
     if subject_text.strip() == '':
-        with _.push(mlist.preferred_language.code):
+        with _.using(mlist.preferred_language.code):
             subject_text = _('(no subject)')
-    else:
-        subject_text = re.sub(prefix_pattern, '', subject_text)
     msgdata['stripped_subject'] = subject_text
     rematch = re.match(RE_PATTERN, subject_text, re.I)
     if rematch:
@@ -113,13 +111,6 @@ def all_same_charset(mlist, msgdata, subject, prefix, prefix_pattern, ws):
 def mixed_charsets(mlist, msgdata, subject, prefix, prefix_pattern, ws):
     list_charset = mlist.preferred_language.charset
     chunks = decode_header(subject.encode())
-    if len(chunks) == 0:
-        with _.push(mlist.preferred_language.code):
-            subject_text = _('(no subject)')
-        chunks = [(prefix, list_charset),
-                  (subject_text, list_charset),
-                  ]
-        return make_header(chunks, continuation_ws=ws)
     # Only search the first chunk for Re and existing prefix.
     chunk_text, chunk_charset = chunks[0]
     if chunk_charset is None:
@@ -134,13 +125,20 @@ def mixed_charsets(mlist, msgdata, subject, prefix, prefix_pattern, ws):
             chunks.insert(0, ('', 'us-ascii'))
             first_text = ''
     first_text = re.sub(prefix_pattern, '', first_text).lstrip()
+    if not first_text.strip():
+        with _.using(mlist.preferred_language.code):
+            subject_text = _('(no subject)')
+        chunks = [(prefix.strip(), list_charset),
+                  (subject_text, list_charset),
+                  ]
+        return make_header(chunks, continuation_ws=ws)
     rematch = re.match(RE_PATTERN, first_text, re.I)
     if rematch:
         first_text = 'Re: ' + first_text[rematch.end():]
     chunks[0] = (first_text, chunk_charset)
     # The subject text stripped of the prefix, for use in the NNTP gateway.
     msgdata['stripped_subject'] = str(make_header(chunks, continuation_ws=ws))
-    chunks.insert(0, (prefix, list_charset))
+    chunks.insert(0, (prefix.strip(), list_charset))
     return make_header(chunks, continuation_ws=ws)
 
 
