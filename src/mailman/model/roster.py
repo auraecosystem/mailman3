@@ -36,6 +36,7 @@ from zope.interface import implementer
 
 log = logging.getLogger('mailman.error')
 
+
 @public
 class RosterVisibility(Enum):
     # The member roster is entirely public.
