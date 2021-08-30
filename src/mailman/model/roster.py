@@ -22,6 +22,8 @@ the ones that fit a particular role.  These are used as the member, owner,
 moderator, and administrator roster filters.
 """
 
+import logging
+
 from enum import Enum
 from mailman.database.transaction import dbconnection
 from mailman.interfaces.member import DeliveryMode, MemberRole
@@ -32,6 +34,7 @@ from public import public
 from sqlalchemy import or_
 from zope.interface import implementer
 
+log = logging.getLogger('mailman.error')
 
 @public
 class RosterVisibility(Enum):
@@ -230,8 +233,11 @@ class DeliveryMemberRoster(AbstractRoster):
             list_id=self._mlist.list_id,
             role=MemberRole.member)
         for member in results:
-            if member.delivery_mode in delivery_modes:
-                yield member
+            try:
+                if member.delivery_mode in delivery_modes:
+                    yield member
+            except Exception as exception:
+                log.exception(str(exception))
 
 
 @public
