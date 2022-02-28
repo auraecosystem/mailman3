@@ -20,7 +20,10 @@
 import json
 import types
 import falcon
+import functools
 import hashlib
+import jinja2
+import inspect
 
 from contextlib import suppress
 from datetime import datetime, timedelta
@@ -28,10 +31,12 @@ from email.header import Header
 from email.message import Message
 from enum import Enum
 from functools import partial
+from importlib_resources import files
 from lazr.config import as_boolean
 from mailman.config import config
-from pprint import pformat
+from pprint import pformat, pprint
 from public import public
+from urllib.parse import urljoin
 
 
 CONTENT_TYPE_JSON = 'application/json; charset=UTF-8'
@@ -375,3 +380,114 @@ def get_request_params(request):
         return request.media or dict()
     # request.params returns the parameters passed as URL form encoded.
     return request.params or dict()
+
+
+@public
+def load_response_template(name):
+    """Load templates for the response."""
+    jinja2.filters.FILTERS['ppjson'] = ppjson
+    jinja2.filters.FILTERS['schema'] = render_schema
+    jinja2.filters.FILTERS['children'] = children
+    return jinja2.Template(
+        files('mailman.rest.jinja_templates').joinpath(name).read_text())
+
+
+@public
+def html_response(request, response, resource, params):
+    """Convert a JSON response into an HTML page."""
+    template = load_response_template('base.html')
+    response.text = template.render(response=response, request=request, resource=resource)
+    response.content_type = 'text/html'
+    response.status = falcon.HTTP_200
+
+
+@public
+def ppjson(value, indent=2):
+    """Pretty print a json value."""
+    if value:
+        return json.dumps(json.loads(value), indent=indent)
+    return ""
+
+
+def strvalue(val):
+    """Returns the string representation of a validator or similar kind."""
+    if isinstance(val, GetterSetter):
+        decoder = getattr(val, 'decoder', None)
+        if decoder:
+            from mailman.rest.validator import enum_validator
+            if isinstance(decoder, enum_validator):
+                return decoder._enum_class.__name__, decoder
+            return getattr(decoder, '__name__', None), decoder.__doc__
+        return decoder, decoder
+
+    if inspect.isfunction(val):
+        return str(val), val
+
+    return getattr(val, __name__, val), val
+
+
+def render_schema(value):
+    """Render the schema of the resource."""
+    ret = {}
+    all_types = []
+    html_text = """
+    <ul>
+    """
+    for key, v in value.schema.items():
+        val, val_type = strvalue(v)
+        ret[key] = val
+        all_types.append(val_type)
+        html_text += f"<li><em>{key}</em>: { val }</li>"
+    html_text += "</ul>"
+    return html_text
+
+
+def children(resource, request):
+    """Takes in a resource an returns all the childrens."""
+    child_resources = []
+    for attr in dir(resource):
+        if (not attr.startswith('_') and
+                not attr.startswith('on_') and
+                not attr == 'api' and
+                callable(getattr(resource, attr))):
+            child_resources.append(attr)
+
+    html = "<ul>"
+    for child in child_resources:
+        child_resource = getattr(resource, child)
+        matcher = getattr(child_resource, '__matcher__', None)
+
+        if matcher is None:
+            continue
+
+        if callable(matcher):
+            if getattr(matcher, '__matcher__', None) is not None:
+                matcher = matcher.__matcher__
+            else:
+                matcher = matcher.__name__
+
+        if matcher.startswith('^'):
+            # matcher is a regex pattern.
+            matcher = "${}".format(child_resource.__name__)
+
+        url = urljoin(request.url + '/', str(matcher))
+        if '$' in url:
+            html += '<li>{0}: {1}</li>'.format(child_resource.__doc__, url)
+        else:
+            html += '<li>{0}: <a href="{1}">{1}</a></li>'.format(
+                child_resource.__doc__, url
+                )
+    html += "</ul>"
+    return html
+
+
+def apidoc(doc):
+    """Decorator to annotate regex based matchers with doc strings."""
+    def decorate(f):
+        f.__matcher__ = doc
+
+        @functools.wraps(f)
+        def wrapper(*args, **kw):
+            return f(*args, **kw)
+        return wrapper
+    return decorate

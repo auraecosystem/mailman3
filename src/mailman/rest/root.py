@@ -154,7 +154,8 @@ class TopLevel:
 
     @child()
     def system(self, context, segments):
-        """/<api>/system"""
+        """/<api>/system/[preferences|versions|configuration|pipelines|chains]
+        """
         if len(segments) == 0:
             # This provides backward compatibility; see /system/versions.
             return Versions()

@@ -26,7 +26,8 @@ from mailman.interfaces.subscriptions import ISubscriptionManager, TokenOwner
 from mailman.rest.helpers import (
     CollectionMixin, bad_request, child, conflict, etag, no_content,
     not_found, okay)
-from mailman.rest.validator import Validator, enum_validator
+from mailman.rest.validator import (
+    Validator, enum_validator, list_of_strings_validator)
 from public import public
 from zope.component import getUtility
 
@@ -194,3 +195,27 @@ class SubscriptionRequests(_ModerationBase, CollectionMixin):
     @child(r'^(?P<token>[^/]+)')
     def subscription(self, context, segments, **kw):
         return IndividualRequest(self._mlist, kw['token'])
+
+
+
+class AllSubscriptionRequests(_ModerationBase, CollectionMixin):
+
+    def __init__(self):
+        super().__init()
+
+    def on_get(self, request, response):
+        """/requests"""
+        validator = Validator(
+            list_ids=list_of_strings_validator,
+            token_owner=enum_validator(TokenOwner),
+            request_type=enum_validator(PendType),
+            _optional=['list_ids', 'token_owner', ''],
+        )
+        try:
+            data = validator(request)
+        except ValueError as error:
+            bad_request(response, str(error))
+        else:
+            token_owner = data.pop('token_owner', None)
+            pend_type = data.pop('request_type', PendType.subscription)
+            list_ids = data.get('list_ids')

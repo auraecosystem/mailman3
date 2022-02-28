@@ -26,7 +26,7 @@ from falcon import App, HTTPUnauthorized
 from falcon.routing import map_http_methods, set_default_responders
 from mailman.config import config
 from mailman.database.transaction import transactional
-from mailman.rest.helpers import bad_request
+from mailman.rest.helpers import bad_request, html_response
 from mailman.rest.root import Root
 from public import public
 
@@ -66,6 +66,14 @@ class Middleware:
                 '401 Unauthorized',
                 'REST API authorization failed',
                 challenges=[realm])
+
+
+class HTMLResponseMiddleware:
+
+    def process_response(self, request, response, resource, params):
+        accept_html = ('text/html' in request.accept.split(','))
+        if accept_html:
+            html_response(request, response, resource, params)
 
 
 def handle_ValueError(exc, request, response, params):
@@ -177,7 +185,7 @@ class RootedAPI(App):
     def __init__(self, root, *args, **kws):
         super().__init__(
             *args,
-            middleware=Middleware(),
+            middleware=[Middleware(), HTMLResponseMiddleware()],
             router=ObjectRouter(root),
             **kws)
         # Let Falcon parse the form data into the request object's
