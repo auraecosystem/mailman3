@@ -15,24 +15,9 @@ gets modified to contain the etag under the ``http_etag`` key.
 
     >>> from mailman.rest.helpers import etag
     >>> resource = dict(geddy='bass', alex='guitar', neil='drums')
-    >>> json_data = etag(resource)
+    >>> data = etag(resource)
     >>> print(resource['http_etag'])
     "6929ecfbda2282980a4818fb75f82e812077f77a"
-
-For convenience, the etag function also returns the JSON representation of the
-dictionary after tagging, since that's almost always what you want.
-::
-
-    >>> import json
-    >>> data = json.loads(json_data)
-
-    # This is pretty close to what we want, so it's convenient to use.
-    >>> from mailman.testing.documentation import dump_msgdata
-    >>> dump_msgdata(data)
-    alex     : guitar
-    geddy    : bass
-    http_etag: "6929ecfbda2282980a4818fb75f82e812077f77a"
-    neil     : drums
 
 
 POST and PUT unpacking

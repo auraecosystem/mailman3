@@ -162,6 +162,7 @@ We can delete the injected message.
     >>> dump_json('http://localhost:9001/3.0/queues/bad/{}'.format(
     ...           json['files'][0]),
     ...           method='DELETE')
+    content-type: application/json
     date: ...
     server: ...
     status: 204

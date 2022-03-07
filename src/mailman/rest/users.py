@@ -262,7 +262,7 @@ class AUser(_UserBase):
         if self._user is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._user))
+            okay(response, self._resource_with_etag(self._user))
 
     @child()
     def addresses(self, context, segments):
@@ -362,7 +362,7 @@ class AddressUser(_UserBase):
         if self._user is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._user))
+            okay(response, self._resource_with_etag(self._user))
 
     def on_delete(self, request, response):
         """Delete the named user, all her memberships, and addresses."""

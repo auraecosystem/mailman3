@@ -72,7 +72,7 @@ class ADomain(_DomainBase):
         if domain is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(domain))
+            okay(response, self._resource_with_etag(domain))
 
     def on_delete(self, request, response):
         """Delete the domain."""

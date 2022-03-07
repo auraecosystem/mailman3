@@ -198,7 +198,7 @@ class AMember(_MemberBase):
         if self._member is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._member))
+            okay(response, self._resource_with_etag(self._member))
 
     @child()
     def preferences(self, context, segments):
@@ -263,7 +263,7 @@ class AMember(_MemberBase):
             else:
                 assert token is not None
                 content = dict(token=token, token_owner=token_owner.name)
-                accepted(response, etag(content))
+                accepted(response, json=etag(content))
         else:
             self._member.unsubscribe()
             no_content(response)
@@ -424,7 +424,7 @@ class AllMembers(_MemberBase):
             assert token_owner is not TokenOwner.no_one, token_owner
             assert member is None, member
             content = dict(token=token, token_owner=token_owner.name)
-            accepted(response, etag(content))
+            accepted(response, json=etag(content))
             return
         # 2015-04-15 BAW: We're subscribing some role other than a regular
         # member.  Use the legacy API for this for now.

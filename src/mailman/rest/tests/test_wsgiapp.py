@@ -17,6 +17,7 @@
 
 """Test behaviors of the REST API"""
 
+import msgpack
 import requests
 import unittest
 
@@ -118,3 +119,29 @@ class TestSupportedContentType(unittest.TestCase):
 
     def test_error_response_is_unformly_formatted(self):
         pass
+
+    def test_api_supports_msgpack_input(self):
+        url = 'http://localhost:9001/3.1/domains'
+        body, response = call_api(
+            url,
+            headers={'Content-Type': 'application/msgpack'},
+            data=msgpack.packb(
+                dict(mail_host='example.org', owner=['aperson@example.com'])))
+        self.assertEqual(response.status_code, 201)
+        domain = getUtility(IDomainManager).get('example.org')
+        owners = sorted([user.addresses[0].email for user in domain.owners])
+        self.assertEqual(owners, ['aperson@example.com', ])
+
+    def test_api_returns_msgpack_encoded_body(self):
+        url = 'http://localhost:9001/3.1/domains'
+        body, response = call_api(
+            url,
+            headers={'Content-Type': 'application/msgpack',
+                     'Accept': 'application/msgpack'})
+        self.assertEqual(response.status_code, 200)
+        content = msgpack.unpackb(response.content)
+        self.assertTrue('entries' in content)
+        self.assertEqual(len(content.get('entries')), 1)
+        self.assertEqual(
+            content.get('entries')[0].get('mail_host'),
+            'example.com')

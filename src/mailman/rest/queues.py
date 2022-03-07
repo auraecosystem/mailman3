@@ -66,7 +66,7 @@ class AQueue(_QueuesBase):
         if self._name not in config.switchboards:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._name))
+            okay(response, self._resource_with_etag(self._name))
 
     def on_post(self, request, response):
         """Inject a message into the queue."""

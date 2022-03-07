@@ -29,7 +29,6 @@ from email.message import Message
 from enum import Enum
 from functools import partial
 from lazr.config import as_boolean
-from mailman.config import config
 from pprint import pformat
 from public import public
 
@@ -97,8 +96,7 @@ def etag(resource):
     hashfood = pformat(resource).encode('raw-unicode-escape')
     etag = hashlib.sha1(hashfood).hexdigest()
     resource['http_etag'] = '"{}"'.format(etag)
-    return json.dumps(resource, cls=ExtendedEncoder,
-                      sort_keys=as_boolean(config.devmode.enabled))
+    return resource
 
 
 @public
@@ -119,7 +117,7 @@ class CollectionMixin:
         """
         raise NotImplementedError
 
-    def _resource_as_json(self, resource):
+    def _resource_with_etag(self, resource):
         """Return the JSON formatted representation of the resource."""
         resource = self._resource_as_dict(resource)
         assert resource is not None, resource
@@ -298,7 +296,7 @@ class NotFound(ChildError):
 def okay(response, body=None):
     response.status = falcon.HTTP_200
     if body is not None:
-        response.text = body
+        response.media = body
 
 
 @public
@@ -309,28 +307,26 @@ def no_content(response):
 @public
 def not_found(response, body='404 Not Found'):
     response.status = falcon.HTTP_404
-    response.content_type = CONTENT_TYPE_JSON
     if isinstance(body, bytes):
         body = body.decode()
     if body is not None:
-        response.text = falcon.HTTPNotFound(description=body).to_json()
+        response.media = falcon.HTTPNotFound(description=body).to_dict()
 
 
 @public
-def accepted(response, body=None):
+def accepted(response, *, json=None):
     response.status = falcon.HTTP_202
-    if body is not None:
-        response.text = body
+    if json is not None:
+        response.media = json
 
 
 @public
 def bad_request(response, body='400 Bad Request'):
     response.status = falcon.HTTP_400
-    response.content_type = CONTENT_TYPE_JSON
     if isinstance(body, bytes):
         body = body.decode()
     if body is not None:
-        response.text = falcon.HTTPBadRequest(description=body).to_json()
+        response.media = falcon.HTTPBadRequest(description=body).to_dict()
 
 
 @public
@@ -342,21 +338,19 @@ def created(response, location):
 @public
 def conflict(response, body='409 Conflict'):
     response.status = falcon.HTTP_409
-    response.content_type = CONTENT_TYPE_JSON
     if isinstance(body, bytes):
         body = body.decode()
     if body is not None:
-        response.text = falcon.HTTPConflict(description=body).to_json()
+        response.media = falcon.HTTPConflict(description=body).to_dict()
 
 
 @public
 def forbidden(response, body='403 Forbidden'):
     response.status = falcon.HTTP_403
-    response.content_type = CONTENT_TYPE_JSON
     if isinstance(body, bytes):
         body = body.decode()
     if body is not None:
-        response.text = falcon.HTTPForbidden(description=body).to_json()
+        response.media = falcon.HTTPForbidden(description=body).to_dict()
 
 
 @public
@@ -370,8 +364,9 @@ def get_request_params(request):
     # We parse the request based on the content type. Falcon has a default
     # JSONHandler handler to parse json media type, so we can just do
     # `request.media` to return the request params passed as json body.
-    if (request.content_type and
-            request.content_type.startswith('application/json')):
+    if (request.content_type and (
+            request.content_type.startswith('application/json') or
+            request.content_type.startswith('application/msgpack'))):
         return request.media or dict()
     # request.params returns the parameters passed as URL form encoded.
     return request.params or dict()

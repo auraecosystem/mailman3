@@ -21,7 +21,7 @@ API.
     >>> user_manager = getUtility(IUserManager)
     >>> anne = user_manager.create_address('anne@example.com')
     >>> from mailman.config import config
-    >>> transaction = config.db    
+    >>> transaction = config.db
     >>> transaction.commit()
 
     >>> dump_json('http://localhost:9001/3.0/addresses')
@@ -103,6 +103,7 @@ Addresses can also be verified through the REST API, by POSTing to the
 
     >>> dump_json('http://localhost:9001/3.0/addresses/'
     ...           'cris@example.com/verify', {})
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -123,6 +124,7 @@ sub-resource.  Again, the POST data is ignored.
 
     >>> dump_json('http://localhost:9001/3.0/addresses/'
     ...           'cris@example.com/unverify', {})
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -146,6 +148,7 @@ updated by PATCH'ing the address resource::
 
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com',
     ...           method='PATCH', data={'display_name': 'Cris P. Person'})
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -225,6 +228,7 @@ The address and the user can be unlinked by sending a DELETE request on the
 
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com/user',
     ...           method='DELETE')
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -442,6 +446,7 @@ To unset Ram's preferred address, call a ``DELETE`` on preferred address resourc
 
    >>> dump_json('http://localhost:9001/3.1/users/ram@example.com/preferred_address',
    ...     method='DELETE')
+   content-type: application/json
    date: ...
    server: ...
    status: 204
@@ -464,7 +469,7 @@ Elle registers several email addresses.
 Elle subscribes to two mailing lists with one of her addresses.
 ::
 
-    >>> from mailman.app.lifecycle import create_list   
+    >>> from mailman.app.lifecycle import create_list
     >>> ant = create_list('ant@example.com')
     >>> bee = create_list('bee@example.com')
     >>> ant.subscribe(subscriber)
@@ -607,6 +612,7 @@ Addresses can be deleted via the REST API.
 
     >>> dump_json('http://localhost:9001/3.0/addresses/fred@example.com',
     ...     method='DELETE')
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -634,9 +640,10 @@ user, it just unlinks it.
     start: 0
     total_size: 1
 
-    
+
     >>> dump_json('http://localhost:9001/3.0/addresses/gwen@example.com',
     ...     method='DELETE')
+    content-type: application/json
     date: ...
     server: ...
     status: 204

@@ -1,4 +1,4 @@
-=======================
+q=======================
  GNU Mailman 3 changes
 =======================
 
@@ -49,6 +49,9 @@ Bugs fixed
 REST
 ====
 * Expose bounce related parameters for Member objects.
+* Add support for `msgpack <https://msgpack.org>`_ encoded request body and
+  return msgpack encoded response if the client requests it and Mailman
+  supports it.
 
 .. _news-3.3.5:
 

@@ -119,7 +119,7 @@ class PreferredAddress(_AddressBase):
         if self._address is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._address))
+            okay(response, self._resource_with_etag(self._address))
 
     def on_delete(self, request, response):
         if self._address is None:
@@ -165,7 +165,7 @@ class AnAddress(_AddressBase):
         if self._address is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._address))
+            okay(response, self._resource_with_etag(self._address))
 
     def on_patch(self, request, response):
         """Patch an existing Address."""

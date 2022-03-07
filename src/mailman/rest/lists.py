@@ -214,7 +214,7 @@ class AList(_ListBase):
         if self._mlist is None:
             not_found(response)
         else:
-            okay(response, self._resource_as_json(self._mlist))
+            okay(response, self._resource_with_etag(self._mlist))
 
     def on_delete(self, request, response):
         """Delete the named mailing list."""

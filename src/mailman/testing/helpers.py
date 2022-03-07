@@ -27,6 +27,7 @@ import socket
 import logging
 import smtplib
 import datetime
+import requests
 import threading
 
 from contextlib import contextmanager, suppress
@@ -309,10 +310,17 @@ def call_api(url, data=None, method=None, username=None, password=None,
             method = 'GET'
         else:
             method = 'POST'
+    if headers is None:
+        headers = {}
     method = method.upper()
     basic_auth = (
         (config.webservice.admin_user if username is None else username),
         (config.webservice.admin_pass if password is None else password))
+    # Set the appropriate `Accept` headers so that Falcon can serialize the
+    # response correctly.
+    if 'Accept' not in headers:
+        headers['Accept'] = 'application/json'
+
     response = request(
         method, url, data=data, auth=basic_auth, headers=headers, json=json)
     # For backward compatibility with existing doctests, turn non-2xx response
@@ -329,7 +337,10 @@ def call_api(url, data=None, method=None, username=None, password=None,
             url, response.status_code, content, response, None)
     if len(response.content) == 0:
         return None, response
-    return response.json(), response
+    try:
+        return response.json(), response
+    except requests.exceptions.JSONDecodeError:
+        return response.content, response
 
 
 @public

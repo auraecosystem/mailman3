@@ -15,10 +15,10 @@ yet though.
 Create a mailing list in a domain and it's accessible via the API.
 ::
 
-    >>> from mailman.app.lifecycle import create_list   
+    >>> from mailman.app.lifecycle import create_list
     >>> mlist = create_list('ant@example.com')
     >>> from mailman.config import config
-    >>> transaction = config.db    
+    >>> transaction = config.db
     >>> transaction.commit()
 
     >>> dump_json('http://localhost:9001/3.0/lists')
@@ -313,6 +313,7 @@ Existing mailing lists can be deleted through the API, by doing an HTTP
 
     >>> dump_json('http://localhost:9001/3.0/lists/bee.example.com',
     ...           method='DELETE')
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -330,6 +331,7 @@ address as well.
 
     >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com',
     ...           method='DELETE')
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -366,6 +368,7 @@ resource.
     ...         'mail-archive': False,
     ...         'mhonarc': True,
     ...         }, method='PUT')
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -382,6 +385,7 @@ You can change the state of a subset of the list archivers.
     ...     'http://localhost:9001/3.0/lists/dog@example.com/archivers', {
     ...         'mhonarc': False,
     ...         }, method='PATCH')
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -421,14 +425,14 @@ We send a message through the mailing list to start collecting for a digest.
     >>> from mailman.runners.digest import DigestRunner
     >>> from mailman.testing.helpers import make_testable_runner
     >>> from mailman.testing.helpers import (specialized_message_from_string
-    ...   as message_from_string)    
+    ...   as message_from_string)
     >>> msg = message_from_string("""\
     ... From: anne@example.com
     ... To: emu@example.com
     ... Subject: Message #1
     ...
     ... """)
-    >>> from mailman.config import config    
+    >>> from mailman.config import config
     >>> config.handlers['to-digest'].process(emu, msg, {})
     >>> runner = make_testable_runner(DigestRunner, 'digest')
     >>> runner.run()
