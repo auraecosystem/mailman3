@@ -44,6 +44,59 @@ class umask:
 
 
 @public
+def access_ok(path):
+    """Checks if access on path are correctly set for the current running
+    program.
+
+    :param path: The path to check
+    :type path: string
+
+    :rtype: bool
+    """
+
+    r = os.R_OK
+    w = os.W_OK
+    x = os.X_OK
+
+    return os.access(path, r+w+x)
+
+
+@public
+def check_dirs_and_perms(path):
+    """For a given directory, checks if something might go wrong regarding its
+    creation (if it doesn't exist) or the ACLs that the program might require
+    to access it.
+
+    This function doesn't care if the directory exists, as if it doesn't, the
+    program might be able to create it. It checks wether it'll succeed in such
+    a creation or at modifying the directory's content.
+
+    :param path: The directory path to check.
+    :type path: string
+
+    :rtype: bool
+
+    """
+
+    if path is None:
+        return None
+
+    if os.path.exists(path):
+        if not os.path.isdir(path):
+            return False
+        if not access_ok(path):
+            return False
+    else:
+        up_path = os.path.dirname(
+            first_inexistent_directory(path)
+        )
+        if not access_ok(up_path):
+            return False
+
+    return True
+
+
+@public
 def makedirs(path, mode=0o0755):
     """Create a directory hierarchy, ensuring permissions.
 

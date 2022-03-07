@@ -23,6 +23,7 @@ import tempfile
 import unittest
 
 from mailman.utilities.filesystem import makedirs, first_inexistent_directory
+from mailman.utilities.filesystem import access_ok, check_dirs_and_perms
 
 
 def fake_makedirs(path, mode):
@@ -47,6 +48,14 @@ class TestMakedirs(unittest.TestCase):
         self.foo = os.path.join(self.test_directory, "foo")
         self.bar = os.path.join(self.foo, "bar")
         self.baz = os.path.join(self.bar, "baz")
+
+    def test_directory_access_ok(self):
+        """Tests if self.test_directory is access_ok. If not, there is an issue
+        with this function."""
+
+        self.assertTrue(
+            access_ok(self.test_directory),
+        )
 
     def test_first_inexistent_directory(self):
         """Tests the output of first_inexistent_directory"""
@@ -77,3 +86,46 @@ class TestMakedirs(unittest.TestCase):
         with unittest.mock.patch('os.makedirs', new=fake_makedirs):
             with self.assertRaises(FileExistsError):
                 makedirs(self.baz)
+
+    def test_makedirs(self):
+        """Runs a makedirs on baz, and see if it worked"""
+
+        makedirs(self.baz)
+
+        self.assertTrue(access_ok(self.baz))
+        self.assertIsNone(first_inexistent_directory(self.baz))
+        shutil.rmtree(self.bar)
+
+    def test_check_dirs_and_perms(self):
+        """Checks if we can create self.baz"""
+
+        self.assertTrue(check_dirs_and_perms(self.baz))
+
+        with open(self.foo, "w") as file_handler:
+            file_handler.write("Hello World!")
+
+        self.assertFalse(check_dirs_and_perms(self.foo))
+
+        with self.assertRaises(FileExistsError):
+            check_dirs_and_perms(self.baz)
+
+        os.unlink(self.foo)
+
+    def test_check_dirs_and_perms2(self):
+        """Checks if we can access self.baz when self.bar has mode 000, and
+        when self.bar is ok but self.baz permissions are not ok."""
+        makedirs(self.bar)
+        os.chmod(self.bar, 0o0000)
+
+        self.assertFalse(check_dirs_and_perms(self.baz))
+
+        os.chmod(self.bar, 0o0755)
+
+        self.assertTrue(check_dirs_and_perms(self.baz))
+
+        makedirs(self.baz)
+        os.chmod(self.baz, 0o0000)
+
+        self.assertFalse(check_dirs_and_perms(self.baz))
+
+        os.chmod(self.baz, 0o0755)

@@ -19,6 +19,7 @@
 
 import os
 import sys
+import getpass
 import mailman.templates
 
 from configparser import ConfigParser
@@ -30,7 +31,7 @@ from mailman import version
 from mailman.interfaces.configuration import (
     ConfigurationUpdatedEvent, IConfiguration, MissingConfigurationFileError)
 from mailman.interfaces.languages import ILanguageManager
-from mailman.utilities.filesystem import makedirs
+from mailman.utilities.filesystem import check_dirs_and_perms, makedirs
 from mailman.utilities.modules import call_name, expand_path
 from public import public
 from string import Template
@@ -250,7 +251,31 @@ class Configuration:
         """Create all path directories if they do not exist."""
         if self.create_paths:
             for variable, directory in self.paths.items():
-                makedirs(directory)
+                # This first check is useful as makedirs won't do a thing if a
+                # directory exists, even though its ACLs are wrongfully set.
+                if check_dirs_and_perms(directory):
+                    try:
+                        makedirs(directory)
+                    except (PermissionError, FileExistsError) as e:
+                        print(
+                            (
+                                "There is a probable race condition on "
+                                "directory %r. Mailman3 found it rwx-"
+                                "accessible, and then the following "
+                                "error occured."
+                            ), file=sys.stderr)
+                        raise
+                else:
+                    raise PermissionError(
+                        (
+                            "Mailman can't access reliably the directory %r "
+                            "as it is now. Please make sure that %r user has "
+                            "at least (user) mode rwx on this directory."
+                        ) % (
+                            directory,
+                            getpass.getuser(),
+                        )
+                    )
             # Avoid circular imports.
             from mailman.utilities.datetime import now
             # Create a mailman.cfg template file if it doesn't already exist.
