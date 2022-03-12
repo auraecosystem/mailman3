@@ -276,7 +276,8 @@ class ListConfiguration:
     def on_get(self, request, response):
         """Get a mailing list configuration."""
         resource = {}
-        attributes = api_attributes(self.api)
+        self.schema = api_attributes(self.api)
+        attributes = self.schema
         if self._attribute is None:
             # This is a request for all the mailing list's configuration
             # variables.  Return all readable attributes.

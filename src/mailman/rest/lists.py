@@ -34,7 +34,7 @@ from mailman.interfaces.subscriptions import ISubscriptionService
 from mailman.rest.bans import BannedEmails
 from mailman.rest.header_matches import HeaderMatches
 from mailman.rest.helpers import (
-    BadRequest, CollectionMixin, GetterSetter, NotFound, accepted,
+    BadRequest, CollectionMixin, GetterSetter, NotFound, apidoc, accepted,
     bad_request, child, created, etag, no_content, not_found, okay)
 from mailman.rest.listconf import ListConfiguration
 from mailman.rest.members import AMember, MemberCollection
@@ -47,6 +47,7 @@ from public import public
 from zope.component import getUtility
 
 
+@apidoc('$role/$email')
 def member_matcher(segments):
     """A matcher of member URLs inside mailing lists.
 
@@ -62,6 +63,7 @@ def member_matcher(segments):
     return (), dict(role=role, email=segments[1]), ()
 
 
+@apidoc('roster/$role')
 def roster_matcher(segments):
     """A matcher of all members URLs inside mailing lists.
 
@@ -76,6 +78,7 @@ def roster_matcher(segments):
         return None
 
 
+@apidoc('config/$section')
 def config_matcher(segments):
     """A matcher for a mailing list's configuration resource.
 
@@ -293,12 +296,16 @@ class AList(_ListBase):
 class AllLists(_ListBase):
     """The mailing lists."""
 
+    schema = {
+        'fqdn_listname': str,
+        'style_name': str,
+        '_optional': ('style_name',),
+        }
+
     def on_post(self, request, response):
         """Create a new mailing list."""
         try:
-            validator = Validator(fqdn_listname=str,
-                                  style_name=str,
-                                  _optional=('style_name',))
+            validator = Validator(**self._schema)
             mlist = create_list(**validator(request))
         except ValueError as error:
             bad_request(response, str(error))
