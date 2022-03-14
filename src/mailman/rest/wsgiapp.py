@@ -32,7 +32,10 @@ from lazr.config import as_boolean
 from mailman.config import config
 from mailman.database.transaction import transactional
 from mailman.rest.helpers import (
-    CONTENT_TYPE_JSON, ExtendedEncoder, bad_request)
+    bad_request,
+    CONTENT_TYPE_JSON,
+    ExtendedEncoder,
+)
 from mailman.rest.root import Root
 from public import public
 
