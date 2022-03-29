@@ -17,6 +17,8 @@
 
 """Application support for membership management."""
 
+import logging
+
 from email.utils import formataddr
 from mailman.app.notifications import (
     send_admin_subscription_notice,
@@ -33,6 +35,7 @@ from mailman.interfaces.member import (
     MembershipIsBannedError,
     NotAMemberError,
     SubscriptionEvent,
+    UnsubscriptionEvent,
 )
 from mailman.interfaces.template import ITemplateLoader
 from mailman.interfaces.user import IUser
@@ -41,6 +44,7 @@ from mailman.utilities.string import expand
 from public import public
 from zope.component import getUtility
 
+log = logging.getLogger('mailman.subscribe')
 
 @public
 def add_member(mlist, record, role=MemberRole.member):
@@ -181,3 +185,10 @@ def handle_SubscriptionEvent(event):
     if ((event.send_welcome_message is None and mlist.send_welcome_message)
             or event.send_welcome_message):
         send_welcome_message(mlist, member, member.preferred_language)
+
+
+@public
+def handle_UnsubscriptionEvent(event):
+    if not isinstance(event, UnsubscriptionEvent):
+        return
+    log.info('{}: mass_unsub of {}'.format(event.mlist.list_id,event.member))
