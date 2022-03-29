@@ -24,6 +24,7 @@ from mailman.app.lifecycle import create_list
 from mailman.chains.hold import HoldChain
 from mailman.commands.eml_confirm import Confirm
 from mailman.config import config
+from mailman.core.i18n import _
 from mailman.email.message import Message
 from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.command import ContinueProcessing
@@ -102,6 +103,13 @@ class TestConfirmJoin(unittest.TestCase):
         # The result will contain an error message.
         self.assertIn('anne@example.com is not allowed to subscribe to '
                       'test@example.com', str(result))
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("Confirmer un abonnement ou une demande de me"
+                             "ssage retenu.", self._command.description)
+            self.assertEqual("Confirmer un abonnement ou une demande de me"
+                             "ssage retenu.", self._command.short_description)
 
 
 class TestConfirmLeave(unittest.TestCase):

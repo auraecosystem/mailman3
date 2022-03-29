@@ -21,6 +21,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.commands.eml_who import Who
+from mailman.core.i18n import _
 from mailman.email.message import Message
 from mailman.interfaces.command import ContinueProcessing
 from mailman.interfaces.member import DeliveryMode, DeliveryStatus, MemberRole
@@ -275,3 +276,20 @@ digest=bogus
 mode=bogus
 delivery=none
 """)
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("""Produit une liste de noms d'abonnés et d'adresses de courriel.
+
+
+Les paramètre optionnels delivery= et mode= peuvent être utilisés pour limiter\
+ le rapport
+aux abonnés qui correspondent au statut et/ou au mode de distribution. Si soit\
+ delivery= ou mode=
+est spécifié plus d'une fois, seule la dernière occurrence est prise en compte.
+""", self._command.description)
+
+    def test_translated_short_description(self):
+        with _.using('fr'):
+            self.assertEqual("Récupérer une liste de tous les membres de la "
+                             "liste.", self._command.short_description)

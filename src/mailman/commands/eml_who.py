@@ -39,7 +39,10 @@ class Who:
     name = 'who'
     argument_description = ('[delivery=<enabled|disabled>] '
                             '[mode=<digest|regular>]')
-    description = _("""\
+
+    @property
+    def description(self):
+        return _("""\
 Produces a list of member names and email addresses.
 
 The optional delivery= and mode= arguments can be used to limit the report
@@ -47,7 +50,10 @@ to those members with matching delivery status and/or delivery mode.  If
 either delivery= or mode= is specified more than once, only the last occurrence
 is used.
 """)
-    short_description = _('Get a list of the list members.')
+
+    @property
+    def short_description(self):
+        return _('Get a list of the list members.')
 
     def process(self, mlist, msg, msgdata, arguments, results):
         """See `IEmailCommand`."""

@@ -21,6 +21,7 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.commands.eml_help import Help
+from mailman.core.i18n import _
 from mailman.email.message import Message
 from mailman.interfaces.command import ContinueProcessing
 from mailman.runners.command import Results
@@ -60,3 +61,12 @@ The results of your email command are provided below.
 
 help: no such command: doesnotexist
 """)
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("Obtenez de l’aide sur les commandes de courrier "
+                             "électronique disponibles.",
+                             self._help.description)
+            self.assertEqual("Obtenez de l’aide sur les commandes de courrier "
+                             "électronique disponibles.",
+                             self._help.short_description)

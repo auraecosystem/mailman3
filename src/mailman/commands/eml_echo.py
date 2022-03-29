@@ -33,7 +33,11 @@ class Echo:
 
     name = 'echo'
     argument_description = '[args]'
-    description = _('Echo back your arguments.')
+
+    @property
+    def description(self):
+        return _('Echo back your arguments.')
+
     short_description = description
 
     def process(self, mlist, msg, msgdata, arguments, results):

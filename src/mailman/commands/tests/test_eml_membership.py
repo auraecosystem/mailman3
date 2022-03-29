@@ -20,7 +20,8 @@
 import unittest
 
 from mailman.app.lifecycle import create_list
-from mailman.commands.eml_membership import Join, Leave
+from mailman.commands.eml_membership import Join, Leave, Subscribe, Unsubscribe
+from mailman.core.i18n import _
 from mailman.email.message import Message
 from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.mailinglist import SubscriptionPolicy
@@ -75,6 +76,18 @@ class TestLeave(unittest.TestCase):
         self.assertEqual(
             str(results).splitlines()[-1],
             'No registered user for email address: anne@example.com')
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("""Quitter cette liste de diffusion.
+
+Il vous sera peut-être demandé de confirmer votre requête.""",
+                             self._command.description)
+
+    def test_translated_short_description(self):
+        with _.using('fr'):
+            self.assertEqual("Quitter cette liste de diffusion.",
+                             self._command.short_description)
 
 
 class TestJoin(unittest.TestCase):
@@ -262,3 +275,47 @@ class TestJoin(unittest.TestCase):
         self.assertEqual(
             str(results).splitlines()[-1],
             'List posting address not allowed')
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("""Il vous sera demandé de confirmer votre demande\
+ d'abonnement et vous pourrez
+avoir reçu un mot de passe provisoire.
+
+En utilisant l'option « digest », vous pouvez spécifier si vous désirez la \
+distribution de
+condensés ou non. Si absente, le mode de distribution par défaut de la liste \
+sera utilisé.
+Vous pouvez utiliser l'option « address » pour demander l'inscription d'une \
+adresse
+autre que celle effectuant la commande.
+""", self._command.description)
+
+    def test_translated_short_description(self):
+        with _.using('fr'):
+            self.assertEqual("Inscrivez-vous à cette liste de diffusion.",
+                             self._command.short_description)
+
+
+class TestSubscribe(unittest.TestCase):
+    def setUp(self):
+        self._command = Subscribe()
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("Un alias pour « join ».",
+                             self._command.description)
+            self.assertEqual("Un alias pour « join ».",
+                             self._command.short_description)
+
+
+class TestUnsubscribe(unittest.TestCase):
+    def setUp(self):
+        self._command = Unsubscribe()
+
+    def test_translated_description(self):
+        with _.using('fr'):
+            self.assertEqual("Un alias pour « leave ».",
+                             self._command.description)
+            self.assertEqual("Un alias pour « leave ».",
+                             self._command.short_description)

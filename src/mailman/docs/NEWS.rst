@@ -57,6 +57,7 @@ Bugs fixed
 * The subject of Welcome and Goodbye messages is now translated (Closes #1000)
 * Emails to a list's ``-join``, ``-leave`` or ``-confirm`` address that result
   in some errors will now produce a response.  (Closes #991)
+* Translate description and short_description of email commands (Closes !1002)
 
 REST
 ====
