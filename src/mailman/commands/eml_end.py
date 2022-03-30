@@ -30,7 +30,11 @@ class End:
 
     name = 'end'
     argument_description = ''
-    description = _('Stop processing commands.')
+
+    @property
+    def description(self):
+        return _('Stop processing commands.')
+
     short_description = description
 
     def process(self, mlist, msg, msgdata, arguments, results):
@@ -44,5 +48,9 @@ class Stop(End):
     """The email 'stop' command (an alias for 'end')."""
 
     name = 'stop'
-    description = _("An alias for 'end'.")
+
+    @property
+    def description(self):
+        return _("An alias for 'end'.")
+
     short_description = description

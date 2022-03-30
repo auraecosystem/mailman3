@@ -37,7 +37,11 @@ class Confirm:
 
     name = 'confirm'
     argument_description = 'token'
-    description = _('Confirm a subscription or held message request.')
+
+    @property
+    def description(self):
+        return _('Confirm a subscription or held message request.')
+
     short_description = description
 
     def process(self, mlist, msg, msgdata, arguments, results):

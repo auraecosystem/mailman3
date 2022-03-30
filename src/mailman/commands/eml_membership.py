@@ -67,7 +67,10 @@ class Join:
     # XXX 2012-02-29 BAW: DeliveryMode.summary is not yet supported.
     argument_description = ('[digest=<no|mime|plain>] '
                             '[address=user@example.com]')
-    description = _("""\
+
+    @property
+    def description(self):
+        return _("""\
 You will be asked to confirm your subscription request and you may be issued a
 provisional password.
 
@@ -76,7 +79,10 @@ or not.  If not specified, the mailing list's default delivery mode will be
 used.  You can use the 'address' option to request subscription of an address
 other than the sender of the command.
 """)
-    short_description = _('Join this mailing list.')
+
+    @property
+    def short_description(self):
+        return _('Join this mailing list.')
 
     def process(self, mlist, msg, msgdata, arguments, results):
         """See `IEmailCommand`."""
@@ -172,7 +178,11 @@ class Subscribe(Join):
     """The email 'subscribe' command (an alias for 'join')."""
 
     name = 'subscribe'
-    description = _("An alias for 'join'.")
+
+    @property
+    def description(self):
+        return _("An alias for 'join'.")
+
     short_description = description
 
 
@@ -183,10 +193,16 @@ class Leave:
 
     name = 'leave'
     argument_description = ''
-    description = _("""Leave this mailing list.
+
+    @property
+    def description(self):
+        return _("""Leave this mailing list.
 
 You may be asked to confirm your request.""")
-    short_description = _('Leave this mailing list.')
+
+    @property
+    def short_description(self):
+        return _('Leave this mailing list.')
 
     def process(self, mlist, msg, msgdata, arguments, results):
         """See `IEmailCommand`."""
@@ -250,5 +266,9 @@ class Unsubscribe(Leave):
     """The email 'unsubscribe' command (an alias for 'leave')."""
 
     name = 'unsubscribe'
-    description = _("An alias for 'leave'.")
+
+    @property
+    def description(self):
+        return _("An alias for 'leave'.")
+
     short_description = description

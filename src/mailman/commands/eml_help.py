@@ -35,7 +35,11 @@ class Help:
 
     name = 'help'
     argument_description = '[command]'
-    description = _('Get help about available email commands.')
+
+    @property
+    def description(self):
+        return _('Get help about available email commands.')
+
     short_description = description
 
     def process(self, mlist, msg, msgdata, arguments, results):
