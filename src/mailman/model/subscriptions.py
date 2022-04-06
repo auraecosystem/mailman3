@@ -220,6 +220,12 @@ class SubscriptionService:
             loe = list(set(emails))
             loloe = [Address.email.in_(loe[i:i + nparts]) for i in range(0, len(loe), nparts)] 
             members = q_addruser.filter(or_(*loloe)).with_entities(Member.id,Address.email).all()
+        # Are there still members to unsub?
+        if len(members) == 0:
+            if len(emails) != 0:
+                for email in set(emails):
+                    fail.add(email)
+            return success, fail
         lom = [m_id for (m_id,m_email) in members]
         lolom = [Member.id.in_(lom[i:i + nparts]) for i in range(0, len(lom), nparts)]
         q_memberin = q_member.filter(or_(*lolom))
