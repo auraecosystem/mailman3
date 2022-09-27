@@ -25,7 +25,7 @@ from mailman.database.types import SAUnicode
 from mailman.interfaces.bans import IBan, IBanManager
 from mailman.utilities.queries import QuerySequence
 from public import public
-from sqlalchemy import Column, Integer
+from sqlalchemy import and_, Column, Integer, or_
 from zope.interface import implementer
 
 
@@ -66,8 +66,9 @@ class BanManager:
     @dbconnection
     def unban(self, store, email):
         """See `IBanManager`."""
-        ban = store.query(Ban).filter_by(
-            email=email, list_id=self._list_id).first()
+        ban = store.query(Ban).filter(
+            and_(or_(Ban.email == email, Ban.id == email),
+                 Ban.list_id == self._list_id)).first()
         if ban is not None:
             store.delete(ban)
 
@@ -78,7 +79,9 @@ class BanManager:
         if list_id is None:
             # The client is asking for global bans.  Look up bans on the
             # specific email address first.
-            bans = store.query(Ban).filter_by(email=email, list_id=None)
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == email, Ban.id == email),
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return True
             # And now look for global pattern bans.
@@ -89,11 +92,15 @@ class BanManager:
                     return True
         else:
             # This is a list-specific ban.
-            bans = store.query(Ban).filter_by(email=email, list_id=list_id)
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == email, Ban.id == email),
+                     Ban.list_id == list_id))
             if bans.count() > 0:
                 return True
             # Try global bans next.
-            bans = store.query(Ban).filter_by(email=email, list_id=None)
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == email, Ban.id == email),
+                     Ban.list_id == None))  # noqa: E711
             if bans.count() > 0:
                 return True
             # Now try specific mailing list bans, but with a pattern.
@@ -109,6 +116,58 @@ class BanManager:
                         re.match(ban.email, email, re.IGNORECASE) is not None):
                     return True
         return False
+
+    @dbconnection
+    def get_ban_id(self, store, pattern):
+        list_id = self._list_id
+        if list_id is None:
+            # The client is asking for global bans.  Look up bans on the
+            # specific email address first.
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == pattern, Ban.id == pattern),
+                     Ban.list_id == None))  # noqa: E711
+            if bans.count() > 0:
+                return bans[0].id
+        else:
+            # This is a list-specific ban.
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == pattern, Ban.id == pattern),
+                     Ban.list_id == list_id))
+            if bans.count() > 0:
+                return bans[0].id
+            # Try global bans next.
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == pattern, Ban.id == pattern),
+                     Ban.list_id == None))  # noqa: E711
+            if bans.count() > 0:
+                return bans[0].id
+        return -1
+
+    @dbconnection
+    def get(self, store, pattern):
+        list_id = self._list_id
+        if list_id is None:
+            # The client is asking for global bans.  Look up bans on the
+            # specific email address first.
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == pattern, Ban.id == pattern),
+                     Ban.list_id == None))  # noqa: E711
+            if bans.count() > 0:
+                return bans[0]
+        else:
+            # This is a list-specific ban.
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == pattern, Ban.id == pattern),
+                     Ban.list_id == list_id))
+            if bans.count() > 0:
+                return bans[0]
+            # Try global bans next.
+            bans = store.query(Ban).filter(
+                and_(or_(Ban.email == pattern, Ban.id == pattern),
+                     Ban.list_id == None))  # noqa: E711
+            if bans.count() > 0:
+                return bans[0]
+        return None
 
     @property
     @dbconnection

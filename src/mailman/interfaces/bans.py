@@ -96,6 +96,27 @@ class IBanManager(Interface):
         :rtype: bool
         """
 
+    def get_ban_id(pattern):
+        """ Check whether the given pattern is banned and return the id.
+
+        `pattern` can be email or regex pattern or ID. The given pattern is
+        checked both for the named mailing list (if given) and globally.
+
+        :param pattern: The pattern to look for.
+        :type pattern: str
+        :return: The unique ID of the ban in database. -1 if not exist.
+        :rtype: int
+        """
+
+    def get(pattern):
+        """ Check whether the given pattern is banned and return the object.
+
+        :param pattern: The pattern to look for.
+        :type pattern: str
+        :return: The ban object in database. None if not exist.
+        :rtype: Ban
+        """
+
     def __iter__():
         """An iterator over all the banned email addresses.
 
