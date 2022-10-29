@@ -15,9 +15,9 @@ with no held messages.
     >>> from mailman.app.lifecycle import create_list
     >>> ant = create_list('ant@example.com')
     >>> from mailman.config import config
-    >>> transaction = config.db    
+    >>> transaction = config.db
     >>> transaction.commit()
-    >>> from mailman.testing.documentation import dump_json    
+    >>> from mailman.testing.documentation import dump_json
     >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com/held')
     http_etag: "..."
     start: 0
@@ -121,6 +121,7 @@ Let's see what happens when the above message is deferred.
     >>> dump_json(url(request_id), {
     ...     'action': 'defer',
     ...     })
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -153,6 +154,7 @@ The held message can be discarded.
     >>> dump_json(url(request_id), {
     ...     'action': 'discard',
     ...     })
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -166,7 +168,7 @@ moderation.
     >>> request_id = hold_message(ant, msg)
     >>> transaction.commit()
 
-    >>> from mailman.testing.documentation import call_http    
+    >>> from mailman.testing.documentation import call_http
     >>> results = call_http(url(request_id))
     >>> print(results['message_id'])
     <bravo>
@@ -174,6 +176,7 @@ moderation.
     >>> dump_json(url(request_id), {
     ...     'action': 'accept',
     ...     })
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -201,6 +204,7 @@ to the original author.
     >>> dump_json(url(request_id), {
     ...     'action': 'reject',
     ...     })
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -235,4 +239,3 @@ under ``original_subject``.
     pöstal
     >>> print(results['original_subject'])
     =?iso-8859-1?q?p=F6stal?=
-

@@ -19,14 +19,23 @@
 
 import re
 import hmac
+import json
+import falcon
 import logging
 
 from base64 import b64decode
-from falcon import App, HTTPUnauthorized
+from contextlib import suppress
+from falcon import App, HTTPUnauthorized, media
 from falcon.routing import map_http_methods, set_default_responders
+from functools import partial
+from lazr.config import as_boolean
 from mailman.config import config
 from mailman.database.transaction import transactional
-from mailman.rest.helpers import bad_request
+from mailman.rest.helpers import (
+    bad_request,
+    CONTENT_TYPE_JSON,
+    ExtendedEncoder,
+)
 from mailman.rest.root import Root
 from public import public
 
@@ -66,6 +75,31 @@ class Middleware:
                 '401 Unauthorized',
                 'REST API authorization failed',
                 challenges=[realm])
+
+
+class ContentTypeNegotiationMiddleware:
+    """Link between request and response content types.
+
+    See https://falcon.readthedocs.io/en/stable/api/media.html#content-type-negotiation  # noqa: E501
+    """
+
+    def process_request(self, request, response):
+        if request.accept not in ('*/*', None, ''):
+            response.content_type = request.accept
+        else:
+            response.content_type = CONTENT_TYPE_JSON
+
+
+class DebugMiddleware:
+    """Enable logging of request parameters."""
+
+    def process_request(self, request, response):
+        log.debug(f'request={request}'
+                  f' request.content_length={request.content_length}')
+
+    def process_resource(self, request, response, resource=None, params=None):
+        log.debug(f'request={request} response={response}'
+                  f' resource={resource} params={params}')
 
 
 def handle_ValueError(exc, request, response, params):
@@ -177,7 +211,11 @@ class RootedAPI(App):
     def __init__(self, root, *args, **kws):
         super().__init__(
             *args,
-            middleware=Middleware(),
+            middleware=[
+                Middleware(),
+                ContentTypeNegotiationMiddleware(),
+                DebugMiddleware()
+                ],
             router=ObjectRouter(root),
             **kws)
         # Let Falcon parse the form data into the request object's
@@ -186,6 +224,35 @@ class RootedAPI(App):
         # Don't ignore empty query parameters, e.g. preserve empty string
         # values, which some resources will interpret as a DELETE.
         self.req_options.keep_blank_qs_values = True
+        self._add_json_handler()
+        self._maybe_add_msgpack_support()
+
+    def _maybe_add_msgpack_support(self):
+        """Add optional support for msgpack encoded request body.
+
+        If the 'msgpack' package is installed, optionally add support for
+        handling 'application/msgpack' encoded requests.
+        """
+        with suppress(ImportError):
+            msgpack_handlers = {
+                falcon.MEDIA_MSGPACK: media.MessagePackHandler()
+                }
+            self.req_options.media_handlers.update(msgpack_handlers)
+            self.resp_options.media_handlers.update(msgpack_handlers)
+
+    def _add_json_handler(self):
+        json_handler = media.JSONHandler(
+            dumps=partial(
+                json.dumps,
+                cls=ExtendedEncoder,
+                sort_keys=as_boolean(config.devmode.enabled),
+                ),
+            )
+        extra_handlers = {
+            'application/json': json_handler,
+            }
+        self.req_options.media_handlers.update(extra_handlers)
+        self.resp_options.media_handlers.update(extra_handlers)
 
     # Override the base class implementation to wrap a transactional
     # handler around the call, so that the current transaction is

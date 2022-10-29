@@ -17,9 +17,9 @@ A mailing list starts with no pending subscription or unsubscription requests.
     >>> from mailman.interfaces.mailinglist import SubscriptionPolicy
     >>> ant.subscription_policy = SubscriptionPolicy.moderate
     >>> from mailman.config import config
-    >>> transaction = config.db    
+    >>> transaction = config.db
     >>> transaction.commit()
-    >>> from mailman.testing.documentation import dump_json    
+    >>> from mailman.testing.documentation import dump_json
     >>> dump_json('http://localhost:9001/3.0/lists/ant.example.com/requests')
     http_etag: "..."
     start: 0
@@ -94,6 +94,7 @@ Anne's subscription request is accepted.
     >>> dump_json('http://localhost:9001/3.0/lists/ant.example.com/requests'
     ...           '/0000000000000000000000000000000000000001',
     ...           {'action': 'accept'})
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -114,7 +115,7 @@ There are no more membership change requests.
 
 ..  >>> # Clear the virgin queue.
     >>> from mailman.testing.helpers import get_queue_messages
-	  >>> items = get_queue_messages('virgin')
+    >>> items = get_queue_messages('virgin')
 
 When rejecting subscription requests, an optional reason can be specified. When
 Bart tries to subscribe to Ant mailing list, the request is held for moderator
@@ -137,6 +138,7 @@ The moderator can then reject the request stating the reason for rejection::
     >>> dump_json('http://localhost:9001/3.0/lists/ant.example.com/requests'
     ...           '/0000000000000000000000000000000000000002',
     ...           {'action': 'reject', 'reason': 'This is a private list'})
+    content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -144,11 +146,11 @@ The moderator can then reject the request stating the reason for rejection::
 This will send an email to Bart with the rejection reason::
 
     >>> from mailman.testing.helpers import get_queue_messages
-	  >>> items = get_queue_messages('virgin')
+      >>> items = get_queue_messages('virgin')
     >>> message = items[0].msg
     >>> print(message.as_string())
     MIME-Version: 1.0
-		...
+    ...
     <BLANKLINE>
     Your request to the ant@example.com mailing list
     <BLANKLINE>

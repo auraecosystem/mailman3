@@ -104,6 +104,7 @@ PUT operation.
     ...           'receive_list_copy': True,
     ...           'receive_own_postings': False,
     ...           }, method='PUT')
+	content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -128,6 +129,7 @@ You can also update just a few of the attributes using PATCH.
     ...           'delivery_mode': 'plaintext_digests',
     ...           'receive_list_copy': False,
     ...           }, method='PATCH')
+	content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -156,6 +158,7 @@ deleted.
     ...           '/preferences', {
     ...           'preferred_language': 'ja',
     ...           }, method='PATCH')
+	content-type: application/json
     date: ...
     server: ...
     status: 204
@@ -169,6 +172,7 @@ deleted.
 
     >>> dump_json('http://localhost:9001/3.0/addresses/anne@example.com'
     ...           '/preferences', method='DELETE')
+	content-type: application/json
     date: ...
     server: ...
     status: 204

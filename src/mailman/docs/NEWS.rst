@@ -93,6 +93,21 @@ Bugs fixed
 REST
 ----
 * Expose bounce related parameters for Member objects.
+* Add support for `msgpack <https://msgpack.org>`_ encoded request body and
+  return msgpack encoded response if the client requests it and Mailman
+  supports it. (See !977)
+* Add a new ``DebugMiddleware`` that logs request and response parameters. (See
+  !977)
+
+
+Configuration
+-------------
+
+* ``logging.http`` section has now been split into two parts, ``logging.http``
+  is for the Mailman internal code and ``logging.gunicorn`` is for Gunicorn
+  specifically since they have different logging formats. This should fix
+  suprious errors with ``KeyError: t`` that was often confusing for users. (See
+  !977)
 
 Command line
 ------------
