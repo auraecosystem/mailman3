@@ -1,18 +1,13 @@
 import os
-import sys
+import ssl
 import pytest
 import shutil
 import logging
-import datetime
 import tempfile
-import threading
 
 from contextlib import ExitStack
-from importlib_resources import path
-from mailman.testing.helpers import (
-    TestableMaster, hackenv, wait_for_webservice)
-from importlib_resources import read_text
-from lazr.config import as_boolean
+from importlib_resources import files, path, read_text
+from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.core import initialize
 from mailman.core.initialize import INHIBIT_CONFIG_FILE
@@ -20,41 +15,41 @@ from mailman.core.logging import get_handler
 from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
 from mailman.testing import layers
+from mailman.testing.documentation import (
+    call_http,
+    cli,
+    dump_json,
+    dump_list,
+    dump_msgdata,
+    run_mailman,
+    stop,
+)
 from mailman.testing.helpers import (
-    TestableMaster, get_lmtp_client, reset_the_world, wait_for_webservice)
-from mailman.testing.mta import ConnectionCountingController
-from mailman.utilities.string import expand
+    get_lmtp_client,
+    get_queue_messages,
+    hackenv,
+    reset_the_world,
+    specialized_message_from_string,
+    subscribe,
+    TestableMaster,
+    wait_for_webservice,
+)
+from mailman.testing.mta import (
+    ConnectionCountingController,
+    ConnectionCountingSSLController,
+    ConnectionCountingSTARTTLSController,
+)
 from mailman.utilities.datetime import factory
-from public import public
 from textwrap import dedent
 from zope.component import getUtility
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from requests import HTTPError
 
 
-
-import os
-import sys
-
-from click.testing import CliRunner
-from contextlib import ExitStack
-from importlib import import_module
-from mailman.app.lifecycle import create_list
-from mailman.config import config
-from mailman.testing.helpers import (
-    call_api, get_queue_messages, specialized_message_from_string, subscribe)
-from mailman.testing.documentation import (call_http, cli, config, create_list,
-                                           dump_json, dump_list, dump_msgdata, run_mailman, stop, subscribe)
-from public import public
-from subprocess import PIPE, STDOUT, run
-
-
-# New in Python 3.5.
-from http import HTTPStatus
-
+def pytest_generate_tests(metafunc):
+    os.environ['MAILMAN_TESTING_MODE'] = '1'
 
 def pytest_configure(config):
     layers.testing = True
+    os.environ['MAILMAN_TESTING_MODE'] = '1'
 
 @pytest.fixture(scope='function')
 def mocking_initialize():
@@ -206,14 +201,88 @@ def smtp_layer(smtp_initialize):
 
 
 @pytest.fixture(scope='class')
-def lmtp_layer():
+def smtps_initialize(config_initialize):
+    # Use a different port than the SMTP layer, since that one might
+    # still be in use.
+    config.push('smtps', """
+    [mta]
+    smtp_port: 9465
+    smtp_secure_mode: smtps
+    """)
+    test_cert_path = files('mailman.testing') / 'ssl_test_cert.crt'
+    test_key_path = files('mailman.testing') / 'ssl_test_key.key'
+
+    client_context = ssl.create_default_context()
+    client_context.load_verify_locations(cafile=test_cert_path)
+
+    server_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    server_context.load_cert_chain(test_cert_path, test_key_path)
+
+    host = config.mta.smtp_host
+    port = int(config.mta.smtp_port)
+    smtpd = ConnectionCountingSSLController(
+        host, port,
+        client_context=client_context,
+        server_context=server_context)
+    smtpd.start()
+    yield smtpd
+    smtpd.clear()
+    smtpd.stop()
+    config.pop('smtps')
+
+
+@pytest.fixture(scope='function')
+def smtps_layer(smtps_initialize):
+    yield smtps_initialize
+    smtps_initialize.reset()
+    smtps_initialize.clear()
+
+
+@pytest.fixture(scope='class')
+def starttls_initialize(config_initialize):
+    config.push('starttls', """
+    [mta]
+    smtp_port: 9587
+    smtp_secure_mode: starttls
+    """)
+    test_cert_path = files('mailman.testing') / 'ssl_test_cert.crt'
+    test_key_path = files('mailman.testing') / 'ssl_test_key.key'
+
+    client_context = ssl.create_default_context()
+    client_context.load_verify_locations(cafile=test_cert_path)
+
+    server_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    server_context.load_cert_chain(test_cert_path, test_key_path)
+
+    host = config.mta.smtp_host
+    port = int(config.mta.smtp_port)
+
+    smtpd = ConnectionCountingSTARTTLSController(
+        host, port,
+        client_context=client_context,
+        server_context=server_context)
+    smtpd.start()
+    yield smtpd
+    smtpd.clear()
+    smtpd.stop()
+    config.pop('starttls')
+
+
+@pytest.fixture(scope='function')
+def starttls_layer(starttls_initialize):
+    yield starttls_initialize
+    starttls_initialize.reset()
+    starttls_initialize.clear()
+
+
+@pytest.fixture(scope='class')
+def lmtp_layer(config_initialize):
     def _wait_for_lmtp_server():
         get_lmtp_client(quiet=True)
     lmtpd = TestableMaster(_wait_for_lmtp_server)
     lmtpd.start('lmtp')
     yield lmtpd
     lmtpd.stop()
-
 
 @pytest.fixture(scope='class')
 def rest_layer(config_initialize, request):

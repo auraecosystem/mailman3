@@ -63,6 +63,8 @@ propagate: yes
         proc = run_mailman(['-C', self.config_file.name, 'info'])
         # We only care about the log warning printed to stdout.
         warning = proc.stdout.splitlines()[0]
+        import sys
+        print(warning, file=sys.stderr)
         self.assertEqual(
             warning[-112:],
             'The [mailman]post_hook configuration value has been replaced '

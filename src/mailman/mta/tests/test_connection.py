@@ -78,7 +78,7 @@ To: bart@example.com
 Subject: aardvarks
 
 """)
-        messages = list(self.layer.smtpd.messages)
+        messages = list(self.smtp_layer.messages)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0]['subject'], 'aardvarks')
 
@@ -92,7 +92,7 @@ To: bart@example.com
 Subject: aardvarks
 
 """)
-        messages = list(self.layer.smtpd.messages)
+        messages = list(self.smtp_layer.messages)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0]['subject'], 'aardvarks')
 
@@ -106,7 +106,7 @@ To: bart@example.com
 Subject: aardvarks
 
 """))
-        messages = list(self.layer.smtpd.messages)
+        messages = list(self.smtp_layer.messages)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0]['subject'], 'aardvarks')
 
@@ -121,10 +121,6 @@ From: anne@example.com
 To: bart@example.com
 Subject: aardvarks
 """
-
-    @pytest.fixture(autouse=True)
-    def setup_smtpd(self, smtp_layer):
-        self.smtp_layer = smtp_layer
 
     def test_count_0(self):
         # So far, no connections.
@@ -160,13 +156,15 @@ Subject: aardvarks
             'cate@example.com', ['dave@example.com'], self.msg_text)
         self.connection.quit()
         # Issue the fake SMTP command to reset the count.
-        self.layer.smtpd.reset()
-        self.assertEqual(self.layer.smtpd.get_connection_count(), 0)
+        self.smtp_layer.reset()
+        self.assertEqual(self.smtp_layer.get_connection_count(), 0)
 
 
 class TestSMTPConnectionCount(_ConnectionCounter, unittest.TestCase):
 
-    layer = SMTPLayer
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(self, smtp_layer):
+        self.smtp_layer = smtp_layer
 
     def setUp(self):
         super().setUp()
@@ -186,6 +184,10 @@ class TestSMTPSConnectionCount(_ConnectionCounter, unittest.TestCase):
 
     layer = SMTPSLayer
 
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(cls, smtps_layer):
+        cls.smtp_layer = smtps_layer
+
     def setUp(self):
         super().setUp()
         self.connection = Connection(
@@ -197,6 +199,10 @@ class TestSMTPSConnectionCount(_ConnectionCounter, unittest.TestCase):
 class TestSTARTTLSConnectionCount(_ConnectionCounter, unittest.TestCase):
 
     layer = STARTTLSLayer
+
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(cls, starttls_layer):
+        cls.smtp_layer = starttls_layer
 
     def setUp(self):
         super().setUp()

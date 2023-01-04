@@ -35,8 +35,11 @@ from urllib.error import HTTPError
 from zope.interface import implementer
 
 
-@pytest.mark.usefixtures('plugin_rest_layer')
 class TestRESTPllayugin(unittest.TestCase):
+
+    @pytest.fixture(autouse=True)
+    def plugin_rest_layer(self, plugin_layer):
+        pass
 
     def test_plugin_raises_exception(self):
         with self.assertRaises(HTTPError) as cm:

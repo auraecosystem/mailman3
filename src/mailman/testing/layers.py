@@ -428,4 +428,4 @@ def is_testing():
     :return: True when in testing mode.
     :rtype: bool
     """
-    return testing
+    return os.environ['MAILMAN_TESTING_MODE'] == '1'

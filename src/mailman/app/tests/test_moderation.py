@@ -17,6 +17,7 @@
 
 """Moderation tests."""
 
+import pytest
 import unittest
 
 from mailman.app.lifecycle import create_list
@@ -53,6 +54,10 @@ class TestModeration(unittest.TestCase):
 
     layer = SMTPLayer
 
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(self, smtp_layer):
+        self.smtp_layer = smtp_layer
+
     def setUp(self):
         self._mlist = create_list('test@example.com')
         self._request_db = IListRequests(self._mlist)
@@ -77,7 +82,7 @@ Message-ID: <alpha>
         self._in.run()
         self._pipeline.run()
         self._out.run()
-        messages = list(SMTPLayer.smtpd.messages)
+        messages = list(self.smtp_layer.messages)
         self.assertEqual(len(messages), 1)
         message = messages[0]
         # We don't need to test the entire posted message, just the bits that
@@ -115,7 +120,7 @@ Message-ID: <alpha>
         self._in.run()
         self._pipeline.run()
         self._out.run()
-        messages = list(SMTPLayer.smtpd.messages)
+        messages = list(self.smtp_layer.messages)
         self.assertEqual(len(messages), 1)
         message = messages[0]
         # We don't need to test the entire posted message, just the bits that

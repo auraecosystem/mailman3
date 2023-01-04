@@ -32,11 +32,15 @@ from mailman.testing.layers import LMTPLayer
 from zope.component import getUtility
 
 
-@pytest.mark.usefixtures('lmtp_layer')
+# @pytest.mark.usefixtures('lmtp_layer')
 class TestLMTP(unittest.TestCase):
     """Test various aspects of the LMTP server."""
 
     layer = LMTPLayer
+
+    @pytest.fixture(autouse=True)
+    def lmtp_layer(self, lmtp_layer):
+        self.lmtp_layer = lmtp_layer
 
     def setUp(self):
         with transaction():
@@ -293,11 +297,14 @@ Subject: This should be accepted.
         self.assertEqual(items[0].msgdata['listid'], 'test.example.com')
 
 
-@pytest.mark.usefixtures('lmtp_layer')
 class TestBugs(unittest.TestCase):
     """Test some LMTP related bugs."""
 
     layer = LMTPLayer
+
+    @pytest.fixture(autouse=True)
+    def lmtp_layer(self, lmtp_layer):
+        pass
 
     def setUp(self):
         self._lmtp = get_lmtp_client(quiet=True)

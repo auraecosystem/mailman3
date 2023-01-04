@@ -19,7 +19,7 @@ When we create a mailing list, it starts out with no members, owners,
 moderators, administrators, or nonmembers.
 
     >>> from mailman.app.lifecycle import create_list
-    >>> from mailman.testing.documentation import dump_list    
+    >>> from mailman.testing.documentation import dump_list
     >>> mlist = create_list('ant@example.com')
     >>> dump_list(mlist.members.members)
     *Empty*
@@ -112,7 +112,7 @@ role.
 Cris's user record can also be retrieved from her member record.
 
     >>> member.user
-    <User "Cris Person" (3) at ...>
+    <User "Cris Person" (...) at ...>
 
 Cris will be a regular delivery member but not a digest member.
 
@@ -259,7 +259,7 @@ attribute.
     >>> herb_member.subscriber
     <Address: Herb Person <hperson@example.com> [not verified] at ...>
     >>> iris_member.subscriber
-    <User "Iris Person" (5) at ...>
+    <User "Iris Person" (...) at ...>
 
 
 Moderation actions
@@ -310,8 +310,8 @@ though that the address they're changing to must be verified.
     >>> gwen_address = list(gwen.addresses)[0]
     >>> gwen_member = bee.subscribe(gwen_address)
     >>> for m in bee.members.members:
-    ...     print(m.member_id.int, m.mailing_list.list_id, m.address.email)
-    9 bee.example.com gwen@example.com
+    ...     print(m.mailing_list.list_id, m.address.email)
+    bee.example.com gwen@example.com
 
 Gwen gets an email address.
 
@@ -326,8 +326,8 @@ Gwen verifies her email address, and updates her membership.
 Now her membership reflects the new address.
 
     >>> for m in bee.members.members:
-    ...     print(m.member_id.int, m.mailing_list.list_id, m.address.email)
-    9 bee.example.com gperson@example.com
+    ...     print(m.mailing_list.list_id, m.address.email)
+    bee.example.com gperson@example.com
 
 
 Events

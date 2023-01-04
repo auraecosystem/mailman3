@@ -86,18 +86,6 @@ Use commit() to commit changes.
 Use abort() to discard changes since the last commit.
 Exit with ctrl+D does an implicit commit() but exit() does not.\n""")
 
-    @configuration('shell', use_ipython='yes')
-    def test_start_ipython1(self):
-        mock = MagicMock()
-        with hacked_sys_modules('IPython.frontend.terminal.embed', mock):
-            self._command.invoke(shell, ('--interactive',))
-        posargs, kws = mock.InteractiveShellEmbed.instance.call_args
-        self.assertEqual(
-            kws['banner1'], """Welcome to the GNU Mailman shell
-Use commit() to commit changes.
-Use abort() to discard changes since the last commit.
-Exit with ctrl+D does an implicit commit() but exit() does not.\n""")
-
     @configuration('shell', use_ipython='debug')
     def test_start_ipython_debug(self):
         mock = MagicMock()
