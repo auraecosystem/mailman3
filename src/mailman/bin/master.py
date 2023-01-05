@@ -20,9 +20,11 @@
 import os
 import sys
 import click
+import runpy
 import signal
 import socket
 import logging
+import setproctitle
 
 from datetime import timedelta
 from enum import Enum
@@ -41,30 +43,6 @@ DOT = '.'
 LOCK_LIFETIME = timedelta(days=1, hours=6)
 SECONDS_IN_A_DAY = 86400
 SUBPROC_START_WAIT = timedelta(seconds=20)
-
-# Environment variables to forward into subprocesses.
-PRESERVE_ENVS = (
-    'COVERAGE_PROCESS_START',
-    'LANG',
-    'LANGUAGE',
-    'LC_ADDRESS',
-    'LC_ALL',
-    'LC_COLLATE',
-    'LC_CTYPE',
-    'LC_IDENTIFICATION',
-    'LC_MEASUREMENT',
-    'LC_MESSAGES',
-    'LC_MONETARY',
-    'LC_NAME',
-    'LC_NUMERIC',
-    'LC_PAPER',
-    'LC_TELEPHONE',
-    'LC_TIME',
-    'LOCALE_ARCHIVE',
-    'MAILMAN_EXTRA_TESTING_CFG',
-    'PYTHONPATH',
-    'PYTHONHOME',
-    )
 
 
 @public
@@ -352,7 +330,7 @@ class Loop:
         # Set the environment variable which tells the runner that it's
         # running under bin/master control.  This subtly changes the error
         # behavior of bin/runner.
-        env = {'MAILMAN_UNDER_MASTER_CONTROL': '1'}
+        os.environ['MAILMAN_UNDER_MASTER_CONTROL'] = '1'
         # Craft the command line arguments for the exec() call.
         rswitch = '--runner=' + spec
         # Always pass the explicit path to the configuration file to the
@@ -361,26 +339,20 @@ class Loop:
                        else self._config_file)
         # Wherever master lives, so too must live the runner script.
         exe = os.path.join(config.BIN_DIR, 'runner')   # pragma: nocover
-        # config.PYTHON, which is the absolute path to the Python interpreter,
-        # must be given as argv[0] due to Python's library search algorithm.
-        args = [sys.executable, sys.executable, exe,   # pragma: nocover
-                '-C', config_file, rswitch]
+        args = [exe, '-C', config_file, rswitch]
         log = logging.getLogger('mailman.runner')
         log.debug('starting: %s', args)
-        # We must pass this environment variable through if it's set,
-        # otherwise runner processes will not have the correct VAR_DIR.
-        var_dir = os.environ.get('MAILMAN_VAR_DIR')
-        if var_dir is not None:
-            env['MAILMAN_VAR_DIR'] = var_dir
-        # For the testing framework, if these environment variables are set,
-        # pass them on to the subprocess.
-        for envvar in PRESERVE_ENVS:
-            if envvar in os.environ:
-                env[envvar] = os.environ[envvar]
-        args.append(env)
-        os.execle(*args)
-        # We should never get here.
-        raise RuntimeError('os.execle() failed')
+        sys.argv = args
+        setproctitle.setproctitle(" ".join(args))
+        try:
+            runpy.run_path(exe, run_name="__main__")
+        except SystemExit as e:
+            os._exit(e.code)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+        finally:
+            os._exit(1)
 
     def start_runners(self, runner_names=None):
         """Start all the configured runners.
