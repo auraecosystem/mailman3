@@ -20,6 +20,7 @@
 For example, test the integration between Mailman and Falcon.
 """
 
+import pytest
 import unittest
 
 from http.client import InvalidURL
@@ -35,6 +36,10 @@ class TestBasicREST(unittest.TestCase):
     """Test basic REST integration and functionality."""
 
     layer = RESTLayer
+
+    @pytest.fixture(autouse=True)
+    def setup_rest(self, rest_layer):
+        pass
 
     def setUp(self):
         with transaction():
