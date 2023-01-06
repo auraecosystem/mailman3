@@ -173,6 +173,7 @@ class TestableMaster(Master):
 
     def start(self, *runners):
         """Start the master."""
+        os.environ['MAILMAN_TESTING_MODE'] = '1'
         self.start_runners(runners)
         self.thread.start()
         # Wait until all the children are definitely started.
@@ -508,6 +509,9 @@ def reset_the_world():
     suffix_file = os.path.join(config.VAR_DIR, LOCAL_FILE_NAME)
     with suppress(FileNotFoundError):
         os.remove(suffix_file)
+    # Lazy import to avoid circular imports.
+    from mailman.utilities.datetime import factory
+    factory.reset()
 
 
 @public
