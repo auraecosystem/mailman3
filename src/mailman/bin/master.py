@@ -17,6 +17,7 @@
 
 """Master subprocess watcher."""
 
+import gc
 import os
 import sys
 import click
@@ -321,6 +322,22 @@ class Loop:
         :return: The process id of the child runner.
         :rtype: int
         """
+        # Wherever master lives, so too must live the runner script.
+        exe = os.path.join(config.BIN_DIR, 'runner')   # pragma: nocover
+
+        # Pre-load the runner module.  This has the side-effect of
+        # loading all the modules that the runner's main script loads.
+        # Note: As the name is not __main__, the runner is not
+        # actually executed.
+        runpy.run_path(exe)
+
+        gc.collect()
+        try:
+            gc.freeze()
+        except AttributeError:
+            # gc.freeze is only available since 3.7.
+            pass
+
         pid = os.fork()
         if pid:
             # Parent.
@@ -337,8 +354,6 @@ class Loop:
         # sub-runners.  This avoids any debate about which cfg file is used.
         config_file = (config.filename if self._config_file is None
                        else self._config_file)
-        # Wherever master lives, so too must live the runner script.
-        exe = os.path.join(config.BIN_DIR, 'runner')   # pragma: nocover
         args = [exe, '-C', config_file, rswitch]
         log = logging.getLogger('mailman.runner')
         log.debug('starting: %s', args)
