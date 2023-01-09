@@ -26,6 +26,7 @@ from public import public
 from sqlalchemy import create_engine
 from sqlalchemy.exc import PendingRollbackError
 from sqlalchemy.orm import scoped_session, sessionmaker
+from sqlalchemy.pool import NullPool
 from zope.interface import implementer
 
 
@@ -41,7 +42,7 @@ class SABaseDatabase:
     """
     def __init__(self):
         self.url = None
-        self.pool_class = None
+        self.pool_class = NullPool
 
     def begin(self):
         """See `IDatabase`."""
