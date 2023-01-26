@@ -42,17 +42,20 @@ if os.environ.get('COVERAGE_PROCESS_START') is not None:
     coverage.process_startup()
 
 
-def make_runner(name, slice, range, once=False):
+def load_runner(name):
     # The runner name must be defined in the configuration.  Only runner short
     # names are supported.
-    runner_config = getattr(config, 'runner.' + name, None)
-    if runner_config is None:
+    runner_config = getattr(config, 'runner.' + name)
+    class_path = runner_config['class']
+    return find_name(class_path)
+
+def make_runner(name, slice, range, once=False):
+    try:
+        runner_class = load_runner(name)
+    except AttributeError:
         print(_('Undefined runner name: ${name}'), file=sys.stderr)
         # Exit with SIGTERM exit code so the master won't try to restart us.
         sys.exit(signal.SIGTERM)
-    class_path = runner_config['class']
-    try:
-        runner_class = find_name(class_path)
     except ImportError:
         if os.environ.get('MAILMAN_UNDER_MASTER_CONTROL') is not None:
             print(_('Cannot import runner module: ${class_path}'),
