@@ -467,11 +467,11 @@ class Loop:
                 # this signaling is used.
                 restart = False
             # Have we hit the maximum number of restarts?
-            if not why == signal.SIGUSR1:
-                # Note: Explicit restarts using SIGUSR1 should not be
-                # counted here, because max_restarts only limits the
-                # number of automated restarts (see
-                # mailman/config/schema.cfg).
+            if why != signal.SIGUSR1 and why != 0:
+                # Note: Explicit restarts using SIGUSR1 and the runner
+                # voluntarily exiting should not be counted here,
+                # because max_restarts only limits the number of
+                # automated restarts (see mailman/config/schema.cfg).
                 restarts += 1
             max_restarts = int(getattr(config, config_name).max_restarts)
             if restarts > max_restarts:

@@ -17,6 +17,7 @@
 
 """The process runner base class."""
 
+import os
 import time
 import signal
 import logging
@@ -299,8 +300,27 @@ class Runner:
         """See `IRunner`."""
         if filecnt or self.sleep_float <= 0:
             return
+
+        if self.is_queue_runner and self.sleep_float >= 60 \
+           and 'MAILMAN_UNDER_MASTER_CONTROL' in os.environ:
+            rlog.info("{} runner entering deep sleep for {}s."
+                      .format(self.name, int(self.sleep_float)))
+            execl_in_path("sleep",
+                          "mailman runner {} sleeping for".format(self.name),
+                          str(int(self.sleep_float)))
+            # Should this fail for whatever reason, we either fall
+            # back to sleeping this process, or having the master
+            # process revive us immediately.
+
         time.sleep(self.sleep_float)
 
     def _short_circuit(self):
         """See `IRunner`."""
         return self._stop
+
+def execl_in_path(command, *args, fallback='/usr/local/bin:/usr/bin:/bin'):
+    for path in os.environ.get('PATH', fallback).split(':'):
+        try:
+            os.execl(os.path.join(path, command), *args)
+        except FileNotFoundError:
+            pass
