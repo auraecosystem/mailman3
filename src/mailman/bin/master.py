@@ -311,7 +311,7 @@ class Loop:
                 pass
         self._log.info('Master watcher caught SIGINT.  Exiting.')
 
-    def _start_runner(self, spec):
+    def _start_runner(self, name, spec):
         """Start a runner.
 
         All arguments are passed to the process.
@@ -325,11 +325,22 @@ class Loop:
         # Wherever master lives, so too must live the runner script.
         exe = os.path.join(config.BIN_DIR, 'runner')   # pragma: nocover
 
-        # Pre-load the runner module.  This has the side-effect of
-        # loading all the modules that the runner's main script loads.
-        # Note: As the name is not __main__, the runner is not
-        # actually executed.
-        runpy.run_path(exe)
+        # Pre-load the runner's class.
+        def load_runner(name):
+            from mailman.utilities.modules import find_name
+            # The runner name must be defined in the configuration.  Only runner short
+            # names are supported.
+            runner_config = getattr(config, 'runner.' + name)
+            class_path = runner_config['class']
+            return find_name(class_path)
+
+        runner_class = None
+        try:
+            runner_class = load_runner(name)
+        except Exception as e:
+            raise # XXX
+            pass
+        print(runner_class) # XXX
 
         gc.collect()
         try:
@@ -402,7 +413,7 @@ class Loop:
                 # runner name, slice #, # of slices, restart count
                 info = (name, slice_number, count, 0)
                 spec = '{0}:{1:d}:{2:d}'.format(name, slice_number, count)
-                pid = self._start_runner(spec)
+                pid = self._start_runner(name, spec)
                 log = logging.getLogger('mailman.runner')
                 log.debug('[{0:d}] {1}'.format(pid, spec))
                 self._kids.add(pid, info)
@@ -491,7 +502,7 @@ Runner {0} reached maximum restart limit of {1:d}, not restarting.""".format(
             # SIGTERM or we aren't restarting.
             if restart:
                 spec = '{0}:{1:d}:{2:d}'.format(rname, slice_number, count)
-                new_pid = self._start_runner(spec)
+                new_pid = self._start_runner(rname, spec)
                 new_info = (rname, slice_number, count, restarts)
                 self._kids.add(new_pid, new_info)
         log.info('Master stopped')
