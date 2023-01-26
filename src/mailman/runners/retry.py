@@ -35,4 +35,4 @@ class RetryRunner(Runner):
 
     def _snooze(self, filecnt):
         # We always want to snooze.
-        time.sleep(self.sleep_float)
+        super()._snooze(0)
