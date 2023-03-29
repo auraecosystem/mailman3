@@ -45,6 +45,11 @@ Bugs fixed
 * The administrivia rule will now decode encoded message bodies.
   (Closes #1072)
 
+REST
+----
+* Add ``fields`` as an optional parameter in Post Moderation's APIs to
+  customize which fields are included in the resource. (Closes #1073)
+
 .. _news-3.3.8:
 
 3.3.8

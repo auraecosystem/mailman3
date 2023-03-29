@@ -33,7 +33,11 @@ from mailman.rest.helpers import (
     not_found,
     okay,
 )
-from mailman.rest.validator import enum_validator, Validator
+from mailman.rest.validator import (
+    enum_validator,
+    list_of_strings_validator,
+    Validator,
+)
 from public import public
 from zope.component import getUtility
 
@@ -41,7 +45,7 @@ from zope.component import getUtility
 class _ModerationBase:
     """Common base class."""
 
-    def _make_resource(self, request_id):
+    def _make_resource(self, request_id, fields=None):
         requests = IListRequests(self._mlist)
         results = requests.get_request(request_id)
         if results is None:
@@ -73,39 +77,42 @@ class _ModerationBase:
 class _HeldMessageBase(_ModerationBase):
     """Held messages are a little different."""
 
-    def _make_resource(self, request_id):
+    def _make_resource(self, request_id, fields=None):
         resource = super()._make_resource(request_id)
         if resource is None:
             return None
         # Grab the message and insert its text representation into the
         # resource.  XXX See LP: #967954
         key = resource.pop('key')
-        msg = getUtility(IMessageStore).get_message_by_id(key)
-        if msg is None:
-            resource['msg'] = """\
+        if fields is None or 'msg' in fields:
+            msg = getUtility(IMessageStore).get_message_by_id(key)
+            if msg is None:
+                resource['msg'] = """\
 Subject: Message content lost
 Message-ID: {}
 
 This held message has been lost.
 """.format(key)
-        else:
-            resource['msg'] = msg.as_string()
+            else:
+                resource['msg'] = msg.as_string()
         # Some of the _mod_* keys we want to rename and place into the JSON
         # resource.  Others we can drop.  Since we're mutating the dictionary,
         # we need to make a copy of the keys.  When you port this to Python 3,
         # you'll need to list()-ify the .keys() dictionary view.
         for key in list(resource):
             if key in ('_mod_subject', '_mod_hold_date', '_mod_reason',
-                       '_mod_sender', '_mod_message_id'):
+                       '_mod_sender', '_mod_message_id') and (
+                    fields is None or key[5:] in fields):
                 resource[key[5:]] = resource.pop(key)
             elif key.startswith('_mod_'):
                 del resource[key]
         # Store the original header and then try decoding it.
-        resource['original_subject'] = resource['subject']
-        # If we can't decode the header, leave the subject unchanged.
-        with suppress(LookupError, MessageError, UnicodeDecodeError):
-            resource['subject'] = str(
-                make_header(decode_header(resource['subject'])))
+        if 'subject' in resource:
+            resource['original_subject'] = resource['subject']
+            # If we can't decode the header, leave the subject unchanged.
+            with suppress(LookupError, MessageError, UnicodeDecodeError):
+                resource['subject'] = str(
+                    make_header(decode_header(resource['subject'])))
         # Also, held message resources will always be this type, so ignore
         # this key value.
         del resource['type']
@@ -121,12 +128,22 @@ class HeldMessage(_HeldMessageBase):
         self._request_id = request_id
 
     def on_get(self, request, response):
+        validator = Validator(
+            fields=list_of_strings_validator,
+            _optional=['fields'],
+        )
+        try:
+            data = validator(request)
+        except ValueError as ex:
+            bad_request(response, str(ex))
+            return
         try:
             request_id = int(self._request_id)
         except ValueError:
             not_found(response)
             return
-        resource = self._make_resource(request_id)
+        fields = data.get('fields', None)
+        resource = self._make_resource(request_id, fields)
         if resource is None:
             not_found(response)
         else:
@@ -174,9 +191,9 @@ class HeldMessages(_HeldMessageBase, CollectionMixin):
     def __init__(self, mlist):
         self._mlist = mlist
 
-    def _resource_as_dict(self, request):
+    def _resource_as_dict(self, request, fields=None):
         """See `CollectionMixin`."""
-        resource = self._make_resource(request.id)
+        resource = self._make_resource(request.id, fields)
         assert resource is not None, resource
         return resource
 
@@ -186,7 +203,23 @@ class HeldMessages(_HeldMessageBase, CollectionMixin):
 
     def on_get(self, request, response):
         """/lists/listname/held"""
-        resource = self._make_collection(request)
+        validator = Validator(
+            fields=list_of_strings_validator,
+            count=int,
+            page=int,
+            _optional=['fields', 'count', 'page'],
+        )
+        try:
+            data = validator(request)
+        except ValueError as ex:
+            bad_request(response, str(ex))
+            return
+        fields = data.get('fields', None)
+        try:
+            resource = self._make_collection(request, fields)
+        except ValueError as ex:
+            bad_request(response, str(ex))
+            return
         okay(response, etag(resource))
 
     @child()

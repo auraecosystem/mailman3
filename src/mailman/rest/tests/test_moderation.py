@@ -193,6 +193,41 @@ This held message has been lost.
         self.assertEqual(json['total_size'], 1)
         self.assertEqual(json['entries'][0]['request_id'], held_id)
 
+    def test_list_held_messages_fields(self):
+        # We can view all the held requests.
+        with transaction():
+            held_id = hold_message(self._mlist, self._msg, None, "bad boy")
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/ant@example.com/held?'
+            'fields=sender&fields=reason&fields=subject')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['total_size'], 1)
+        self.assertEqual(json['entries'][0]['request_id'], held_id)
+        self.assertEqual(json['entries'][0]['sender'], 'anne@example.com')
+        self.assertEqual(json['entries'][0]['subject'], 'Something')
+        self.assertEqual(json['entries'][0]['reason'], 'bad boy')
+        self.assertIsNone(json['entries'][0].get('msg'))
+        self.assertIsNone(json['entries'][0].get('message_id'))
+
+        json, response = call_api(
+            json['entries'][0]["self_link"] +
+            '?fields=message_id&fields=sender&fields=msg')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['request_id'], held_id)
+        self.assertEqual(json['sender'], 'anne@example.com')
+        self.assertEqual(json['msg'], """\
+From: anne@example.com
+To: ant@example.com
+Subject: Something
+Message-ID: <alpha>
+Message-ID-Hash: XZ3DGG4V37BZTTLXNUX4NABB4DNQHTCP
+X-Message-ID-Hash: XZ3DGG4V37BZTTLXNUX4NABB4DNQHTCP
+
+Something else.
+""")
+        self.assertIsNone(json.get('subject'))
+        self.assertIsNone(json.get('reason'))
+
     def test_cant_get_other_lists_holds(self):
         # Issue #161: It was possible to moderate a held message for another
         # list via the REST API.
