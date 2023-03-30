@@ -193,6 +193,7 @@ the new configuration file needs to be added.
 3. Add the new configuration file by specifying its path under the
 appropriate config key.
 
+
 Example for ``gunicorn.cfg``::
 
    [webservice]
