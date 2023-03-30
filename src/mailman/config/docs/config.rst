@@ -186,8 +186,10 @@ to be mentioned under ``mailman.cfg``.
 
 1. Identify the tool that requires the configuration file and determine the
 name and location of the configuration file.
+
 2. Open ``mailman.cfg`` and locate the appropriate config key under which
 the new configuration file needs to be added.
+
 3. Add the new configuration file by specifying its path under the
 appropriate config key.
 
