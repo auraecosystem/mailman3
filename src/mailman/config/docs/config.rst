@@ -177,14 +177,19 @@ overrides those provided in ``schema.cfg``.
 How to Add New Configuration Files
 ==================================
 
-Configuration files are essential for customizing 3rd party tools like Gunicorn, Alembic, Postfix, etc.
-Therefore for them to work with Mailman, their configuration files require to be mentioned under ``mailman.cfg``
+Configuration files are essential for customizing third party tools like
+Gunicorn, Alembic, Postfix, etc.
+Therefore for them to work with Mailman, their configuration files require
+to be mentioned under ``mailman.cfg``.
 
 **Steps for Adding New Configuration Files:**
 
-1. Identify the tool that requires the configuration file and determine the name and location of the configuration file.
-2. Open ``mailman.cfg`` and locate the appropriate config key under which the new configuration file needs to be added.
-3. Add the new configuration file by specifying its path under the appropriate config key.
+1. Identify the tool that requires the configuration file and determine the
+name and location of the configuration file.
+2. Open ``mailman.cfg`` and locate the appropriate config key under which
+the new configuration file needs to be added.
+3. Add the new configuration file by specifying its path under the
+appropriate config key.
 
 Example for ``gunicorn.cfg``::
 
