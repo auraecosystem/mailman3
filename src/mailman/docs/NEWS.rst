@@ -13,6 +13,8 @@ Here is a history of user visible changes to Mailman.
 =====
 Configuration
 -------------
+* Documented how to add new configuration files for third party
+  tools under ``config.rst``. (Fixes #698)
 
 * **BREAKING CHANGE**: ``logging.http`` section has now been split into two
   parts, ``logging.http`` is for the Mailman internal code and
