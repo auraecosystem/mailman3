@@ -234,6 +234,41 @@ above. The ``postfix-mailman.cfg`` would look like this::
     [postfix]
     transport_file_type: regexp
 
+It is also possible to configure transport maps to use Mailman's own mailing
+list database.  This hugely speeds up
+list creation on large sites (> 1000 lists), but may slow the processing of
+incoming mail.  It also avoids creation of auxiliary postfix_lmtp files.
+
+EXPERIMENTAL: It is not clear if it works at all with virtual domains (ie, the
+case where the postfix_domains file is needed).  Currently lightly tested only
+with PostgreSQL, but the same approach should work with MySQL and SQLite3.  The
+recommended file names are confusing and will probably change in future
+releases.
+
+To configure, add or change these lines to /etc/postfix/main.cf:
+
+    transport_maps =
+        pgsql:/path-to-mailman/var/data/postfix_pgsql.cfg
+    local_recipient_maps =
+        pgsql:/path-to-mailman/var/data/postfix_pgsql.cfg
+    relay_domains =
+        hash:/path-to-mailman/var/data/postfix_domains
+
+Create the file /etc/mailman3/postfix-pgsql.cfg containing:
+
+    [postfix]
+    transport_file_type: pgsql
+    postmap_command: /usr/sbin/postmap
+
+In the [mta] section of /etc/mailman3/mailman.cfg change configuration: to
+
+    configuration: /etc/mailman3/postfix-pgsql.cfg
+
+Copy site-packages/mailman/config/postfix_pgsql.cfg to
+/path-to-mailman/var/data/, and edit the password setting for your Mailman core
+database (same as in mailman.cfg).  The other settings should be fine in most
+cases, but check that the hosts, dbname, and user parameters are correct for
+your site.
 
 Postfix + Dovecot
 ----------------------
