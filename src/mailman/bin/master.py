@@ -17,12 +17,12 @@
 
 """Master subprocess watcher."""
 
-import os
-import sys
 import click
+import logging
+import os
+import pickle
 import signal
 import socket
-import logging
 
 from datetime import timedelta
 from enum import Enum
@@ -620,6 +620,7 @@ def main(config_file, restartable, force, runners, verbose):
     master also leaves its own process id in the file `data/master.pid`
     but you normally don't need to use this pid directly.
     """
+    log = logging.getLogger('mailman.runner')    
     initialize(config_file, verbose)
     # Acquire the master lock, exiting if we can't.  We'll let the caller
     # handle any clean up or lock breaking.  No `with` statement here because
@@ -632,9 +633,23 @@ def main(config_file, restartable, force, runners, verbose):
         loop.install_signal_handlers()
         try:
             loop.start_runners(runners)
+            ChildInfo = {}
+            log.debug('ChildInfo initialized, kids = ')
+            for pid in list(loop._kids._pids):
+                info = loop._kids._pids[pid]
+                log.debug('child pid = ', pid)
+                ChildInfo[pid] = info
+            CHPID_FILE = config.PID_FILE.replace('master.pid','children.pids')
+            with open(CHPID_FILE, 'wb') as fp:
+                pickle.dump(ChildInfo, fp, 0)           
             loop.loop()
         finally:
             loop.cleanup()
             os.remove(config.PID_FILE)
+            CHPID_FILE = config.PID_FILE.replace('master.pid','children.pids')
+            try:
+                os.remove(CHPID_FILE)
+            except FileNotFoundError:
+                pass
     finally:
         lock.unlock()
