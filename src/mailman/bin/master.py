@@ -23,6 +23,9 @@ import os
 import pickle
 import signal
 import socket
+import subprocess
+import sys
+import time
 
 from datetime import timedelta
 from enum import Enum
@@ -419,6 +422,31 @@ class Loop:
                 log = logging.getLogger('mailman.runner')
                 log.debug('[{0:d}] {1}'.format(pid, spec))
                 self._kids.add(pid, info)
+                SERIAL_FILE = config.PID_FILE.replace('master.pid',
+                                                      'serially.please')
+                with open(SERIAL_FILE, 'r', encoding='utf-8') as fp:
+                    please = fp.read()
+                if please == 'yes':
+                    log.debug('waiting so the runners may start sequentially ')
+                    # On an "Intel(R) Xeon(R) CPU E5-2660 v4 @ 2.00GHz"
+                    # single core system (per lscpu), each runner process
+                    # consumes 1 to at most 2 seconds doing useful work
+                    # in this startup phase.
+                    # On an "AND Ryzen 5 5600X 6-core Processor"
+                    # running at 4.6 GHz, each runner process
+                    # consumes less than 1 second doing useful work
+                    # in this startup phase.
+                    # Better to take the risk of sleeping 1 or 2 seconds
+                    # "too long" per each runner process (net maybe an extra
+                    # 13 or 26 seconds wall clock time) than to sleep
+                    # for too short a duration thus triggering lock contention
+                    # (that is likely to consume tens of minutes of
+                    # wall clock time if the system is memory constrained
+                    # and thus swapping).
+		    # Attempts to sleep here for 3 seconds or less time 
+		    # seem logical but actually lead to consuming MORE CPU time
+		    # as well as MORE wall clock time than when sleep 4 seconds.
+                    time.sleep(4)
 
     def _pause(self):
         """Sleep until a signal is received."""
@@ -631,6 +659,28 @@ def main(config_file, restartable, force, runners, verbose):
             print(os.getpid(), file=fp)
         loop = Loop(lock, restartable, config.filename)
         loop.install_signal_handlers()
+        SERIAL_FILE = config.PID_FILE.replace('master.pid','serially.please')
+        with open(SERIAL_FILE, 'w', encoding='utf-8') as fp:
+            please = 'no' 
+            if sys.platform.startswith('linux') and \
+                (len(subprocess.check_output(["lscpu", "-p"]) \
+                     .splitlines()) == 5):
+                # there is only one processor [four lines of comments, and only
+                # one line for one CPU]
+                please = 'yes' 
+            if sys.platform.startswith('win32') and \
+                subprocess.check_output(
+                  'wmic path win32_Processor get NumberOfLogicalProcessors') \
+	          .strip().endswith(b'1'):
+                please = 'yes' 
+            # It is suspected that even if there are multiple processors,
+            # but the system is so busy that swapping is going on,
+            # that if a mailman runner process is swapped out while it is
+            # holding a lock then the lock will be broken ... and the runner
+            # process will go defunct. To be done: notice if virtual memory
+            # is so constrained that there is a risk of such swapping, and
+            # change the flag stored in SERIAL_FILE to 'yes'.
+            fp.write(please)
         try:
             loop.start_runners(runners)
             ChildInfo = {}
@@ -647,8 +697,11 @@ def main(config_file, restartable, force, runners, verbose):
             loop.cleanup()
             os.remove(config.PID_FILE)
             CHPID_FILE = config.PID_FILE.replace('master.pid','children.pids')
+            SERIAL_FILE = config.PID_FILE.replace('master.pid',
+                                                  'serially.please')
             try:
                 os.remove(CHPID_FILE)
+                os.remove(SERIAL_FILE)
             except FileNotFoundError:
                 pass
     finally:
