@@ -424,8 +424,14 @@ class Loop:
                 self._kids.add(pid, info)
                 SERIAL_FILE = config.PID_FILE.replace('master.pid',
                                                       'serially.please')
-                with open(SERIAL_FILE, 'r', encoding='utf-8') as fp:
-                    please = fp.read()
+                try:
+                    with open(SERIAL_FILE, 'r', encoding='utf-8') as fp:
+                        please = fp.read() 
+                except OSError:
+		    # Not sure what could make this file vanish, but
+		    # instead of dying with FileNotFoundError just attempt
+		    # to run with multiple processes initializing simultanously.
+                    please = 'no'
                 if please == 'yes':
                     log.debug('waiting so the runners may start sequentially ')
                     # On an "Intel(R) Xeon(R) CPU E5-2660 v4 @ 2.00GHz"
