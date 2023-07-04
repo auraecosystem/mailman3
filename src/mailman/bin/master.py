@@ -429,8 +429,8 @@ class Loop:
                         please = fp.read()
                 except OSError:
                     # Not sure what could make this file vanish, but
-                    # instead of dying with FileNotFoundError just attempt
-                    # to run with multiple processes initializing simultanously.
+                    # instead of dying with FileNotFoundError just attempt to
+                    # run with multiple processes initializing simultanously.
                     please = 'no'
                 if please == 'yes':
                     log.debug('waiting so the runners may start sequentially ')
@@ -451,7 +451,7 @@ class Loop:
                     # and thus swapping).
                     # Attempts to sleep here for 3 seconds or less time
                     # seem logical but actually lead to consuming MORE CPU time
-                    # as well as MORE wall clock time than when sleep 4 seconds.
+                    # as well as MORE wall clock time than sleeping 4 seconds.
                     time.sleep(4)
 
     def _pause(self):
@@ -677,7 +677,7 @@ def main(config_file, restartable, force, runners, verbose):
             if sys.platform.startswith('win32') and \
                 subprocess.check_output(
                   'wmic path win32_Processor get NumberOfLogicalProcessors') \
-                      .strip().endswith(b'1'):
+                  .strip().endswith(b'1'):
                 please = 'yes'
             # It is suspected that even if there are multiple processors,
             # but the system is so busy that swapping is going on,
