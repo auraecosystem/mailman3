@@ -426,11 +426,11 @@ class Loop:
                                                       'serially.please')
                 try:
                     with open(SERIAL_FILE, 'r', encoding='utf-8') as fp:
-                        please = fp.read() 
+                        please = fp.read()
                 except OSError:
-		    # Not sure what could make this file vanish, but
-		    # instead of dying with FileNotFoundError just attempt
-		    # to run with multiple processes initializing simultanously.
+                    # Not sure what could make this file vanish, but
+                    # instead of dying with FileNotFoundError just attempt
+                    # to run with multiple processes initializing simultanously.
                     please = 'no'
                 if please == 'yes':
                     log.debug('waiting so the runners may start sequentially ')
@@ -449,9 +449,9 @@ class Loop:
                     # (that is likely to consume tens of minutes of
                     # wall clock time if the system is memory constrained
                     # and thus swapping).
-		    # Attempts to sleep here for 3 seconds or less time 
-		    # seem logical but actually lead to consuming MORE CPU time
-		    # as well as MORE wall clock time than when sleep 4 seconds.
+                    # Attempts to sleep here for 3 seconds or less time
+                    # seem logical but actually lead to consuming MORE CPU time
+                    # as well as MORE wall clock time than when sleep 4 seconds.
                     time.sleep(4)
 
     def _pause(self):
@@ -654,7 +654,7 @@ def main(config_file, restartable, force, runners, verbose):
     master also leaves its own process id in the file `data/master.pid`
     but you normally don't need to use this pid directly.
     """
-    log = logging.getLogger('mailman.runner')    
+    log = logging.getLogger('mailman.runner')
     initialize(config_file, verbose)
     # Acquire the master lock, exiting if we can't.  We'll let the caller
     # handle any clean up or lock breaking.  No `with` statement here because
@@ -665,20 +665,20 @@ def main(config_file, restartable, force, runners, verbose):
             print(os.getpid(), file=fp)
         loop = Loop(lock, restartable, config.filename)
         loop.install_signal_handlers()
-        SERIAL_FILE = config.PID_FILE.replace('master.pid','serially.please')
+        SERIAL_FILE = config.PID_FILE.replace('master.pid', 'serially.please')
         with open(SERIAL_FILE, 'w', encoding='utf-8') as fp:
-            please = 'no' 
+            please = 'no'
             if sys.platform.startswith('linux') and \
-                (len(subprocess.check_output(["lscpu", "-p"]) \
+                (len(subprocess.check_output(["lscpu", "-p"])
                      .splitlines()) == 5):
                 # there is only one processor [four lines of comments, and only
                 # one line for one CPU]
-                please = 'yes' 
+                please = 'yes'
             if sys.platform.startswith('win32') and \
                 subprocess.check_output(
                   'wmic path win32_Processor get NumberOfLogicalProcessors') \
-	          .strip().endswith(b'1'):
-                please = 'yes' 
+                      .strip().endswith(b'1'):
+                please = 'yes'
             # It is suspected that even if there are multiple processors,
             # but the system is so busy that swapping is going on,
             # that if a mailman runner process is swapped out while it is
@@ -695,14 +695,14 @@ def main(config_file, restartable, force, runners, verbose):
                 info = loop._kids._pids[pid]
                 log.debug('child pid = ', pid)
                 ChildInfo[pid] = info
-            CHPID_FILE = config.PID_FILE.replace('master.pid','children.pids')
+            CHPID_FILE = config.PID_FILE.replace('master.pid', 'children.pids')
             with open(CHPID_FILE, 'wb') as fp:
-                pickle.dump(ChildInfo, fp, 0)           
+                pickle.dump(ChildInfo, fp, 0)
             loop.loop()
         finally:
             loop.cleanup()
             os.remove(config.PID_FILE)
-            CHPID_FILE = config.PID_FILE.replace('master.pid','children.pids')
+            CHPID_FILE = config.PID_FILE.replace('master.pid', 'children.pids')
             SERIAL_FILE = config.PID_FILE.replace('master.pid',
                                                   'serially.please')
             try:

@@ -44,14 +44,14 @@ def status():
     elif status is WatcherState.conflict:
         hostname, pid, tempfile = lock.details
         message = _('GNU Mailman is running (master pid: ${pid})')
-        CHPID_FILE =  config.PID_FILE.replace('master.pid','children.pids')
+        CHPID_FILE = config.PID_FILE.replace('master.pid', 'children.pids')
         try:
             fp = open(CHPID_FILE, 'rb')
             ChildInfo = pickle.load(fp)
             ChildDeaths = []
             for pid, info in ChildInfo.items():
                 try:
-                    # See if the process exists by calling kill with a signal 0.
+                    # See if the process exists by calling kill with signal 0.
                     os.kill(pid, 0)
                 except ProcessLookupError:
                     # print('ProcessLookupError from os.kill(', pid, ')',
@@ -60,7 +60,7 @@ def status():
                     ChildDeaths.append(info)
                 rc = subprocess.run(
                            ["ps", "--no-headers", str(pid)],
-                           capture_output=True )
+                           capture_output=True)
                 # print('rc.returncode = ', rc.returncode,
                 #       'rc.stdout = ', rc.stdout)
                 if rc.returncode == 0:
@@ -69,21 +69,21 @@ def status():
                         ChildDeaths.append(info)
                 else:
                     # ChildDeaths.append(info)
-                    # duplicate information with ProcessLookupError above  
+                    # duplicate information with ProcessLookupError above
                     pass
             if ChildDeaths:
                 if len(ChildDeaths) == 1:
-                    #messageCh = _(' but the ' + str(ChildDeaths[0]) + \
-                    #              ' runner process is defunct or has died.')
+                    # messageCh = _(' but the ' + str(ChildDeaths[0]) + \
+                    #               ' runner process is defunct or has died.')
                     messageCh = ' but the ' + str(ChildDeaths[0]) + \
                                 ' runner process is defunct or has died.'
-                else:		 
-                    #messageCh = _(' but the ' + str(ChildDeaths[:]) + \
-                    #           ' runner processes are defunct or have died.')
+                else:
+                    # messageCh = _(' but the ' + str(ChildDeaths[:]) + \
+                    #            ' runner processes are defunct or have died.')
                     messageCh = ' but the ' + str(ChildDeaths[:]) + \
                                 ' runner processes are defunct or have died.'
         except FileNotFoundError:
-            messageCh = (' but no runner processes found?')                    
+            messageCh = (' but no runner processes found?')
     elif status is WatcherState.stale_lock:
         hostname, pid, tempfile = lock.details
         message = _('GNU Mailman is stopped (stale pid: ${pid})')
@@ -96,7 +96,7 @@ def status():
                     '(${hostname} != ${fqdn_name})')
     print(message)
     if len(messageCh) > 0:
-        print(messageCh)    
+        print(messageCh)
     sys.exit(status.value)
 
 
