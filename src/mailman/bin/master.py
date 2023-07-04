@@ -675,9 +675,9 @@ def main(config_file, restartable, force, runners, verbose):
                 # one line for one CPU]
                 please = 'yes'
             if sys.platform.startswith('win32') and \
-                subprocess.check_output(
-                  'wmic path win32_Processor get NumberOfLogicalProcessors') \
-                .strip().endswith(b'1'):
+                    subprocess.check_output(
+                    'wmic path win32_Processor get NumberOfLogicalProcessors') \
+                    .strip().endswith(b'1'):
                 please = 'yes'
             # It is suspected that even if there are multiple processors,
             # but the system is so busy that swapping is going on,
