@@ -17,12 +17,12 @@
 
 """The `mailman status` subcommand."""
 
-import click
 import os
+import sys
+import click
 import pickle
 import socket
 import subprocess
-import sys
 
 from mailman.bin.master import master_state, WatcherState
 from mailman.config import config

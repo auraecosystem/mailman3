@@ -17,15 +17,15 @@
 
 """Master subprocess watcher."""
 
-import click
-import logging
 import os
+import sys
+import time
+import click
 import pickle
 import signal
 import socket
+import logging
 import subprocess
-import sys
-import time
 
 from datetime import timedelta
 from enum import Enum
