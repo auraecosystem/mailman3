@@ -676,7 +676,7 @@ def main(config_file, restartable, force, runners, verbose):
                 please = 'yes'
             if sys.platform.startswith('win32') and \
                     subprocess.check_output(
-                    'wmic path win32_Processor get NumberOfLogicalProcessors') \
+                    'wmic path win32_Processor get NumberOfLogicalProcessors')\
                     .strip().endswith(b'1'):
                 please = 'yes'
             # It is suspected that even if there are multiple processors,
