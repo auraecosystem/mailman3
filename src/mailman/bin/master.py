@@ -17,12 +17,15 @@
 
 """Master subprocess watcher."""
 
+import gc
 import os
 import sys
 import click
+import runpy
 import signal
 import socket
 import logging
+import setproctitle
 
 from datetime import timedelta
 from enum import Enum
@@ -41,30 +44,6 @@ DOT = '.'
 LOCK_LIFETIME = timedelta(days=1, hours=6)
 SECONDS_IN_A_DAY = 86400
 SUBPROC_START_WAIT = timedelta(seconds=20)
-
-# Environment variables to forward into subprocesses.
-PRESERVE_ENVS = (
-    'COVERAGE_PROCESS_START',
-    'LANG',
-    'LANGUAGE',
-    'LC_ADDRESS',
-    'LC_ALL',
-    'LC_COLLATE',
-    'LC_CTYPE',
-    'LC_IDENTIFICATION',
-    'LC_MEASUREMENT',
-    'LC_MESSAGES',
-    'LC_MONETARY',
-    'LC_NAME',
-    'LC_NUMERIC',
-    'LC_PAPER',
-    'LC_TELEPHONE',
-    'LC_TIME',
-    'LOCALE_ARCHIVE',
-    'MAILMAN_EXTRA_TESTING_CFG',
-    'PYTHONPATH',
-    'PYTHONHOME',
-    )
 
 
 @public
@@ -332,7 +311,7 @@ class Loop:
                 pass
         self._log.info('Master watcher caught SIGINT.  Exiting.')
 
-    def _start_runner(self, spec):
+    def _start_runner(self, name, spec):
         """Start a runner.
 
         All arguments are passed to the process.
@@ -343,6 +322,33 @@ class Loop:
         :return: The process id of the child runner.
         :rtype: int
         """
+        # Wherever master lives, so too must live the runner script.
+        exe = os.path.join(config.BIN_DIR, 'runner')   # pragma: nocover
+
+        # Pre-load the runner's class.
+        def load_runner(name):
+            from mailman.utilities.modules import find_name
+            # The runner name must be defined in the configuration.  Only runner short
+            # names are supported.
+            runner_config = getattr(config, 'runner.' + name)
+            class_path = runner_config['class']
+            return find_name(class_path)
+
+        runner_class = None
+        try:
+            runner_class = load_runner(name)
+        except Exception as e:
+            raise # XXX
+            pass
+        print(runner_class) # XXX
+
+        gc.collect()
+        try:
+            gc.freeze()
+        except AttributeError:
+            # gc.freeze is only available since 3.7.
+            pass
+
         pid = os.fork()
         if pid:
             # Parent.
@@ -352,35 +358,27 @@ class Loop:
         # Set the environment variable which tells the runner that it's
         # running under bin/master control.  This subtly changes the error
         # behavior of bin/runner.
-        env = {'MAILMAN_UNDER_MASTER_CONTROL': '1'}
+        os.environ['MAILMAN_UNDER_MASTER_CONTROL'] = '1'
         # Craft the command line arguments for the exec() call.
         rswitch = '--runner=' + spec
         # Always pass the explicit path to the configuration file to the
         # sub-runners.  This avoids any debate about which cfg file is used.
         config_file = (config.filename if self._config_file is None
                        else self._config_file)
-        # Wherever master lives, so too must live the runner script.
-        exe = os.path.join(config.BIN_DIR, 'runner')   # pragma: nocover
-        # config.PYTHON, which is the absolute path to the Python interpreter,
-        # must be given as argv[0] due to Python's library search algorithm.
-        args = [sys.executable, sys.executable, exe,   # pragma: nocover
-                '-C', config_file, rswitch]
+        args = [exe, '-C', config_file, rswitch]
         log = logging.getLogger('mailman.runner')
         log.debug('starting: %s', args)
-        # We must pass this environment variable through if it's set,
-        # otherwise runner processes will not have the correct VAR_DIR.
-        var_dir = os.environ.get('MAILMAN_VAR_DIR')
-        if var_dir is not None:
-            env['MAILMAN_VAR_DIR'] = var_dir
-        # For the testing framework, if these environment variables are set,
-        # pass them on to the subprocess.
-        for envvar in PRESERVE_ENVS:
-            if envvar in os.environ:
-                env[envvar] = os.environ[envvar]
-        args.append(env)
-        os.execle(*args)
-        # We should never get here.
-        raise RuntimeError('os.execle() failed')
+        sys.argv = args
+        setproctitle.setproctitle(" ".join(args))
+        try:
+            runpy.run_path(exe, run_name="__main__")
+        except SystemExit as e:
+            os._exit(e.code)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+        finally:
+            os._exit(1)
 
     def start_runners(self, runner_names=None):
         """Start all the configured runners.
@@ -415,7 +413,7 @@ class Loop:
                 # runner name, slice #, # of slices, restart count
                 info = (name, slice_number, count, 0)
                 spec = '{0}:{1:d}:{2:d}'.format(name, slice_number, count)
-                pid = self._start_runner(spec)
+                pid = self._start_runner(name, spec)
                 log = logging.getLogger('mailman.runner')
                 log.debug('[{0:d}] {1}'.format(pid, spec))
                 self._kids.add(pid, info)
@@ -480,11 +478,11 @@ class Loop:
                 # this signaling is used.
                 restart = False
             # Have we hit the maximum number of restarts?
-            if not why == signal.SIGUSR1:
-                # Note: Explicit restarts using SIGUSR1 should not be
-                # counted here, because max_restarts only limits the
-                # number of automated restarts (see
-                # mailman/config/schema.cfg).
+            if why != signal.SIGUSR1 and why != 0:
+                # Note: Explicit restarts using SIGUSR1 and the runner
+                # voluntarily exiting should not be counted here,
+                # because max_restarts only limits the number of
+                # automated restarts (see mailman/config/schema.cfg).
                 restarts += 1
             max_restarts = int(getattr(config, config_name).max_restarts)
             if restarts > max_restarts:
@@ -504,7 +502,7 @@ Runner {0} reached maximum restart limit of {1:d}, not restarting.""".format(
             # SIGTERM or we aren't restarting.
             if restart:
                 spec = '{0}:{1:d}:{2:d}'.format(rname, slice_number, count)
-                new_pid = self._start_runner(spec)
+                new_pid = self._start_runner(rname, spec)
                 new_info = (rname, slice_number, count, restarts)
                 self._kids.add(new_pid, new_info)
         log.info('Master stopped')
