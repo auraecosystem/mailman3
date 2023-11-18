@@ -39,12 +39,12 @@ When the mailing list exists, you must specify a real pickle file to import
 from.
 ::
 
-    >>> from mailman.app.lifecycle import create_list   
+    >>> from mailman.app.lifecycle import create_list
     >>> mlist = create_list('import@example.com')
     >>> from mailman.config import config
-    >>> transaction = config.db    
+    >>> transaction = config.db
     >>> transaction.commit()
-    >>> command('mailman import21 import@example.com ' + __file__)
+    >>> command('mailman import21 import@example.com src/mailman/commands/docs/import.rst')
     Usage: ... [OPTIONS] LISTSPEC PICKLE_FILE
     Try 'import21 --help' for help.
     <BLANKLINE>

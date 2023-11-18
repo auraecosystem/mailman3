@@ -17,6 +17,7 @@
 
 """Test the template manager."""
 
+import pytest
 import unittest
 import threading
 
@@ -68,6 +69,20 @@ class TestableHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(response.encode('utf-8'))
 
+@pytest.fixture(scope='class')
+def http_layer(config_initialize):
+    httpd = HTTPServer(('localhost', 8180), TestableHandler)
+    _thread = threading.Thread(target=httpd.serve_forever)
+    _thread.daemon = True
+    _thread.start()
+    wait_for_webservice('localhost', 8180)
+
+    yield
+
+    httpd.shutdown()
+    httpd.server_close()
+    _thread.join()
+
 
 class HTTPLayer(ConfigLayer):
     httpd = None
@@ -101,6 +116,7 @@ def mocked_requests_get(content):
     return MockResponse()
 
 
+@pytest.mark.usefixtures('http_layer')
 class TestTemplateCache(unittest.TestCase):
     layer = HTTPLayer
 
@@ -241,6 +257,7 @@ class TestTemplateCache(unittest.TestCase):
         self.assertEqual(contents, '')
 
 
+@pytest.mark.usefixtures('http_layer')
 class TestTemplateLoader(unittest.TestCase):
     """Test the template downloader API."""
 

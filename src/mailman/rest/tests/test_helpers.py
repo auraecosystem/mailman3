@@ -186,7 +186,6 @@ class TestHelpers(unittest.TestCase):
 
 class TestJSONEncoder(unittest.TestCase):
     """Test the JSON ExtendedEncoder."""
-    layer = RESTLayer
 
     def test_encode_message(self):
         msg = Message()

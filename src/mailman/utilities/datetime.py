@@ -102,4 +102,4 @@ factory.reset()
 
 public(today=factory.today)
 public(now=factory.now)
-layers.MockAndMonkeyLayer.register_reset(factory.reset)
+

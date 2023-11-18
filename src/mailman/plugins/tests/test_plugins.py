@@ -18,6 +18,7 @@
 """Test some additional plugin stuff."""
 
 import sys
+import pytest
 import unittest
 
 from contextlib import ExitStack
@@ -34,8 +35,11 @@ from urllib.error import HTTPError
 from zope.interface import implementer
 
 
-class TestRESTPlugin(unittest.TestCase):
-    layer = PluginRESTLayer
+class TestRESTPllayugin(unittest.TestCase):
+
+    @pytest.fixture(autouse=True)
+    def plugin_rest_layer(self, plugin_layer):
+        pass
 
     def test_plugin_raises_exception(self):
         with self.assertRaises(HTTPError) as cm:

@@ -18,6 +18,7 @@
 """Test various aspects of email delivery."""
 
 import os
+import pytest
 import shutil
 import tempfile
 import unittest
@@ -393,6 +394,7 @@ To: test@example.com
 Subject: test
 
 """)
+
         self._deliverer = find_name(config.mta.outgoing)
         # Set the maximum transactions per connection.
         config.push('maxtrans', """
@@ -401,17 +403,21 @@ Subject: test
         """)
         self.addCleanup(config.pop, 'maxtrans')
 
+    @pytest.fixture(autouse=True)
+    def setup_smtpd(self, smtp_layer):
+        self.smtp_layer = smtp_layer
+
     def test_two_messages(self):
         msgdata = dict(recipients=['anne@example.org'])
         # Send a message.
         self._deliverer(self._mlist, self._msg, msgdata)
         # We should have made one SMTP connection.
-        self.assertEqual(SMTPLayer.smtpd.get_connection_count(), 1)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 1)
         # Send a second message.
         msgdata = dict(recipients=['bart@example.org'])
         self._deliverer(self._mlist, self._msg, msgdata)
         # This should result in a second connection.
-        self.assertEqual(SMTPLayer.smtpd.get_connection_count(), 2)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 2)
 
     def test_one_message_two_recip(self):
         msgdata = dict(recipients=['anne@example.org', 'bart@example.org'])
@@ -420,7 +426,7 @@ Subject: test
         # Sending to 2 recips sends 2 messages because of personalization.
         # That's fewer than max_sessions_per_connection so there's only
         # one connection.
-        self.assertEqual(SMTPLayer.smtpd.get_connection_count(), 1)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 1)
 
     def test_one_message_four_recip(self):
         msgdata = dict(recipients=['anne@example.org',
@@ -431,7 +437,7 @@ Subject: test
         self._deliverer(self._mlist, self._msg, msgdata)
         # Since max_sessions_per_connection is 3, sending 4 personalized
         # messages creates 2 connections.
-        self.assertEqual(SMTPLayer.smtpd.get_connection_count(), 2)
+        self.assertEqual(self.smtp_layer.get_connection_count(), 2)
 
 
 class TestDeliveryLogging(unittest.TestCase):

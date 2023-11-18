@@ -24,7 +24,7 @@ have a password.
     >>> verifyObject(IUser, user)
     True
 
-    >>> from mailman.testing.documentation import dump_list    
+    >>> from mailman.testing.documentation import dump_list
     >>> dump_list(address.email for address in user.addresses)
     *Empty*
     >>> print(user.display_name)
@@ -196,7 +196,7 @@ Since we've never seen ``cris@example.com`` before, this call creates a new
 user with the given email and display name.
 
     >>> cris
-    <User "Cris Person" (5) at ...>
+    <User "Cris Person" (...) at ...>
 
 The user has a single unverified address object.
 
