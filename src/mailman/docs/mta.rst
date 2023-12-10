@@ -234,6 +234,10 @@ above. The ``postfix-mailman.cfg`` would look like this::
     [postfix]
     transport_file_type: regexp
 
+
+Database tables
+---------------
+
 It is also possible to configure transport maps to use Mailman's own mailing
 list database.  This hugely speeds up
 list creation on large sites (> 1000 lists), but may slow the processing of
@@ -248,13 +252,16 @@ releases.
 To configure, add or change these lines to /etc/postfix/main.cf:
 
     transport_maps =
-        pgsql:/path-to-mailman/var/data/postfix_pgsql.cfg
+        pgsql:/etc/mailman3/postfix-pgsql.cf
     local_recipient_maps =
-        pgsql:/path-to-mailman/var/data/postfix_pgsql.cfg
+        pgsql:/etc/mailman3/postfix-pgsql.cf
     relay_domains =
         hash:/path-to-mailman/var/data/postfix_domains
 
-Create the file /etc/mailman3/postfix-pgsql.cfg containing:
+Mailman currently does not provide the relay_domain information from
+the database because Postfix documentation advises against it.
+
+Create the file /etc/mailman3/mta-pgsql.cfg containing:
 
     [postfix]
     transport_file_type: pgsql
@@ -262,13 +269,17 @@ Create the file /etc/mailman3/postfix-pgsql.cfg containing:
 
 In the [mta] section of /etc/mailman3/mailman.cfg change configuration: to
 
-    configuration: /etc/mailman3/postfix-pgsql.cfg
+    configuration: /etc/mailman3/mta-pgsql.cfg
 
-Copy site-packages/mailman/config/postfix_pgsql.cfg to
-/path-to-mailman/var/data/, and edit the password setting for your Mailman core
-database (same as in mailman.cfg).  The other settings should be fine in most
-cases, but check that the hosts, dbname, and user parameters are correct for
-your site.
+Copy site-packages/mailman/config/postfix-pgsql.cf to /etc/mailman3/,
+and edit the password setting for your Mailman core database (same as in
+mailman.cfg).  The other settings should be fine in most cases, but check
+that the hosts, dbname, and user parameters are correct for your site.
+
+The paths suggested in this section are mostly arbitrary.  /etc/mailman3 is
+chosen to keep Mailman's site configuration files together as much as
+possible.  The ``postfix_domains`` files are created in ``$var_dir/data`` by
+the list creation function.
 
 Postfix + Dovecot
 ----------------------
