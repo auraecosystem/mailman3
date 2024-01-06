@@ -17,27 +17,26 @@
 # a single host installation with PostgreSQL listening on the default port.
 # Note: Postfix's trivial-rewrite utility doesn't like [] on IP addresses
 # here.  `localhost` has not actually been tested.
-hosts = 127.0.0.1
-
 # `user` and `password` are the credentials used to log in to the Mailman
 # database in PostgreSQL.
+# `database` is "mailman" in the recommended configuration of Mailman
+hosts = 127.0.0.1
 user = pg_user
 password = pg_pass
-
-# `database` is "mailman" in the recommended configuration of Mailman
 dbname = mailman
-
 # `encoding` defaults to UTF8 and probably is useless.
 # encoding = UTF8
 
-# `query` probably does not need to be changed since the transport is always
-# the same.  The returned row is ignored.
-# The WHERE condition should be "list_name = '%u' AND mail_host = '%d'",
-# but Postfix rejects it (possible Postfix bug?)
-query = SELECT list_name FROM mailinglist WHERE list_name = '%u'
+# The select list must be one column but is otherwise irrelevant because the
+# result is always the Mailman LMTP port.
+query = SELECT list_name FROM mailinglist WHERE list_name = '%u' AND mail_host = '%d'
 
 # `result_format` is the transport, and is the constant 'lmtp:127.0.0.1:8024'
-# in almost all Mailman 3 installations.
+# in most Mailman 3 installations.
+# This same file can be used as an alias map.  In that case use
+# result_format = %S
+# to return the key as-is in case of success, which suppresses further alias
+# lookups.
 result_format = lmtp:[127.0.0.1]:8024
 
 # `domain` is a domain list (domains or table lookups).  It may be set to
