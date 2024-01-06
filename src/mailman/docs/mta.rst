@@ -35,7 +35,6 @@ to change them, edit your ``mailman.cfg`` file::
     outgoing: mailman.mta.deliver.deliver
     lmtp_host: 127.0.0.1
     lmtp_port: 8024
-    lmtp_max_size: 33554432
     smtp_host: localhost
     smtp_port: 25
     configuration: python:mailman.config.postfix
