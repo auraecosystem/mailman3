@@ -153,29 +153,32 @@ Transport maps
 --------------
 
 By default, Mailman works well with Postfix transport maps as a way to deliver
-incoming messages to Mailman's LMTP server.  Mailman will automatically write
+incoming messages to Mailman's LMTP server. Mailman will automatically write
 the correct transport map when its ``mailman aliases`` command is run, or
 whenever a mailing list is created or removed via other commands. Mailman
-supports two type of transport map tables for Postfix, namely ``default`` and
-``regexp``.
+supports three types of transport map tables for Postfix, namely ``default``,
+``regexp``, and ``pgsql``.
 
-Tables using `default` are processed by ``postmap`` command to generate database
-files. To use this format, you should have ``postmap`` command available on the
-host running Mailman. To connect Postfix to Mailman's LMTP server, add the
-following to Postfix's ``main.cf`` file::
+Tables using `default` are processed by the ``postmap`` command to generate
+database files.  To use this format, the ``postmap`` command must be available
+on the host running Mailman. To connect Postfix to Mailman's LMTP server, check
+which database type Postfix uses, see the ``default_database_type`` setting in
+Postfix's ``main.cf`` file (or run ``postconf default_database_type`` command
+to see it). Add the following to Postfix's ``main.cf`` file::
 
     transport_maps =
-        hash:/path-to-mailman/var/data/postfix_lmtp
+        type:/path-to-mailman/var/data/postfix_lmtp
     local_recipient_maps =
-        hash:/path-to-mailman/var/data/postfix_lmtp
+        type:/path-to-mailman/var/data/postfix_lmtp
     relay_domains =
-        hash:/path-to-mailman/var/data/postfix_domains
+        type:/path-to-mailman/var/data/postfix_domains
 
-where ``path-to-mailman`` is replaced with the actual path that you're running
-Mailman from. In the above case, Postfix uses database type ``hash`` by default.
-To check which database type Postfix uses, see the ``default_database_type``
-setting in Postfix's ``main.cf`` file (or run ``postconf default_database_type``
-command to see it).
+where ``type`` is replaced by the value of ``default_database_type``, and
+``path-to-mailman`` is replaced with the actual path that you're running
+Mailman from.  (It is also possible to use an explicit database type, such as
+``lmdb``, a very fast in-memory database.  In that case set ``type`` in the
+maps settings and ``transport_file_type`` in ``mailman-postfix.cfg`` to the
+same database type, as supported by your Postfix installation.)
 
 Note that in the above and also below, if your current ``main.cf`` contains
 settings for these items, including the default setting for
@@ -185,9 +188,14 @@ setting rather than replacing it.  For example::
     local_recipient_maps =
         proxy:unix:passwd.byname
         $alias_maps
-        hash:/path-to-mailman/var/data/postfix_lmtp
+        type:/path-to-mailman/var/data/postfix_lmtp
 
-Setting ``local_recipient_maps`` as well as ``transport_maps``
+replacing ``type`` and ``path-to-mailman`` as above.
+
+####postfix-pgsql I don't think this is true, and it's definitely not clear:
+Order of lookup does not matter to the results in local_recipient_maps and
+relay_domains, which use the shortcut boolean *or* of nonempty results for
+each lookup.  Setting ``local_recipient_maps`` as well as ``transport_maps``
 allows Postfix to properly reject all messages destined for non-existent local
 users.  Setting `relay_domains`_ means Postfix will start to accept mail for
 newly added domains even if they are not part of `mydestination`_.
@@ -238,18 +246,20 @@ Database tables
 ---------------
 
 It is also possible to configure transport maps to use Mailman's own mailing
-list database.  This hugely speeds up
-list creation on large sites (> 1000 lists), but may slow the processing of
-incoming mail.  It also avoids creation of auxiliary postfix_lmtp files.
+list database.  This hugely speeds up list creation on large sites (> 1000
+lists), which is perceptible during mass migration.  It does this by
+inhibiting creation of the ``postfix_lmtp`` file.  In theory, the database
+access may slow the processing of incoming mail relative to the ``hash`` table
+type, but no inefficiency was noticed on the original site using the ``pgsql``
+tables.
 
-EXPERIMENTAL: It is not clear if it works at all with virtual domains (ie, the
-case where the postfix_domains file is needed).  Currently lightly tested only
-with PostgreSQL, but the same approach should work with MySQL and SQLite3.  The
-recommended file names are confusing and will probably change in future
-releases.
+Currently tested only with PostgreSQL, but the same approach should work with
+MySQL and SQLite3.  For more information, see Postfix's `DATABASE_README`_.
 
-To configure, add or change these lines to /etc/postfix/main.cf:
+To configure, add or change these lines to ``/etc/postfix/main.cf``::
 
+    recipient_delimiter = +-
+    propagate_unmatched_extensions = canonical, virtual
     transport_maps =
         pgsql:/etc/mailman3/postfix-pgsql.cf
     local_recipient_maps =
@@ -257,25 +267,37 @@ To configure, add or change these lines to /etc/postfix/main.cf:
     relay_domains =
         hash:/path-to-mailman/var/data/postfix_domains
 
-Mailman currently does not provide the relay_domain information from
-the database because Postfix documentation advises against it.
+Postfix supports multiple characters in ``recipient_delimiter``.  Include '+'
+for VERP support, and '-' to support extensions like ``join``.  For a
+recipient like ``list-join``, Postfix will first try to look up ``list-join``,
+and when that fails, it then tries just 'list'.  Finally,
+``propagate_unmatched_extensions`` causes Postfix to pass 'list-join' over the
+LMTP connection to Mailman, which is exactly what we want.
+####postfix-pgsql Fix this? ->
+Mailman currently does not provide the ``relay_domain`` information from the
+database because Postfix documentation advises against it.
 
-Create the file /etc/mailman3/mta-pgsql.cfg containing:
+Create the file /etc/mailman3/mta-pgsql.cfg containing::
 
     [postfix]
     transport_file_type: pgsql
+    ####postfix-pgsql postmap_command may go away, this affects postfix.py.
     postmap_command: /usr/sbin/postmap
 
-In the [mta] section of /etc/mailman3/mailman.cfg change configuration: to
+####postfix-pgsql Check these filenames.
+In the ``[mta]`` section of ``/etc/mailman3/mailman.cfg`` change
+``configuration:`` to
+::
 
     configuration: /etc/mailman3/mta-pgsql.cfg
 
-Copy site-packages/mailman/config/postfix-pgsql.cf to /etc/mailman3/,
+Copy ``site-packages/mailman/config/postfix-pgsql.cf`` to ``/etc/mailman3/``,
 and edit the password setting for your Mailman core database (same as in
-mailman.cfg).  The other settings should be fine in most cases, but check
-that the hosts, dbname, and user parameters are correct for your site.
+``mailman.cfg``).  The other settings should be fine in most cases, but check
+that the ``hosts``, ``dbname``, and ``user`` parameters are correct for your
+site.
 
-The paths suggested in this section are mostly arbitrary.  /etc/mailman3 is
+The paths suggested in this section are mostly arbitrary.  ``/etc/mailman3`` is
 chosen to keep Mailman's site configuration files together as much as
 possible.  The ``postfix_domains`` files are created in ``$var_dir/data`` by
 the list creation function.
@@ -590,3 +612,4 @@ contribution on GitHub_ and another in comments at this issue_.
    https://en.wikipedia.org/wiki/Variable_envelope_return_path
 .. _postconf: https://www.postfix.org/postconf.1.html
 .. _domains: ../model/docs/domains.html
+.. _DATABASE_README: https://www.postfix.org/DATABASE_README.html
