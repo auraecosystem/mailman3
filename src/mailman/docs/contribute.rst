@@ -61,29 +61,29 @@ quickest manner with components that should be available everywhere, run one
 of these commands::
 
     $ tox -e py311-nocov
-    $ tox -e py39-nocov
+    $ tox -e py311-nocov
 
 You can run individual tests in any given environment by providing additional
 positional arguments.  For example, to run only the tests that match a
 specific pattern::
 
-    $ tox -e py39-nocov -- -P user
+    $ tox -e py311-nocov -- -P user
 
 You can see all the other arguments supported by the test suite by running::
 
-    $ tox -e py39-nocov -- --help
+    $ tox -e py311-nocov -- --help
 
 You also have access to the virtual environments created by tox, and you can
 use this run the virtual environment's Python executable, or run the
 ``mailman`` command locally, e.g.::
 
-    $ .tox/py39-nocov/bin/python
-    $ .tox/py39-nocov/bin/mailman --help
+    $ .tox/py311-nocov/bin/python
+    $ .tox/py311-nocov/bin/mailman --help
 
 If you want to set up the virtual environment without running the full test
 suite, you can do this::
 
-    $ tox -e py39-nocov --notest -r
+    $ tox -e py311-nocov --notest -r
 
 
 Testing with PostgreSQL and MySQL
