@@ -29,7 +29,11 @@ class ListAlreadyExistsError(MailmanError):
     Mailing list objects must be uniquely named by their fully qualified list
     name.
     """
+    def __init__(self, fqdn_listname):
+        self.fqdn_listname = fqdn_listname
 
+    def __str__(self):
+        return 'Mailing list {0.fqdn_listname} already exists'.format(self)
 
 @public
 class NoSuchListError(MailmanError):
