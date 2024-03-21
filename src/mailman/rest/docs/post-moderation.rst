@@ -236,3 +236,67 @@ under ``original_subject``.
     >>> print(results['original_subject'])
     =?iso-8859-1?q?p=F6stal?=
 
+Custom Message resource
+-----------------------
+
+Instead of retrieving the list of held messages including the message content,
+it is possible to choose specific fields to return from:
+
+- ``msg``
+- ``message_id``
+- ``sender``
+- ``subject``
+- ``reason``
+- ``hold_date``
+
+This can be useful when you need to list the held messages without gettings the
+message content right away.
+
+To choose the fields, you need to specify fields as a parameter in GET request:
+
+    >>> dump_json('http://localhost:9001/3.0/lists/ant.example.com/held?fields=sender&fields=reason&fields=subject')
+    entry 0:
+        http_etag: "7e79f258cea5f70bcceeb3e40a2f7a51d396d7e8"
+        original_subject: Something
+        reason: bad boy
+        request_id: 1
+        self_link: http://localhost:9001/3.0/lists/ant.example.com/held/1
+        sender: anne@example.com
+        subject: Something
+    entry 1:
+        http_etag: "5c27248ba1f84f22ea7b2392c3fc07b1fe74a88a"
+        original_subject: Something
+        reason: bad boy
+        request_id: 2
+        self_link: http://localhost:9001/3.0/lists/ant.example.com/held/2
+        sender: anne@example.com
+        subject: Something
+    entry 2:
+        http_etag: "88843c59c60a7e4ff3ec9d558e68366efae30d57"
+        original_subject: Something
+        reason: bad boy
+        request_id: 3
+        self_link: http://localhost:9001/3.0/lists/ant.example.com/held/3
+        sender: anne@example.com
+        subject: Something
+    entry 3:
+        http_etag: "bcfa8d5ec81115672cc60f224524eb81cd9b2659"
+        original_subject: Something
+        reason: bad boy
+        request_id: 4
+        self_link: http://localhost:9001/3.0/lists/ant.example.com/held/4
+        sender: anne@example.com
+        subject: Something
+    http_etag: "0455c837e7f6e5e2528a70a1a530a38c753b2444"
+    start: 0
+    total_size: 4
+
+It will also work when you get a single message:
+
+    >>> dump_json('http://localhost:9001/3.0/lists/ant.example.com/held/1?fields=message_id&fields=sender')
+    http_etag: "a297c90ebb8df5f21f2ae138c78d18e095bc7ac7"
+    message_id: <alpha>
+    request_id: 1
+    self_link: http://localhost:9001/3.0/lists/ant.example.com/held/1
+    sender: anne@example.com
+
