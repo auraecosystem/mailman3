@@ -119,6 +119,7 @@ RESOURCE = dict(
     member_roster_visibility='public',
     send_goodbye_message=False,
     send_welcome_message=False,
+    subject_prefix_style='before_recolon',
     subject_prefix='[ant]',
     subscription_policy='confirm_then_moderate',
     unsubscription_policy='confirm',
