@@ -23,6 +23,7 @@ from contextlib import suppress
 from email.header import decode_header, Header, make_header
 from mailman.core.i18n import _
 from mailman.interfaces.handler import IHandler
+from mailman.interfaces.mailinglist import SubjectPrefixStyle
 from public import public
 from zope.interface import implementer
 
@@ -56,10 +57,13 @@ def ascii_header(mlist, msgdata, subject, prefix, prefix_pattern, ws):
     first_line = []
     if lines:
         first_line = [lines[0]]
-    if recolon:
-        first_line.insert(0, recolon)
-    if prefix:
-        first_line.insert(0, prefix)
+    if mlist.subject_prefix_style == SubjectPrefixStyle.before_recolon:
+        order = (recolon, prefix)
+    elif mlist.subject_prefix_syle == SubjectPrefixStyle.after_recolon:
+        order = (prefix, recolon)
+    for part in order:
+        if part:
+            first_line.insert(0, part)
     subject_text = EMPTYSTRING.join(first_line)
     return Header(subject_text, continuation_ws=ws)
 
@@ -101,10 +105,13 @@ def all_same_charset(mlist, msgdata, subject, prefix, prefix_pattern, ws):
     first_line = []
     if lines:
         first_line = [lines[0]]
-    if recolon:
-        first_line.insert(0, recolon)
-    if prefix:
-        first_line.insert(0, prefix)
+    if mlist.subject_prefix_style == SubjectPrefixStyle.before_recolon:
+        order = (recolon, prefix)
+    elif mlist.subject_prefix_syle == SubjectPrefixStyle.after_recolon:
+        order = (prefix, recolon)
+    for part in order:
+        if part:
+            first_line.insert(0, part)
     if len(lines) > 1:
         first_line.extend(lines[1:])
     subject_text = EMPTYSTRING.join(first_line)
@@ -140,12 +147,19 @@ def mixed_charsets(mlist, msgdata, subject, prefix, prefix_pattern, ws):
             first_text = ''
     first_text = re.sub(prefix_pattern, '', first_text).lstrip()
     rematch = re.match(RE_PATTERN, first_text, re.I)
-    if rematch:
+    if rematch and mlist.subject_prefix_style == SubjectPrefixStyle.before_recolon:
         first_text = 'Re: ' + first_text[rematch.end():]
+        recolon = ''
+    elif rematch and mlist.subject_prefix_syle == SubjectPrefixStyle.after_recolon:
+        first_text = first_text[rematch.end():]
+        recolon = 'Re: '
+    else:
+        recolon = ''
+
     chunks[0] = (first_text, chunk_charset)
     # The subject text stripped of the prefix, for use in the NNTP gateway.
     msgdata['stripped_subject'] = str(make_header(chunks, continuation_ws=ws))
-    chunks.insert(0, (prefix, list_charset))
+    chunks.insert(0, (recolon + prefix, list_charset))
     return make_header(chunks, continuation_ws=ws)
 
 
