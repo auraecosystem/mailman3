@@ -707,67 +707,6 @@ class TestNonmembership(unittest.TestCase):
         inq = make_testable_runner(IncomingRunner, 'in')
         inq.run()
 
-    def test_nonmember_findable_after_posting(self):
-        # A nonmember we have never seen before posts a message to the mailing
-        # list.  They are findable through the /members/find API using a role
-        # of nonmember.
-        self._go("""\
-From: nonmember@example.com
-To: test@example.com
-Subject: Nonmember post
-Message-ID: <alpha>
-
-Some text.
-""")
-        # Now use the REST API to try to find the nonmember.
-        json, response = call_api(
-            'http://localhost:9001/3.0/members/find', {
-                # 'list_id': 'test.example.com',
-                'role': 'nonmember',
-                })
-        self.assertEqual(json['total_size'], 1)
-        nonmember = json['entries'][0]
-        self.assertEqual(nonmember['role'], 'nonmember')
-        self.assertEqual(nonmember['email'], 'nonmember@example.com')
-        self.assertEqual(
-            nonmember['address'],
-            'http://localhost:9001/3.0/addresses/nonmember@example.com')
-        # There is no user key in the JSON data because there is no user
-        # record associated with the address record.
-        self.assertNotIn('user', nonmember)
-
-    def test_linked_nonmember_findable_after_posting(self):
-        # Like above, a nonmember posts a message to the mailing list.  In
-        # this case though, the nonmember already has a user record.  They are
-        # findable through the /members/find API using a role of nonmember.
-        with transaction():
-            self._usermanager.create_user('nonmember@example.com')
-        self._go("""\
-From: nonmember@example.com
-To: test@example.com
-Subject: Nonmember post
-Message-ID: <alpha>
-
-Some text.
-""")
-        # Now use the REST API to try to find the nonmember.
-        json, response = call_api(
-            'http://localhost:9001/3.0/members/find', {
-                # 'list_id': 'test.example.com',
-                'role': 'nonmember',
-                })
-        self.assertEqual(json['total_size'], 1)
-        nonmember = json['entries'][0]
-        self.assertEqual(nonmember['role'], 'nonmember')
-        self.assertEqual(nonmember['email'], 'nonmember@example.com')
-        self.assertEqual(
-            nonmember['address'],
-            'http://localhost:9001/3.0/addresses/nonmember@example.com')
-        # There is a user key in the JSON data because the address had
-        # previously been linked to a user record.
-        self.assertEqual(nonmember['user'],
-                         'http://localhost:9001/3.0/users/1')
-
 
 class TestAPI31Members(unittest.TestCase):
     layer = RESTLayer

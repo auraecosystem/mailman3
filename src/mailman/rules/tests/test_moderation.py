@@ -67,9 +67,6 @@ A message body.
         # she takes precedence.
         result = rule.check(self._mlist, msg, {})
         self.assertFalse(result, 'NonmemberModeration rule should not hit')
-        # After the rule runs, Bill becomes a non-member.
-        bill_member = self._mlist.nonmembers.get_member('bill@example.com')
-        self.assertIsNotNone(bill_member)
         # Bill is not a member.
         bill_member = self._mlist.members.get_member('bill@example.com')
         self.assertIsNone(bill_member)
@@ -435,10 +432,6 @@ A message body.
         result = rule.check(self._mlist, msg, msgdata)
         self.assertTrue(result)
         self.assertEqual(msgdata['member_moderation_action'], 'hold')
-        # As a side-effect, Anne has been added as a nonmember with a
-        # moderation action that falls back to the list's default.
-        anne = self._mlist.nonmembers.get_member('anne@example.com')
-        self.assertIsNone(anne.moderation_action)
         # Then the list's default nonmember action is changed.
         self._mlist.default_nonmember_action = Action.discard
         msg.replace_header('Message-ID', '<bee>')

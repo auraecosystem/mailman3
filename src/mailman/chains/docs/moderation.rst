@@ -207,9 +207,20 @@ how the incoming runner adds sender addresses as nonmembers.
     >>> address
     <Address: bart@example.com [not verified] at ...>
 
-When the moderation rule runs on a message from this sender, this address will
-be registered as a nonmember of the mailing list, and it will be held for
-moderator approval.
+Bart is a list nonmember with moderation action of ``None`` so that moderation
+will fall back to the mailing list's ``default_nonmember_action``.
+::
+
+    >>> from mailman.interfaces.member import MemberRole
+    >>> nonmember = subscribe(mlist, 'Bart', email='bart@example.com',
+    ...   role=MemberRole.nonmember)
+    >>> nonmember
+    <Member: bart@example.com on test@example.com as MemberRole.nonmember>
+    >>> print(nonmember.moderation_action)
+    None
+
+When the moderation rule runs on a message from this sender, it will be held
+for moderator approval.
 ::
 
     >>> msg = message_from_string("""\
@@ -235,14 +246,3 @@ moderator approval.
         emergency
         member-moderation
 
-    >>> nonmember = mlist.nonmembers.get_member('bart@example.com')
-    >>> nonmember
-    <Member: bart@example.com on test@example.com as MemberRole.nonmember>
-
-When a nonmember's default moderation action is ``None``, the rule will use
-the mailing list's ``default_nonmember_action``.
-
-    >>> print(nonmember.moderation_action)
-    None
-    >>> print(mlist.default_nonmember_action)
-    Action.hold
