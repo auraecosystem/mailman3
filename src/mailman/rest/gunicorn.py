@@ -18,7 +18,9 @@
 """Gunicorn for Mailman's REST API."""
 
 import os
+import time
 import gunicorn.app.base
+import gunicorn.glogging
 
 from mailman.config import config
 from mailman.config.config import external_configuration
@@ -63,14 +65,28 @@ def make_gunicorn_server():
     # some logging options since gunicorn sets up it's own loggers.
     host = config.webservice.hostname
     port = int(config.webservice.port)
-    log_path = os.path.join(config.LOG_DIR, config.logging.gunicorn['path'])
+    alog_path = os.path.join(config.LOG_DIR, config.logging.gunicorn['path'])
+    alog_format = config.logging.gunicorn['format']
+    alog_datefmt = config.logging.gunicorn['datefmt']
+
+    class AccessLogger(gunicorn.glogging.Logger):
+
+        def now(self):
+            return time.strftime(alog_datefmt)
+
+    elog_path = os.path.join(config.LOG_DIR, config.logging.http['path'])
+    elog_level = config.logging.http['level']
+    gunicorn.glogging.Logger.error_fmt = config.logging.http['format']
+    gunicorn.glogging.Logger.datefmt = config.logging.http['datefmt']
+
     options = {
         'proc_name': 'mailman: runner [rest]',
         'bind': '{}:{}'.format(host, port),
-        'accesslog': log_path,
-        'errorlog': log_path,
-        'loglevel': config.logging.gunicorn['level'],
-        'access_log_format': config.logging.gunicorn['format'],
+        'accesslog': alog_path,
+        'access_log_format': alog_format,
+        'logger_class': AccessLogger,
+        'errorlog': elog_path,
+        'loglevel': elog_level,
         'disable_redirect_access_to_syslog': True,
         'workers': int(config.webservice.workers),
         'post_worker_init': _post_worker_init,
