@@ -28,16 +28,11 @@ immediately.
 
 import logging
 
-from contextlib import suppress
 from mailman.config import config
 from mailman.core.chains import process
 from mailman.core.runner import Runner
-from mailman.database.transaction import transaction
-from mailman.interfaces.address import ExistingAddressError
 from mailman.interfaces.autorespond import ResponseAction
-from mailman.interfaces.usermanager import IUserManager
 from public import public
-from zope.component import getUtility
 
 
 log = logging.getLogger('mailman.vette')
@@ -66,13 +61,6 @@ class IncomingRunner(Runner):
             # Respond and discard.
             log.info('%s list post replied and discarded', message_id)
             return False
-        # Ensure that the email addresses of the message's senders are known
-        # to Mailman.  This will be used in nonmember posting dispositions.
-        user_manager = getUtility(IUserManager)
-        with transaction():
-            for sender in msg.senders:
-                with suppress(ExistingAddressError):
-                    user_manager.create_address(sender)
         # Process the message through the mailing list's start chain.
         start_chain = (mlist.owner_chain
                        if msgdata.get('to_owner', False)
