@@ -78,7 +78,7 @@ class LegacyAnnounceOnly(
 class PrivateDefaultStyle(
         Identity, BasicOperation, Bounces, Private, Discussion, Moderation):
 
-    """Style for unadvertised mailing-lists with private archives."""
+    """Style for unadvertised mailing lists with private archives."""
 
     name = 'private-default'
     description = _('Private discussion mailing list style.')
@@ -97,10 +97,10 @@ class PrivateDefaultStyle(
 class PrivateAnnounceOnly(
         Identity, BasicOperation, Bounces, Private, Announcement, Moderation):
 
-    """Style for unadvertised announce-only mailing-lists with private archives."""
+    """Style for unadvertised announce-only mailing lists with private archives."""
 
     name = 'private-announce'
-    description = _('Private announce only mailing list style.')
+    description = _('Private announce-only mailing list style.')
 
     def apply(self, mailing_list):
         """See `IStyle`."""
