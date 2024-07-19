@@ -91,3 +91,22 @@ class PrivateDefaultStyle(
         Private.apply(self, mailing_list)
         Discussion.apply(self, mailing_list)
         Moderation.apply(self, mailing_list)
+
+@public
+@implementer(IStyle)
+class PrivateAnnounceOnly(
+        Identity, BasicOperation, Bounces, Private, Announcement, Moderation):
+
+    """Style for unadvertised announce-only mailing-lists with private archives."""
+
+    name = 'private-announce'
+    description = _('Private announce only mailing list style.')
+
+    def apply(self, mailing_list):
+        """See `IStyle`."""
+        Identity.apply(self, mailing_list)
+        BasicOperation.apply(self, mailing_list)
+        Bounces.apply(self, mailing_list)
+        Private.apply(self, mailing_list)
+        Announcement.apply(self, mailing_list)
+        Moderation.apply(self, mailing_list)
