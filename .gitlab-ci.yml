@@ -6,6 +6,11 @@
     - tags
     - web
 
+# This is core test runner
+.only-master: &only-master
+  only:
+    - master
+
 image: ghcr.io/maxking/mailman-ci-runner:latest
 
 variables:
@@ -73,21 +78,21 @@ pgsql-39:
   - MAILMAN_EXTRA_TESTING_CFG=/home/runner/configs/postgres.cfg tox -e py39-nocov-pg
 
 mysql-311:
-  <<: *only-default
+  <<: *only-master
   services:
   - mysql:8.4
   script:
   - MAILMAN_EXTRA_TESTING_CFG=/home/runner/configs/mysql.cfg tox -e py311-nocov-mysql
 
 mysql-310:
-  <<: *only-default
+  <<: *only-master
   services:
   - mysql:8.4
   script:
   - MAILMAN_EXTRA_TESTING_CFG=/home/runner/configs/mysql.cfg tox -e py310-nocov-mysql
 
-mysql-39:
-  <<: *only-default
+mysql-312:
+  <<: *only-master
   services:
   - mysql:8.4
   script:
