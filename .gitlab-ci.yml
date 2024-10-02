@@ -75,21 +75,21 @@ pgsql-39:
 mysql-311:
   <<: *only-default
   services:
-  - mysql:5.6
+  - mysql:8.4
   script:
   - MAILMAN_EXTRA_TESTING_CFG=/home/runner/configs/mysql.cfg tox -e py311-nocov-mysql
 
 mysql-310:
   <<: *only-default
   services:
-  - mysql:5.6
+  - mysql:8.4
   script:
   - MAILMAN_EXTRA_TESTING_CFG=/home/runner/configs/mysql.cfg tox -e py310-nocov-mysql
 
 mysql-39:
   <<: *only-default
   services:
-  - mysql:5.6
+  - mysql:8.4
   script:
   - MAILMAN_EXTRA_TESTING_CFG=/home/runner/configs/mysql.cfg tox -e py39-nocov-mysql
 
