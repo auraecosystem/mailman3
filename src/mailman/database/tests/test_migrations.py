@@ -263,8 +263,6 @@ class TestMigrations(unittest.TestCase):
             )
         user_manager = getUtility(IUserManager)
         with transaction():
-            # Start at the previous revision.
-            alembic.command.downgrade(alembic_cfg, 'd4fbb4fd34ca')
             # Create some members.
             anne = user_manager.create_address('anne@example.com')
             bart = user_manager.create_address('bart@example.com')
@@ -272,18 +270,26 @@ class TestMigrations(unittest.TestCase):
             dana = user_manager.create_address('dana@example.com')
             # Flush the database to get the last auto-increment id.
             config.db.store.flush()
+        # Get the id values of the members before the downgrade.
+        anne_id = anne.id
+        bart_id = bart.id
+        cris_id = cris.id
+        dana_id = dana.id
+        with transaction():
+            # Set to the previous revision.
+            alembic.command.downgrade(alembic_cfg, 'd4fbb4fd34ca')
             # Assign some moderation actions to the members created above.
             config.db.store.execute(member_table.insert().values([
-                {'address_id': anne.id, 'role': MemberRole.owner,
+                {'address_id': anne_id, 'role': MemberRole.owner,
                  'list_id': 'ant.example.com',
                  'moderation_action': Action.accept},
-                {'address_id': bart.id, 'role': MemberRole.moderator,
+                {'address_id': bart_id, 'role': MemberRole.moderator,
                  'list_id': 'ant.example.com',
                  'moderation_action': Action.accept},
-                {'address_id': cris.id, 'role': MemberRole.member,
+                {'address_id': cris_id, 'role': MemberRole.member,
                  'list_id': 'ant.example.com',
                  'moderation_action': Action.defer},
-                {'address_id': dana.id, 'role': MemberRole.nonmember,
+                {'address_id': dana_id, 'role': MemberRole.nonmember,
                  'list_id': 'ant.example.com',
                  'moderation_action': Action.hold},
                 ]))
@@ -316,10 +322,10 @@ class TestMigrations(unittest.TestCase):
             member_table.c.address_id, member_table.c.moderation_action,
             )).fetchall()
         self.assertEqual(members, [
-            (anne.id, Action.accept),
-            (bart.id, Action.accept),
-            (cris.id, None),
-            (dana.id, None),
+            (anne_id, Action.accept),
+            (bart_id, Action.accept),
+            (cris_id, None),
+            (dana_id, None),
             ])
         # Downgrade and check that Cris's and Dana's actions have been set
         # explicitly.
@@ -328,10 +334,10 @@ class TestMigrations(unittest.TestCase):
             member_table.c.address_id, member_table.c.moderation_action,
             )).fetchall()
         self.assertEqual(members, [
-            (anne.id, Action.accept),
-            (bart.id, Action.accept),
-            (cris.id, Action.defer),
-            (dana.id, Action.hold),
+            (anne_id, Action.accept),
+            (bart_id, Action.accept),
+            (cris_id, Action.defer),
+            (dana_id, Action.hold),
             ])
 
     def test_fa0d96e28631_upgrade_uris(self):
