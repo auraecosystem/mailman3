@@ -109,7 +109,7 @@ To: ant@example.com
 Subject: A subject
 X-Mailman-Version: X.Y
 Precedence: list
-Reply-To: =?utf-8?b?U29tZSBDb2ZmZWUg4piV?= <ant@example.com>
+Reply-To: Some Coffee =?utf-8?b?4piV?= <ant@example.com>
 
 More things to say.
 """)

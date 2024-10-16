@@ -19,22 +19,15 @@
 
 import re
 
+from email_validator import validate_email, EmailSyntaxError
+from public import public
+from zope.interface import implementer
+
 from mailman.interfaces.address import (
     IEmailValidator,
     InvalidEmailAddressError,
 )
 from mailman.utilities.email import split_email
-from public import public
-from zope.interface import implementer
-
-
-# What other characters should be allowed?
-_valid_local = re.compile("[-0-9a-z!#$%&'*+./=?@_`{}~]", re.IGNORECASE)
-# Strictly speaking, both ^ and | are allowed and others are allowed in quoted
-# local parts, but this can open the door to certain web exploits so we don't
-# allow them.
-_valid_domain = re.compile('[-a-z0-9]', re.IGNORECASE)
-# These are the only characters allowed in domain parts.
 
 
 @public
@@ -46,20 +39,46 @@ class Validator:
         """See `IEmailValidator`."""
         if not email:
             return False
-        user, domain_parts = split_email(email)
-        # Strip quotes from quoted local.
-        user = re.sub('^"(.*)"$', r'\1', user)
-        if not user or len(_valid_local.sub('', user)) > 0:
+        try:
+            # Validate the email address.
+            validate_email(
+                email, allow_quoted_local=True, check_deliverability=False)
+            return True
+        except EmailSyntaxError:
+            return self._validate_email(email)
+        except Exception:
             return False
-        # Local, unqualified addresses are not allowed.
-        if not domain_parts:
-            return False
-        if len(domain_parts) < 2:
-            return False
-        for p in domain_parts:
-            if len(p) == 0 or p[0] == '-' or len(_valid_domain.sub('', p)) > 0:
+
+    def _validate_email(self, email: str) -> bool:
+        """
+        Perform a more relax validation on characters used in the email.
+        'email_validator' does not allow an email to have two '@' characters.
+        """
+        # What other characters should be allowed?
+        valid_local = re.compile("[-0-9a-z!#$%&'*+./=?@_`{}~]", re.IGNORECASE)
+        # Strictly speaking, both ^ and | are allowed and others are allowed
+        # in quoted local parts, but this can open the door to certain web
+        # exploits so we don't allow them.
+        valid_domain = re.compile('[-a-z0-9]', re.IGNORECASE)
+        # These are the only characters allowed in domain parts.
+        try:
+            user, domain_parts = split_email(email)
+            # Strip quotes from quoted local.
+            user = re.sub('^"(.*)"$', r'\1', user)
+            if not user or len(valid_local.sub('', user)) > 0:
                 return False
-        return True
+            # Local, unqualified addresses are not allowed.
+            if not domain_parts:
+                return False
+            if len(domain_parts) < 2:
+                return False
+            for p in domain_parts:
+                if (len(p) == 0 or p[0] == '-'
+                        or len(valid_domain.sub('', p)) > 0):
+                    return False
+            return True
+        except Exception:
+            return False
 
     def validate(self, email):
         """Validate an email address.

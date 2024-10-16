@@ -116,7 +116,7 @@ set than the encoded header.
     ... """)
     >>> process(mlist, msg, {})
     >>> print(msg['subject'].encode())
-    [XTest] =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=
+    b'[XTest] \xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3'
     >>> print(str(msg['subject']))
     [XTest] メールマン
 
@@ -172,7 +172,7 @@ in the subject prefix, and the subject is encoded non-ASCII.
     ... """)
     >>> process(mlist, msg, {})
     >>> print(msg['subject'].encode())
-    [XTest 456] =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=
+    b'[XTest 456] \xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3'
     >>> print(msg['subject'])
     [XTest 456] メールマン
 
@@ -185,7 +185,7 @@ prefix, possibly with a different posting number.
     ... """)
     >>> process(mlist, msg, {})
     >>> print(msg['subject'].encode())
-    [XTest 456] Re: =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=
+    b'[XTest 456] Re: \xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3'
     >>> print(msg['subject'])
     [XTest 456] Re: メールマン
 
@@ -197,8 +197,7 @@ As before, old style subject prefixes are re-ordered.
     ... """)
     >>> process(mlist, msg, {})
     >>> print(msg['subject'].encode())
-    [XTest 456] Re:
-      =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=
+    b'[XTest 456] Re: \xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3'
     >>> print(msg['subject'])
     [XTest 456]  Re: メールマン
 
@@ -226,6 +225,6 @@ And again, with an RFC 2047 encoded header.
     ... """)
     >>> process(mlist, msg, {})
     >>> print(msg['subject'].encode())
-    [XTest] =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=
+    b'[XTest] \xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3'
     >>> print(msg['subject'])
     [XTest]  メールマン

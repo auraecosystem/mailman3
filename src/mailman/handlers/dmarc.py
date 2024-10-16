@@ -31,10 +31,11 @@ import logging
 from email.header import decode_header, Header
 from email.mime.message import MIMEMessage
 from email.mime.text import MIMEText
-from email.utils import formataddr, getaddresses, make_msgid
+from email.utils import getaddresses, make_msgid
 from mailman.core.i18n import _
 from mailman.interfaces.handler import IHandler
 from mailman.interfaces.mailinglist import DMARCMitigateAction, ReplyToMunging
+from mailman.utilities.email import formataddr
 from mailman.utilities.string import wrap
 from public import public
 from zope.interface import implementer

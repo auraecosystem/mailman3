@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License along with
 # GNU Mailman.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Test the Subject header prefix munging.."""
+"""Test the Subject header prefix munging."""
 
 import unittest
 
@@ -137,8 +137,10 @@ class TestSubjectPrefix(unittest.TestCase):
         msg['Subject'] = '=?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?='
         self._process(self._mlist, msg, {})
         subject = msg['subject']
-        self.assertEqual(subject.encode(),
-                         '[Test] =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=')
+        self.assertEqual(
+            subject.encode(),
+            b'[Test] '
+            b'\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3')
         self.assertEqual(str(subject), '[Test] メールマン')
 
     def test_prefix_only(self):
@@ -230,13 +232,14 @@ class TestSubjectPrefix(unittest.TestCase):
         self._mlist.subject_prefix = '[Test %d]'
         self._mlist.post_id = 456
         msg = Message()
-        msg['Subject'] = \
-            '[Test 123] Re: =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?='
+        msg['Subject'] = (
+            '[Test 123] Re: =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=')
         self._process(self._mlist, msg, {})
         subject = msg['subject']
         self.assertEqual(
             subject.encode(),
-            '[Test 456] Re: =?iso-2022-jp?b?GyRCJWEhPCVrJV4lcxsoQg==?=')
+            b'[Test 456] Re: '
+            b'\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x83\x9e\xe3\x83\xb3')
         self.assertEqual(str(subject), '[Test 456] Re: メールマン')
 
     def test_decode_header_returns_string(self):
@@ -248,7 +251,8 @@ class TestSubjectPrefix(unittest.TestCase):
         self._process(self._mlist, msg, {})
         subject = msg['subject']
         self.assertEqual(subject.encode(),
-                         '=?utf-8?q?=5BTest=5D_Plain_text?=')
+                         b'[Test] Plain text')
+        self.assertEqual(msg['subject'], '[Test] Plain text')
 
     def test_unknown_encoded_subject(self):
         msg = Message()
@@ -268,8 +272,7 @@ class TestSubjectPrefix(unittest.TestCase):
         self._process(self._mlist, msg, {})
         self._mlist.preferred_language.charset = old_charset
         decoded = decode_header(msg['Subject'])
-        self.assertEqual(decoded,
-                         [(b'[Test] \xe4\xb8\xad\xe6\x96\x87', 'utf-8')])
+        self.assertEqual(decoded, [('[Test] 中文', None)])
 
     def test_encoded_subject_not_recoded_to_list_cset(self):
         # Test when encoded subject can't be recoded to cset of list's
@@ -281,9 +284,8 @@ class TestSubjectPrefix(unittest.TestCase):
         self._process(self._mlist, msg, {})
         self._mlist.preferred_language.charset = old_charset
         decoded = decode_header(msg['Subject'])
-        self.assertEqual(decoded,
-                         [(b'[Test] ', 'us-ascii'),
-                          (b'\xd6\xd0\xce\xc4', 'eucgb2312_cn')])
+        self.assertEqual(decoded, [('[Test] 中文', None)])
+        self.assertEqual(str(msg['Subject']), '[Test] 中文')
 
     def test_non_ascii_list_folded_subject(self):
         # Test a folded subject header on a list with non-ascii

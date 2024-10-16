@@ -442,7 +442,7 @@ Content-Transfer-Encoding: 7bit
         # The MIME version contains a mix of French and Japanese.  The digest
         # chrome added by Mailman is in French.
         self.assertEqual(mime['subject'].encode(),
-                         '=?iso-8859-1?q?Groupe_Test=2C_Vol_1=2C_Parution_1?=')
+                         b'Groupe Test, Vol 1, Parution 1')
         self.assertEqual(str(mime['subject']),
                          'Groupe Test, Vol 1, Parution 1')
         # The first subpart contains the iso-8859-1 masthead.

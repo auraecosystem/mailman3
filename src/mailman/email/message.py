@@ -31,7 +31,10 @@ import email.message
 from email.header import decode_header, Header, make_header
 from email.mime.multipart import MIMEMultipart
 from mailman.config import config
+from mailman.email.policy import email_policy
+from mailman.handlers.subject_prefix import EMPTYSTRING
 from mailman.interfaces.address import IEmailValidator
+from mailman.utilities.ua_utils import transform_email_to_utf8
 from public import public
 from zope.component import getUtility
 
@@ -40,7 +43,12 @@ COMMASPACE = ', '
 
 
 @public
-class Message(email.message.Message):
+class Message(email.message.EmailMessage):
+    def __init__(self, policy=None):
+        if policy is None:
+            policy = email_policy
+        super().__init__(policy)
+
     # BAW: For debugging w/ bin/dumpdb.  Apparently pprint uses repr.
     def __repr__(self):
         return self.__str__()
@@ -48,13 +56,20 @@ class Message(email.message.Message):
     def __setstate__(self, values):
         self.__dict__ = values
 
-    def as_string(self):
+    def __setitem__(self, name, val):
+        if name.lower() == 'subject' and isinstance(val, Header):
+            val = str(val)
+        if isinstance(val, str) and len(val.splitlines()) > 1:
+            val = EMPTYSTRING.join(val.splitlines())
+        super().__setitem__(name, val)
+
+    def as_string(self, **kwargs):
         # Work around for https://bugs.python.org/issue27321 and
         # https://bugs.python.org/issue32330.
         try:
-            value = email.message.Message.as_string(self)
+            value = email.message.EmailMessage.as_string(self)
         except (KeyError, LookupError, UnicodeEncodeError):
-            value = email.message.Message.as_bytes(self).decode(
+            value = email.message.EmailMessage.as_bytes(self).decode(
                 'ascii', 'replace')
         # Also ensure no unicode surrogates in the returned string.
         return email.utils._sanitize(value)
@@ -62,9 +77,9 @@ class Message(email.message.Message):
     def as_bytes(self):
         # Workaround for https://bugs.python.org/issue41307.
         try:
-            value = email.message.Message.as_bytes(self)
+            value = email.message.EmailMessage.as_bytes(self)
         except UnicodeEncodeError:
-            value = email.message.Message.as_string(self).encode('utf-8')
+            value = email.message.EmailMessage.as_string(self).encode('utf-8')
         return value
 
     @property
@@ -80,7 +95,7 @@ class Message(email.message.Message):
         for address in self.senders:
             # This could be None or the empty string.
             if address:
-                return address
+                return transform_email_to_utf8(address)
         return ''
 
     @property
@@ -135,7 +150,7 @@ class Message(email.message.Message):
                 sender = sender.decode('ascii')
             if not validator.is_valid(sender):
                 continue
-            clean_senders.append(sender)
+            clean_senders.append(transform_email_to_utf8(sender))
         return clean_senders
 
 
@@ -163,8 +178,8 @@ class UserNotification(Message):
             subject.encode(charset, errors='strict')
         except UnicodeEncodeError:
             charset = 'utf-8'
-        self['Subject'] = Header(
-            subject, charset, header_name='Subject', errors='replace')
+        self['Subject'] = str(Header(
+            subject, charset, header_name='Subject', errors='replace'))
         self['From'] = sender
         if isinstance(recipients, (list, set, tuple)):
             self['To'] = COMMASPACE.join(recipients)

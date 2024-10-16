@@ -53,12 +53,6 @@ class TestValidate(unittest.TestCase):
         self.is_valid = getUtility(IEmailValidator).is_valid
         self.validate = getUtility(IEmailValidator).validate
 
-    def test_no_at(self):
-        self.assertFalse(self.is_valid('anne'))
-
-    def test_no_domain(self):
-        self.assertFalse(self.is_valid('anne@'))
-
     def test_valid_email(self):
         self.assertTrue(self.is_valid('anne@example.com'))
 
@@ -75,3 +69,11 @@ class TestValidate(unittest.TestCase):
         self.assertRaises(InvalidEmailAddressError,
                           self.validate,
                           'bad_address')
+
+    @parameterized.expand(parametrized_international_email)
+    def test_valid_email_international(self, email):
+        self.assertTrue(self.is_valid(email))
+
+    @parameterized.expand(parametrized_invalid_email)
+    def test_invalid_email(self, invalid_email):
+        self.assertFalse(self.is_valid(invalid_email))
