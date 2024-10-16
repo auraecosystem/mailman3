@@ -510,5 +510,5 @@ class TestMigrations(unittest.TestCase):
                 list_id='ant.example.com',
                 member_roster_visibility=2))
         # Test that if the database already has member_roster_visibility filed,
-        # then make sure that we can ugprade.
+        # then make sure that we can upgrade.
         alembic.command.upgrade(alembic_cfg, '15401063d4e3')

@@ -108,7 +108,9 @@ class UserManager:
     @dbconnection
     def create_address(self, store, email, display_name=None):
         """See `IUserManager`."""
-        addresses = store.query(Address).filter(Address.email == email.lower())
+        addresses = store.query(Address).filter(
+            or_(Address.email == email.lower(),
+                Address.email_alabel == email.lower()))
         if addresses.count() == 1:
             found = addresses[0]
             raise ExistingAddressError(found.original_email)
@@ -142,8 +144,9 @@ class UserManager:
     @dbconnection
     def get_address(self, store, email):
         """See `IUserManager`."""
-        return store.query(
-            Address).filter_by(email=email.lower()).one_or_none()
+        return store.query(Address).filter(
+            or_(Address.email == email.lower(),
+                Address.email_alabel == email.lower())).one_or_none()
 
     @property
     @dbconnection
@@ -172,4 +175,5 @@ class UserManager:
             Address, Address.user_id == User.id).filter(
                 or_(User.display_name.ilike(q),
                     Address.display_name.ilike(q),
-                    Address.email.ilike(q)))
+                    Address.email.ilike(q),
+                    Address.email_alabel == q))

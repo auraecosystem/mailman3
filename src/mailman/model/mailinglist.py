@@ -81,6 +81,7 @@ from sqlalchemy import (
     LargeBinary,
     PickleType,
     select,
+    String,
 )
 from sqlalchemy.event import listen
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -111,6 +112,7 @@ class MailingList(Model):
     # List identity
     list_name = Column(SAUnicode, index=True)
     mail_host = Column(SAUnicode, index=True)
+    mail_host_alabel = Column(String, index=True)
     _list_id = Column('list_id', SAUnicode, index=True, unique=True)
     allow_list_posts = Column(Boolean)
     include_rfc2369_headers = Column(Boolean)
