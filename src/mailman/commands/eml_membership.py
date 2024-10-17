@@ -18,7 +18,7 @@
 """The email commands 'join' and 'subscribe'."""
 
 from email.header import decode_header, make_header
-from email.utils import formataddr, parseaddr
+from email.utils import parseaddr
 from mailman.core.i18n import _
 from mailman.interfaces.address import InvalidEmailAddressError
 from mailman.interfaces.command import ContinueProcessing, IEmailCommand
@@ -32,6 +32,7 @@ from mailman.interfaces.subscriptions import (
     SubscriptionPendingError,
 )
 from mailman.interfaces.usermanager import IUserManager
+from mailman.utilities.email import formataddr
 from public import public
 from zope.component import getUtility
 from zope.interface import implementer

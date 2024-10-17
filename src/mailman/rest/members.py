@@ -96,6 +96,7 @@ class _MemberBase(CollectionMixin):
             'total_warnings_sent': attrgetter('total_warnings_sent'),
             'delivery_mode': attrgetter('delivery_mode'),
             'email': attrgetter('address.email'),
+            'email_alabel': attrgetter('address.email'),
             'list_id': attrgetter('list_id'),
             'subscription_mode': attrgetter('subscription_mode'),
             'role': attrgetter('role.name'),

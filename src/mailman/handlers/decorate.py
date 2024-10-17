@@ -22,12 +22,12 @@ import copy
 import logging
 
 from email.mime.text import MIMEText
-from email.utils import formataddr
 from mailman.archiving.mailarchive import MailArchive
 from mailman.core.i18n import _
 from mailman.interfaces.handler import IHandler
 from mailman.interfaces.mailinglist import IListArchiverSet
 from mailman.interfaces.template import ITemplateLoader
+from mailman.utilities.email import formataddr
 from mailman.utilities.string import expand
 from public import public
 from zope.component import getUtility

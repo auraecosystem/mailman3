@@ -101,6 +101,9 @@ class IAddress(Interface):
         case preserved email address; `email` will always be lower case.
         """)
 
+    email_ascii = Attribute(
+        """Read-only transformed ascii email address""")
+
     display_name = Attribute(
         """Optional display name associated with the email address.""")
 

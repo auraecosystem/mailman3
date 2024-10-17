@@ -19,11 +19,14 @@
 
 import re
 
+from idna import InvalidCodepoint
+
 from mailman.database.model import Model
 from mailman.database.transaction import dbconnection
 from mailman.database.types import SAUnicode
 from mailman.interfaces.bans import IBan, IBanManager
 from mailman.utilities.queries import QuerySequence
+from mailman.utilities.ua_utils import transform_email_domain_to_ascii
 from public import public
 from sqlalchemy import Column, Integer, or_, select, String
 from zope.interface import implementer
@@ -44,6 +47,11 @@ class Ban(Model):
     def __init__(self, email, list_id):
         super().__init__()
         self.email = email
+        try:
+            self.email_alabel = transform_email_domain_to_ascii(email)
+        except InvalidCodepoint:
+            # The email can be a regex
+            self.email_alabel = email
         self.list_id = list_id
 
 

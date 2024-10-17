@@ -91,6 +91,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from zope.component import getUtility
 from zope.event import notify
 from zope.interface import implementer
+from mailman.utilities.ua_utils import convert_to_alabel
 
 
 SPACE = ' '
@@ -229,10 +230,11 @@ class MailingList(Model):
 
     def __init__(self, fqdn_listname):
         super().__init__()
-        listname, at, hostname = fqdn_listname.partition('@')
+        listname, at, hostname = fqdn_listname.rpartition('@')
         assert hostname, 'Bad list name: {0}'.format(fqdn_listname)
         self.list_name = listname
         self.mail_host = hostname
+        self.mail_host_alabel = convert_to_alabel(self.mail_host)
         self._list_id = '{0}.{1}'.format(listname, hostname)
         # For the pending database
         self.next_request_id = 1

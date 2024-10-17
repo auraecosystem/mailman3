@@ -181,6 +181,16 @@ class TestDomainManager(unittest.TestCase):
         self.assertEqual([owner.addresses[0].email for owner in domain.owners],
                          ['anne@example.org', 'bart@example.net'])
 
+    def test_add_domain_utf8(self):
+        domain = self._manager.add('例題.com')
+        self.assertEqual(domain.mail_host_alabel, 'xn--fsqr78o.com')
+        self.assertEqual(domain.mail_host, '例題.com')
+
+    def test_add_domain_alabel(self):
+        domain = self._manager.add('xn--fsqr78o.com')
+        self.assertEqual(domain.mail_host, '例題.com')
+        self.assertEqual(domain.mail_host_alabel, 'xn--fsqr78o.com')
+
 
 class TestDomain(unittest.TestCase):
     layer = ConfigLayer

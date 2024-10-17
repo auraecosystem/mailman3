@@ -19,12 +19,29 @@
 
 import unittest
 
+from parameterized import parameterized
+from zope.component import getUtility
+
 from mailman.interfaces.address import (
     IEmailValidator,
     InvalidEmailAddressError,
 )
 from mailman.testing.layers import ConfigLayer
-from zope.component import getUtility
+
+parametrized_international_email = [
+    ("食べる人@野菜と肉.com",),
+    ("çà@testé.dé",),
+    ("المديلمنتدب@نامهای.com",),
+    ("dåkiØ@faß.de",)]
+
+parametrized_invalid_email = [
+    ("email.com",),
+    ("@email.com",),
+    ("invalid@email",),
+    ("invalid@",),
+    ("invalid",),
+    ("",)
+]
 
 
 class TestValidate(unittest.TestCase):

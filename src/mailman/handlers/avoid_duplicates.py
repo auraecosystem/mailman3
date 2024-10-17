@@ -25,9 +25,10 @@ warning header, or pass it through, depending on the user's preferences.
 
 import re
 
-from email.utils import formataddr, getaddresses
+from email.utils import getaddresses
 from mailman.core.i18n import _
 from mailman.interfaces.handler import IHandler
+from mailman.utilities.email import formataddr
 from public import public
 from zope.interface import implementer
 

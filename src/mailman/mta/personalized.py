@@ -18,9 +18,9 @@
 """Personalized delivery."""
 
 from email.header import Header
-from email.utils import formataddr
 from mailman.interfaces.mailinglist import Personalization
 from mailman.interfaces.usermanager import IUserManager
+from mailman.utilities.email import formataddr
 from mailman.mta.verp import VERPDelivery
 from public import public
 from zope.component import getUtility

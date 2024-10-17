@@ -28,6 +28,8 @@ from public import public
 from zope.component import getUtility
 from zope.interface import implementer
 
+from mailman.utilities.ua_utils import transform_email_domain_to_ascii
+
 
 @click.command(
     cls=I18nCommand,
@@ -53,6 +55,7 @@ def changeaddress(ctx, old_address, new_address):
         ctx.fail(_("Address {} already exists; can't change.").format(
             new_address))
     address.email = new_address.lower()
+    address.email_alabel = transform_email_domain_to_ascii(new_address.lower())
     address._original = (None if new_address.lower() == new_address
                          else new_address)
     print(_('Address changed from {} to {}.').format(old_address, new_address))

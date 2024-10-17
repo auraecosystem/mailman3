@@ -19,11 +19,14 @@
 
 import unittest
 
+from parameterized import parameterized
+from zope.component import getUtility
+
+from mailman.email.tests.test_validate import parametrized_international_email
 from mailman.interfaces.messages import IMessageStore
 from mailman.testing.helpers import specialized_message_from_string as mfs
 from mailman.testing.layers import ConfigLayer
-from mailman.utilities.email import add_message_hash, split_email
-from zope.component import getUtility
+from mailman.utilities.email import add_message_hash, split_email, formataddr
 
 
 class TestEmail(unittest.TestCase):
@@ -154,3 +157,23 @@ X-Message-ID-Hash: abc
         self.assertEqual(len(x_message_id_hashes), 1)
         self.assertEqual(x_message_id_hashes[0],
                          'MS6QLWERIJLGCRF44J7USBFDELMNT2BW')
+
+class TestFormatAddr(unittest.TestCase):
+
+    def test_formataddr_when_email_ascii(self):
+        address = "test@example.com"
+        name = "test tester"
+        result = formataddr((name, address))
+        self.assertEqual(result, "test tester <test@example.com>")
+
+    @parameterized.expand(parametrized_international_email)
+    def test_formataddr_on_valid_utf8_email_ascii_username(self, email):
+        name = 'test tester'
+        result = formataddr((name, email))
+        self.assertEqual(result, "test tester <{}>".format(email))
+
+    @parameterized.expand(parametrized_international_email)
+    def test_formataddr_on_valid_email_utf8_username(self, email):
+        name = 'しげる タナカ'
+        result = formataddr((name, email))
+        self.assertEqual(result, "しげる タナカ <{}>".format(email))

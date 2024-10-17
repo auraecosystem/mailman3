@@ -18,6 +18,7 @@
 """REST API for held message moderation."""
 
 from contextlib import suppress
+from email import message_from_string
 from email.errors import MessageError
 from email.header import decode_header, make_header
 from mailman.app.moderator import handle_message
@@ -105,7 +106,7 @@ This held message has been lost.
             elif key.startswith('_mod_'):
                 del resource[key]
         # Store the original header and then try decoding it.
-        resource['original_subject'] = resource['subject']
+        resource['original_subject'] = message_from_string(resource['msg'])['Subject']
         # If we can't decode the header, leave the subject unchanged.
         with suppress(LookupError, MessageError, UnicodeDecodeError):
             resource['subject'] = str(

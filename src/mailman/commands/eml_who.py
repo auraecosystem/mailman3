@@ -19,11 +19,12 @@
 
 import re
 
-from email.utils import formataddr
 from mailman.core.i18n import _
 from mailman.interfaces.command import ContinueProcessing, IEmailCommand
 from mailman.interfaces.member import DeliveryMode, DeliveryStatus
 from mailman.model.roster import RosterVisibility
+from mailman.utilities.email import formataddr
+
 from public import public
 from zope.interface import implementer
 

@@ -37,19 +37,19 @@ class TestNoSubject(unittest.TestCase):
 
     def test_header_instance_empty(self):
         msg = Message()
-        msg['Subject'] = Header('')
+        msg['Subject'] = str(Header(''))
         result = self._rule.check(self._mlist, msg, {})
         self.assertTrue(result)
 
     def test_header_instance_not_empty(self):
         msg = Message()
-        msg['Subject'] = Header('Test subject')
+        msg['Subject'] = str(Header('Test subject'))
         result = self._rule.check(self._mlist, msg, {})
         self.assertFalse(result)
 
     def test_no_subject_returns_reason(self):
         msg = Message()
-        msg['Subject'] = Header('')
+        msg['Subject'] = str(Header(''))
         msgdata = {}
         result = self._rule.check(self._mlist, msg, msgdata)
         self.assertTrue(result)

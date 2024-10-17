@@ -19,6 +19,7 @@
 
 import sys
 import click
+import idna
 
 from mailman.app.lifecycle import create_list, remove_list
 from mailman.core.constants import system_preferences
@@ -176,10 +177,13 @@ def create(ctx, language, owners, style_name, notify, quiet, create_domain,
     if language_code not in getUtility(ILanguageManager).codes:
         ctx.fail(_('Invalid language code: ${language_code}'))
     # Check to see if the domain exists or not.
-    listname, at, domain = fqdn_listname.partition('@')
+    listname, at, domain = fqdn_listname.rpartition('@')
     domain_manager = getUtility(IDomainManager)
     if domain_manager.get(domain) is None and create_domain:
-        domain_manager.add(domain)
+        try:
+            domain_manager.add(domain)
+        except idna.IDNAError:
+            ctx.fail(_('Illegal list name: ${fqdn_listname}'))
     # Validate the owner email addresses.  The problem with doing this check in
     # create_list() is that you wouldn't be able to distinguish between an
     # InvalidEmailAddressError for the list name or the owners.  I suppose we

@@ -32,6 +32,10 @@ from mailman.interfaces.domain import (
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import MailingList
+from mailman.utilities.ua_utils import (
+    convert_to_alabel,
+    validate_and_transform_to_utf8,
+)
 from public import public
 from sqlalchemy import Column, func, Integer, or_, select, String
 from sqlalchemy.orm import relationship
@@ -74,7 +78,8 @@ class Domain(Model):
         :param alias_domain: Alternate domain for Postfix
         :type alias_domain: string
         """
-        self.mail_host = mail_host
+        self.mail_host = validate_and_transform_to_utf8(mail_host)
+        self.mail_host_alabel = convert_to_alabel(mail_host)
         self.description = description
         if owners is not None:
             self.add_owners(owners)
