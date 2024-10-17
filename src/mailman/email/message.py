@@ -169,9 +169,11 @@ class UserNotification(Message):
         subject = ('(no subject)' if subject is None else subject)
         if text is not None:
             try:
-                self.set_payload(text.encode(charset), charset)
+                self.set_charset(charset)
+                self.set_payload(text.encode(charset))
             except UnicodeError:
-                self.set_payload(text.encode(), 'utf-8')
+                self.set_charset('utf-8')
+                self.set_payload(text.encode('utf-8'))
         if isinstance(subject, bytes):
             subject = subject.decode()
         try:

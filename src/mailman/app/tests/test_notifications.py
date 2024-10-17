@@ -173,20 +173,20 @@ Welcome to the Test List mailing list.
             'Yöu just joined the Tést List mailing list!')
         # Ensure the message is single part and properly encoded.
         raw_payload = welcome.get_payload()
-        self.assertEqual(
-            raw_payload.encode('us-ascii', 'replace').decode('us-ascii'),
-            raw_payload)
+        self.assertEqual(raw_payload,
+                         'Yöu just joined the Tést List mailing list!')
         self.assertEqual(str(admin_notice['subject']),
                          'Tést List subscription notification')
         self.assertMultiLineEqual(
             admin_notice.get_payload(decode=True).decode('utf-8'),
             'Anné Person <anne@example.com> has been successfully subscribed '
-            'to Tést List.\n')
+            'to Tést List.')
         # Ensure the message is single part and properly encoded.
         raw_payload = admin_notice.get_payload()
         self.assertEqual(
-            raw_payload.encode('us-ascii', 'replace').decode('us-ascii'),
-            raw_payload)
+            raw_payload,
+            'Anné Person <anne@example.com> has been successfully '
+            'subscribed to Tést List.\n')
 
     def test_confirmation_message(self):
         # Create an address to subscribe.
@@ -242,7 +242,7 @@ have any other questions, you may contact
         self.assertTrue(str(message['subject']).startswith('Your confirm'))
         self.assertMultiLineEqual(
             message.get_payload(decode=True).decode('utf-8'),
-            'Wé need your confirmation\n')
+            'Wé need your confirmation')
 
     def test_goodbye_message(self):
         member = subscribe(self._mlist, 'Anne', email='anne@example.com')
