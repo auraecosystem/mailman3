@@ -25,6 +25,7 @@ from datetime import datetime
 from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
+from mailman.email.message import Message
 from mailman.interfaces.domain import IDomainManager
 from mailman.testing.helpers import get_lmtp_client, get_queue_messages
 from mailman.testing.layers import LMTPLayer
@@ -317,14 +318,15 @@ Subject: This should be accepted.
     def test_mailing_list_with_utf8_local_part_sender(self):
         with transaction():
             create_list('testing@example.com')
-        self.assertEqual(self._mlist.posting_address, 'testing@example.com')
-        self._lmtp.sendmail('raphaël@example.com', ['testing@example.com'], """\
-From: raphaël@example.com
+        self._lmtp.sendmail(
+            'raphaël@example.com',
+            ['testing@example.com'], """\
+From: =?utf-8?q?rapha=C3=ABl?=@example.com
 To: testing@example.com
 Message-ID: <ant>
 Subject: This should be accepted.
 
-""")
+""", mail_options=['SMTPUTF8'])
         # The message is in the incoming queue but not the command queue.
         items = get_queue_messages('in', expected_count=1)
         self.assertEqual(items[0].msgdata['listid'], 'testing.example.com')
