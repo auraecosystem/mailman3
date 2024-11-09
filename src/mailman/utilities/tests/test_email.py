@@ -158,6 +158,7 @@ X-Message-ID-Hash: abc
         self.assertEqual(x_message_id_hashes[0],
                          'MS6QLWERIJLGCRF44J7USBFDELMNT2BW')
 
+
 class TestFormatAddr(unittest.TestCase):
 
     def test_formataddr_when_email_ascii(self):
