@@ -24,15 +24,12 @@ written.  First, the message is written to the pickle, then the metadata
 dictionary is written.
 """
 
+import os
+import time
 import email
+import pickle
 import hashlib
 import logging
-import os
-import pickle
-import time
-
-from public import public
-from zope.interface import implementer
 
 from mailman.config import config
 from mailman.email.message import Message
@@ -41,6 +38,9 @@ from mailman.interfaces.configuration import ConfigurationUpdatedEvent
 from mailman.interfaces.switchboard import ISwitchboard
 from mailman.utilities.filesystem import makedirs
 from mailman.utilities.string import expand
+from public import public
+from zope.interface import implementer
+
 
 # 20 bytes of all bits set, maximum hashlib.sha.digest() value.  We do it this
 # way for Python 2/3 compatibility.

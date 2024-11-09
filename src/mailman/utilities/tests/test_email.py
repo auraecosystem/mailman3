@@ -19,14 +19,13 @@
 
 import unittest
 
-from parameterized import parameterized
-from zope.component import getUtility
-
 from mailman.email.tests.test_validate import parametrized_international_email
 from mailman.interfaces.messages import IMessageStore
 from mailman.testing.helpers import specialized_message_from_string as mfs
 from mailman.testing.layers import ConfigLayer
-from mailman.utilities.email import add_message_hash, split_email, formataddr
+from mailman.utilities.email import add_message_hash, formataddr, split_email
+from parameterized import parameterized
+from zope.component import getUtility
 
 
 class TestEmail(unittest.TestCase):

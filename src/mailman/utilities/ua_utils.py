@@ -15,10 +15,11 @@
 # You should have received a copy of the GNU General Public License along with
 # GNU Mailman.  If not, see <https://www.gnu.org/licenses/>.
 
+import idna
 import logging
 
-import idna
 from mailman.utilities.email import split_email
+
 
 logger = logging.getLogger("mailman.core")
 

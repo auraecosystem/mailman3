@@ -18,10 +18,10 @@
 """Testing app.bounces functions."""
 
 import os
+import uuid
 import shutil
 import tempfile
 import unittest
-import uuid
 
 from mailman.app.bounces import (
     bounce_message,

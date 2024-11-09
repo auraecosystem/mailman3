@@ -142,7 +142,8 @@ class Connection:
             'Connection.sendmail received an invalid msg arg.'
         try:
             if as_boolean(config.mta.always_punycode):
-                recipients = [transform_email_domain_to_ascii(recipient) for recipient in recipients]
+                recipients = [transform_email_domain_to_ascii(recipient) for
+                              recipient in recipients]
             results = self._sendmail(envsender, recipients, msg)
         except smtplib.SMTPNotSupportedError as e:
             recipients_ascii = list(

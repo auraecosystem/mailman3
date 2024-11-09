@@ -26,6 +26,7 @@ Create Date: 2024-09-30 14:39:38.880905
 from alembic import op
 from sqlalchemy import Column, String
 
+
 # revision identifiers, used by Alembic.
 revision = '46aa184fc803'
 down_revision = '8cc1f79f4459'
@@ -44,7 +45,8 @@ def downgrade():
     op.drop_column('domain', 'mail_host_alabel')
     op.drop_index(op.f('ix_address_email_alabel'), table_name='address')
     op.drop_column('address', 'email_alabel')
-    op.drop_index(op.f('ix_mailinglist_mail_host_alabel'), table_name='mailinglist')
+    op.drop_index(
+        op.f('ix_mailinglist_mail_host_alabel'), table_name='mailinglist')
     op.drop_column('mailinglist', 'mail_host_alabel')
     op.drop_index(op.f('ix_ban_email_alabel'), table_name='ban')
     op.drop_column('ban', 'email_alabel')

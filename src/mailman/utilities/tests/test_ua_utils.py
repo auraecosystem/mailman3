@@ -15,16 +15,17 @@
 # You should have received a copy of the GNU General Public License along with
 # GNU Mailman.  If not, see <https://www.gnu.org/licenses/>.
 
-import unittest
-
 import idna
-from parameterized import parameterized
+import unittest
 
 from mailman.utilities.ua_utils import (
     convert_to_alabel,
-    validate_and_transform_to_utf8,
+    transform_email_domain_to_ascii,
     transform_email_to_utf8,
-    transform_email_domain_to_ascii, )
+    validate_and_transform_to_utf8,
+)
+from parameterized import parameterized
+
 
 parametrized_domain_name = [
     ("野菜と肉.com", "xn--o9jw62v5cc81t.com", "野菜と肉.com"),

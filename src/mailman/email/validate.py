@@ -19,15 +19,14 @@
 
 import re
 
-from email_validator import validate_email, EmailSyntaxError
-from public import public
-from zope.interface import implementer
-
+from email_validator import EmailSyntaxError, validate_email
 from mailman.interfaces.address import (
     IEmailValidator,
     InvalidEmailAddressError,
 )
 from mailman.utilities.email import split_email
+from public import public
+from zope.interface import implementer
 
 
 @public

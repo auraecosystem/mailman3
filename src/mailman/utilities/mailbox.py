@@ -23,12 +23,12 @@
 # for us is that it does no 'From' mangling.
 # mangling.
 import time
-
-from mailbox import MMDF, _mboxMMDF, _mboxMMDFMessage, linesep
-from public import public
 import email
 import email.message
 import email.generator
+
+from mailbox import _mboxMMDFMessage, linesep, MMDF
+from public import public
 
 
 @public
@@ -76,7 +76,8 @@ class Mailbox(MMDF):
             if from_line is not None:
                 from_line = from_line.encode('utf-8')
         if from_line is None:
-            from_line = b'From MAILER-DAEMON ' + time.asctime(time.gmtime()).encode()
+            from_line = (b'From MAILER-DAEMON ' +
+                         time.asctime(time.gmtime()).encode())
         start = self._file.tell()
         self._file.write(from_line + linesep)
         self._dump_message(message, self._file, self._mangle_from_)

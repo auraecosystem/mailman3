@@ -36,15 +36,11 @@ so that the peer mail server can provide better diagnostics.
 
 import email
 import logging
-import re
-from contextlib import suppress
-from email.utils import parseaddr
 
 from aiosmtpd.controller import Controller
 from aiosmtpd.lmtp import LMTP
-from public import public
-from zope.component import getUtility
-
+from contextlib import suppress
+from email.utils import parseaddr
 from mailman.config import config
 from mailman.core.runner import Runner
 from mailman.database.transaction import transactional
@@ -55,6 +51,9 @@ from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.runner import RunnerInterrupt
 from mailman.utilities.datetime import now
 from mailman.utilities.email import add_message_hash
+from public import public
+from zope.component import getUtility
+
 
 elog = logging.getLogger('mailman.error')
 qlog = logging.getLogger('mailman.runner')

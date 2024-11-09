@@ -18,11 +18,12 @@
 """Email helpers."""
 
 import re
+
 from base64 import b32encode
 from email import utils
 from hashlib import sha1
-
 from public import public
+
 
 specialsre = re.compile(r'[][\\()<>@,:;".]')
 escapesre = re.compile(r'[\\"]')
@@ -81,6 +82,7 @@ def add_message_hash(msg):
     del msg['x-message-id-hash']
     msg['X-Message-ID-Hash'] = hash32
     return hash32
+
 
 @public
 def formataddr(pair, charset='utf-8'):
