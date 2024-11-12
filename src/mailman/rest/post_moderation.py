@@ -106,7 +106,8 @@ This held message has been lost.
             elif key.startswith('_mod_'):
                 del resource[key]
         # Store the original header and then try decoding it.
-        resource['original_subject'] = message_from_string(resource['msg'])['Subject']
+        resource['original_subject'] = (
+            message_from_string(resource['msg']))['Subject']
         # If we can't decode the header, leave the subject unchanged.
         with suppress(LookupError, MessageError, UnicodeDecodeError):
             resource['subject'] = str(

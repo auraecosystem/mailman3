@@ -20,7 +20,6 @@
 import re
 
 from idna import InvalidCodepoint
-
 from mailman.database.model import Model
 from mailman.database.transaction import dbconnection
 from mailman.database.types import SAUnicode
@@ -95,7 +94,7 @@ class BanManager:
             bans = store.query(Ban).filter(
                 or_(Ban.email == email,
                     Ban.email_alabel == email),
-                Ban.list_id == None)
+                Ban.list_id is None)
             if bans.count() > 0:
                 return True
             # And now look for global pattern bans.
@@ -116,7 +115,7 @@ class BanManager:
             bans = store.query(Ban).filter(
                 or_(Ban.email == email,
                     Ban.email_alabel == email),
-                Ban.list_id == None)
+                Ban.list_id is None)
             if bans.count() > 0:
                 return True
             # Now try specific mailing list bans, but with a pattern.

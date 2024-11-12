@@ -28,7 +28,8 @@ from mailman.utilities.datetime import now
 from mailman.utilities.email import formataddr
 from mailman.utilities.ua_utils import (
     transform_email_domain_to_ascii,
-    transform_email_to_utf8,)
+    transform_email_to_utf8,
+)
 from public import public
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import backref, relationship

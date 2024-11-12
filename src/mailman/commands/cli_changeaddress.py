@@ -24,11 +24,10 @@ from mailman.interfaces.address import IEmailValidator
 from mailman.interfaces.command import ICLISubCommand
 from mailman.interfaces.usermanager import IUserManager
 from mailman.utilities.options import I18nCommand
+from mailman.utilities.ua_utils import transform_email_domain_to_ascii
 from public import public
 from zope.component import getUtility
 from zope.interface import implementer
-
-from mailman.utilities.ua_utils import transform_email_domain_to_ascii
 
 
 @click.command(

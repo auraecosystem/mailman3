@@ -69,6 +69,7 @@ from mailman.model.mime import ContentFilter
 from mailman.model.preferences import Preferences
 from mailman.utilities.filesystem import makedirs
 from mailman.utilities.string import expand
+from mailman.utilities.ua_utils import convert_to_alabel
 from public import public
 from sqlalchemy import (
     Boolean,
@@ -91,7 +92,6 @@ from sqlalchemy.orm.exc import NoResultFound
 from zope.component import getUtility
 from zope.event import notify
 from zope.interface import implementer
-from mailman.utilities.ua_utils import convert_to_alabel
 
 
 SPACE = ' '
