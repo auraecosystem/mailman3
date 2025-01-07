@@ -33,7 +33,7 @@ from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import MailingList
 from public import public
-from sqlalchemy import Column, func, Integer, select
+from sqlalchemy import Column, func, Integer, or_, select, String
 from sqlalchemy.orm import relationship
 from zope.component import getUtility
 from zope.event import notify
@@ -50,6 +50,7 @@ class Domain(Model):
     id = Column(Integer, primary_key=True)
 
     mail_host = Column(SAUnicode, unique=True)
+    mail_host_alabel = Column(String)
     description = Column(SAUnicode4Byte)
     owners = relationship('User',
                           secondary='domain_owner',
@@ -163,6 +164,9 @@ class DomainManager:
     def get(self, store, mail_host, default=None):
         """See `IDomainManager`."""
         domains = store.query(Domain).filter_by(mail_host=mail_host)
+        domains = store.query(Domain).filter(
+            or_(Domain.mail_host == mail_host,
+                Domain.mail_host_alabel == mail_host))
         if domains.count() < 1:
             return default
         assert domains.count() == 1, (

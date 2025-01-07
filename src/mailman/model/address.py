@@ -27,7 +27,7 @@ from mailman.interfaces.address import (
 )
 from mailman.utilities.datetime import now
 from public import public
-from sqlalchemy import Column, DateTime, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import backref, relationship
 from zope.component import getUtility
 from zope.event import notify
@@ -43,6 +43,7 @@ class Address(Model):
 
     id = Column(Integer, primary_key=True)
     email = Column(SAUnicode, index=True, unique=True)
+    email_alabel = Column(String, index=True)
     _original = Column(SAUnicode)
     display_name = Column(SAUnicode4Byte)
     _verified_on = Column('verified_on', DateTime)

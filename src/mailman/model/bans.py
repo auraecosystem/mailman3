@@ -25,7 +25,7 @@ from mailman.database.types import SAUnicode
 from mailman.interfaces.bans import IBan, IBanManager
 from mailman.utilities.queries import QuerySequence
 from public import public
-from sqlalchemy import Column, Integer, select
+from sqlalchemy import Column, Integer, or_, select, String
 from zope.interface import implementer
 
 
@@ -38,6 +38,7 @@ class Ban(Model):
 
     id = Column(Integer, primary_key=True)
     email = Column(SAUnicode, index=True)
+    email_alabel = Column(String, index=True)
     list_id = Column(SAUnicode, index=True)
 
     def __init__(self, email, list_id):
@@ -58,7 +59,10 @@ class BanManager:
     @dbconnection
     def ban(self, store, email):
         """See `IBanManager`."""
-        bans = store.query(Ban).filter_by(email=email, list_id=self._list_id)
+        bans = store.query(Ban).filter(
+            or_(Ban.email == email,
+                Ban.email_alabel == email),
+            Ban.list_id == self._list_id)
         if bans.count() == 0:
             ban = Ban(email, self._list_id)
             store.add(ban)
@@ -66,8 +70,10 @@ class BanManager:
     @dbconnection
     def unban(self, store, email):
         """See `IBanManager`."""
-        ban = store.query(Ban).filter_by(
-            email=email, list_id=self._list_id).first()
+        ban = store.query(Ban).filter(
+            or_(Ban.email == email,
+                Ban.email_alabel == email),
+            Ban.list_id == self._list_id).first()
         if ban is not None:
             store.delete(ban)
 
@@ -78,7 +84,10 @@ class BanManager:
         if list_id is None:
             # The client is asking for global bans.  Look up bans on the
             # specific email address first.
-            bans = store.query(Ban).filter_by(email=email, list_id=None)
+            bans = store.query(Ban).filter(
+                or_(Ban.email == email,
+                    Ban.email_alabel == email),
+                Ban.list_id is None)
             if bans.count() > 0:
                 return True
             # And now look for global pattern bans.
@@ -89,11 +98,17 @@ class BanManager:
                     return True
         else:
             # This is a list-specific ban.
-            bans = store.query(Ban).filter_by(email=email, list_id=list_id)
+            bans = store.query(Ban).filter(
+                or_(Ban.email == email,
+                    Ban.email_alabel == email),
+                Ban.list_id == list_id)
             if bans.count() > 0:
                 return True
             # Try global bans next.
-            bans = store.query(Ban).filter_by(email=email, list_id=None)
+            bans = store.query(Ban).filter(
+                or_(Ban.email == email,
+                    Ban.email_alabel == email),
+                Ban.list_id is None)
             if bans.count() > 0:
                 return True
             # Now try specific mailing list bans, but with a pattern.
