@@ -54,6 +54,7 @@ the REST interface.
         delivery_status: enabled
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -76,6 +77,7 @@ Bart's specific membership can be accessed directly:
     delivery_status: enabled
     display_name: Bart Person
     email: bperson@example.com
+    email_alabel: bperson@example.com
     http_etag: ...
     last_warning_sent: 0001-01-01T00:00:00
     list_id: bee.example.com
@@ -102,6 +104,7 @@ the REST interface.
         delivery_status: enabled
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -118,6 +121,7 @@ the REST interface.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -147,6 +151,7 @@ subscribes, she is returned first.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -163,6 +168,7 @@ subscribes, she is returned first.
         delivery_status: enabled
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -179,6 +185,7 @@ subscribes, she is returned first.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -214,6 +221,7 @@ User ids are different than member ids.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -230,6 +238,7 @@ User ids are different than member ids.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -246,6 +255,7 @@ User ids are different than member ids.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -262,6 +272,7 @@ User ids are different than member ids.
         delivery_status: enabled
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -278,6 +289,7 @@ User ids are different than member ids.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -302,6 +314,7 @@ We can also get just the members of a single mailing list.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -318,6 +331,7 @@ We can also get just the members of a single mailing list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -350,6 +364,7 @@ page.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -374,6 +389,7 @@ This works with members of a single list as well as with all members.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -478,6 +494,7 @@ mailing list.
         delivery_status: enabled
         display_name:
         email: dperson@example.com
+        email_alabel: dperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -495,6 +512,7 @@ mailing list.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -511,6 +529,7 @@ mailing list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -527,6 +546,7 @@ mailing list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -544,6 +564,7 @@ mailing list.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -560,6 +581,7 @@ mailing list.
         delivery_status: enabled
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -576,6 +598,7 @@ mailing list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -600,6 +623,7 @@ We can access all the owners of a list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -628,6 +652,7 @@ A specific member can always be referenced by their role and address.
     delivery_status: enabled
     display_name: Cris Person
     email: cperson@example.com
+    email_alabel: cperson@example.com
     http_etag: ...
     last_warning_sent: 0001-01-01T00:00:00
     list_id: bee.example.com
@@ -652,6 +677,7 @@ example, we can search for all the memberships of a particular address.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -668,6 +694,7 @@ example, we can search for all the memberships of a particular address.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -693,6 +720,7 @@ Or, we can find all the memberships for a particular mailing list.
         delivery_status: enabled
         display_name: Anna Person
         email: aperson@example.com
+        email_alabel: aperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -709,6 +737,7 @@ Or, we can find all the memberships for a particular mailing list.
         delivery_status: enabled
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -725,6 +754,7 @@ Or, we can find all the memberships for a particular mailing list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -741,6 +771,7 @@ Or, we can find all the memberships for a particular mailing list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -769,6 +800,7 @@ list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -785,6 +817,7 @@ list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -812,6 +845,7 @@ Or, we can find all the memberships for an address with a specific role.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -828,6 +862,7 @@ Or, we can find all the memberships for an address with a specific role.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -857,6 +892,7 @@ Or, we can search for all members with a specific moderation action on a list.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -888,6 +924,7 @@ Or, we can search for all members with a specific ``delivery_status`` or
         delivery_status: by_bounces
         display_name: Bart Person
         email: bperson@example.com
+        email_alabel: bperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -915,6 +952,7 @@ Finally, we can search for a specific member given all three criteria.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -943,6 +981,7 @@ Search can also be performed using HTTP GET queries.
         delivery_status: enabled
         display_name: Cris Person
         email: cperson@example.com
+        email_alabel: cperson@example.com
         http_etag: ...
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -1027,6 +1066,7 @@ Elly is now a known user, and a member of the mailing list.
         delivery_status: by_user
         display_name: Elly Person
         email: eperson@example.com
+        email_alabel: eperson@example.com
         http_etag: ...
         list_id: ant.example.com
         member_id: 8
@@ -1082,6 +1122,7 @@ subscription::
         delivery_status: enabled
         display_name: Gwen Person
         email: gwen@example.com
+        email_alabel: gwen@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -1113,6 +1154,7 @@ the new address.
         delivery_status: enabled
         display_name: Gwen Person
         email: gwen.person@example.com
+        email_alabel: gwen.person@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -1192,6 +1234,7 @@ addresses.
         delivery_status: enabled
         display_name: Herb Person
         email: herb@example.com
+        email_alabel: herb@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -1209,6 +1252,7 @@ addresses.
         delivery_status: enabled
         display_name: Herb Person
         email: herb@example.com
+        email_alabel: herb@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -1271,6 +1315,7 @@ his membership ids have not changed.
         delivery_status: enabled
         display_name: Herb Person
         email: hperson@example.com
+        email_alabel: hperson@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -1287,6 +1332,7 @@ his membership ids have not changed.
         delivery_status: enabled
         display_name: Herb Person
         email: hperson@example.com
+        email_alabel: hperson@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -1321,6 +1367,7 @@ mode of delivery.
         delivery_status: enabled
         display_name: Herb Person
         email: herb@example.com
+        email_alabel: herb@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -1379,6 +1426,7 @@ default, there is no such attribute in the resource.
     delivery_status: enabled
     display_name: Herb Person
     email: hperson@example.com
+    email_alabel: hperson@example.com
     http_etag: "..."
     last_warning_sent: 0001-01-01T00:00:00
     list_id: ant.example.com
@@ -1424,6 +1472,7 @@ It can be reset to the list default by patching an empty value.
     delivery_status: enabled
     display_name: Herb Person
     email: hperson@example.com
+    email_alabel: hperson@example.com
     http_etag: "..."
     last_warning_sent: 0001-01-01T00:00:00
     list_id: ant.example.com
@@ -1574,6 +1623,7 @@ And now only Kate is still a member.
         delivery_status: enabled
         display_name: Kate Person
         email: kperson@example.com
+        email_alabel: kperson@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: cat.example.com

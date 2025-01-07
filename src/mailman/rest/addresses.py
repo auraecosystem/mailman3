@@ -55,6 +55,7 @@ class _AddressBase(CollectionMixin):
         # email address.
         representation = dict(
             email=address.email,
+            email_alabel=address.email_alabel,
             original_email=address.original_email,
             registered_on=address.registered_on,
             self_link=self.api.path_to('addresses/{}'.format(address.email)),

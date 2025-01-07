@@ -32,8 +32,12 @@ from mailman.interfaces.domain import (
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import MailingList
+from mailman.utilities.ua_utils import (
+    convert_to_alabel,
+    validate_and_transform_to_utf8,
+)
 from public import public
-from sqlalchemy import Column, func, Integer, select
+from sqlalchemy import Column, func, Integer, or_, select, String
 from sqlalchemy.orm import relationship
 from zope.component import getUtility
 from zope.event import notify
@@ -50,6 +54,7 @@ class Domain(Model):
     id = Column(Integer, primary_key=True)
 
     mail_host = Column(SAUnicode, unique=True)
+    mail_host_alabel = Column(String)
     description = Column(SAUnicode4Byte)
     owners = relationship('User',
                           secondary='domain_owner',
@@ -73,7 +78,8 @@ class Domain(Model):
         :param alias_domain: Alternate domain for Postfix
         :type alias_domain: string
         """
-        self.mail_host = mail_host
+        self.mail_host = validate_and_transform_to_utf8(mail_host)
+        self.mail_host_alabel = convert_to_alabel(mail_host)
         self.description = description
         if owners is not None:
             self.add_owners(owners)
@@ -163,6 +169,9 @@ class DomainManager:
     def get(self, store, mail_host, default=None):
         """See `IDomainManager`."""
         domains = store.query(Domain).filter_by(mail_host=mail_host)
+        domains = store.query(Domain).filter(
+            or_(Domain.mail_host == mail_host,
+                Domain.mail_host_alabel == mail_host))
         if domains.count() < 1:
             return default
         assert domains.count() == 1, (

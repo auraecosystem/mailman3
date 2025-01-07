@@ -97,6 +97,7 @@ class _MemberBase(CollectionMixin):
             'delivery_mode': attrgetter('delivery_mode'),
             'delivery_status': attrgetter('delivery_status'),
             'email': attrgetter('address.email'),
+            'email_alabel': attrgetter('address.email'),
             'list_id': attrgetter('list_id'),
             'subscription_mode': attrgetter('subscription_mode'),
             'role': attrgetter('role.name'),

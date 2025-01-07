@@ -70,6 +70,7 @@ from mailman.model.mime import ContentFilter
 from mailman.model.preferences import Preferences
 from mailman.utilities.filesystem import makedirs
 from mailman.utilities.string import expand
+from mailman.utilities.ua_utils import convert_to_alabel
 from public import public
 from sqlalchemy import (
     Boolean,
@@ -82,6 +83,7 @@ from sqlalchemy import (
     LargeBinary,
     PickleType,
     select,
+    String,
 )
 from sqlalchemy.event import listen
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -113,6 +115,7 @@ class MailingList(Model):
     # List identity
     list_name = Column(SAUnicode, index=True)
     mail_host = Column(SAUnicode, index=True)
+    mail_host_alabel = Column(String, index=True)
     _list_id = Column('list_id', SAUnicode, index=True, unique=True)
     allow_list_posts = Column(Boolean)
     include_rfc2369_headers = Column(Boolean)
@@ -229,10 +232,11 @@ class MailingList(Model):
 
     def __init__(self, fqdn_listname):
         super().__init__()
-        listname, at, hostname = fqdn_listname.partition('@')
+        listname, at, hostname = fqdn_listname.rpartition('@')
         assert hostname, 'Bad list name: {0}'.format(fqdn_listname)
         self.list_name = listname
         self.mail_host = hostname
+        self.mail_host_alabel = convert_to_alabel(self.mail_host)
         self._list_id = '{0}.{1}'.format(listname, hostname)
         # For the pending database
         self.next_request_id = 1

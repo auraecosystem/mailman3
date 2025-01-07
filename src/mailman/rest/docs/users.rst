@@ -351,6 +351,7 @@ order by original (i.e. case-preserved) email address.
     >>> dump_json('http://localhost:9001/3.0/users/fred@example.com/addresses')
     entry 0:
         email: fred.q.person@example.com
+        email_alabel: fred.q.person@example.com
         http_etag: "..."
         original_email: Fred.Q.Person@example.com
         registered_on: 2005-08-01T07:49:23
@@ -359,6 +360,7 @@ order by original (i.e. case-preserved) email address.
         user: http://localhost:9001/3.0/users/6
     entry 1:
         email: fperson@example.com
+        email_alabel: fperson@example.com
         http_etag: "..."
         original_email: fperson@example.com
         registered_on: 2005-08-01T07:49:23
@@ -366,6 +368,7 @@ order by original (i.e. case-preserved) email address.
         user: http://localhost:9001/3.0/users/6
     entry 2:
         email: fred.person@example.com
+        email_alabel: fred.person@example.com
         http_etag: "..."
         original_email: fred.person@example.com
         registered_on: 2005-08-01T07:49:23
@@ -374,6 +377,7 @@ order by original (i.e. case-preserved) email address.
     entry 3:
         display_name: Fred Person
         email: fred@example.com
+        email_alabel: fred@example.com
         http_etag: "..."
         original_email: fred@example.com
         registered_on: 2005-08-01T07:49:23

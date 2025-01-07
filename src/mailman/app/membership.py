@@ -17,7 +17,6 @@
 
 """Application support for membership management."""
 
-from email.utils import formataddr
 from mailman.app.notifications import (
     send_admin_subscription_notice,
     send_goodbye_message,
@@ -37,6 +36,7 @@ from mailman.interfaces.member import (
 from mailman.interfaces.template import ITemplateLoader
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
+from mailman.utilities.email import formataddr
 from mailman.utilities.string import expand
 from public import public
 from zope.component import getUtility

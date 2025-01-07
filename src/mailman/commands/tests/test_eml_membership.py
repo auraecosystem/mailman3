@@ -118,8 +118,9 @@ class TestJoin(unittest.TestCase):
         msg['From'] = '=?utf-8?q?J=C3=BCnk=2C_Anne?= <anne@example.com>'
         results = Results()
         self._command.process(self._mlist, msg, {}, (), results)
-        self.assertIn('Confirmation email sent to =?utf-8?b?SsO8bmssIEFubmU=?='
-                      ' <anne@example.com>', str(results))
+        self.assertIn(
+            'Confirmation email sent to Jünk, Anne <anne@example.com>',
+            str(results))
         # Check the pending confirmation.
         pendings = list(getUtility(IPendings).find(self._mlist,
                                                    'subscription',
