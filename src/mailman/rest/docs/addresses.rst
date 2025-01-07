@@ -27,6 +27,7 @@ API.
     >>> dump_json('http://localhost:9001/3.0/addresses')
     entry 0:
         email: anne@example.com
+        email_alabel: anne@example.com
         http_etag: "..."
         original_email: anne@example.com
         registered_on: 2005-08-01T07:49:23
@@ -39,6 +40,7 @@ Anne's address can also be accessed directly.
 
     >>> dump_json('http://localhost:9001/3.0/addresses/anne@example.com')
     email: anne@example.com
+    email_alabel: anne@example.com
     http_etag: "..."
     original_email: anne@example.com
     registered_on: 2005-08-01T07:49:23
@@ -52,6 +54,7 @@ the lower-case version.
     >>> dump_json(
     ...     'http://localhost:9001/3.0/addresses/bart.person@example.com')
     email: bart.person@example.com
+    email_alabel: bart.person@example.com
     http_etag: "..."
     original_email: Bart.Person@example.com
     registered_on: 2005-08-01T07:49:23
@@ -62,6 +65,7 @@ But his address record can be accessed with the case-preserved version too.
     >>> dump_json(
     ...     'http://localhost:9001/3.0/addresses/Bart.Person@example.com')
     email: bart.person@example.com
+    email_alabel: bart.person@example.com
     http_etag: "..."
     original_email: Bart.Person@example.com
     registered_on: 2005-08-01T07:49:23
@@ -75,6 +79,7 @@ the REST API.
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com')
     display_name: Cris Person
     email: cris@example.com
+    email_alabel: cris@example.com
     http_etag: "..."
     original_email: cris@example.com
     registered_on: 2005-08-01T07:49:23
@@ -92,6 +97,7 @@ representation.
     >>> transaction.commit()
     >>> dump_json('http://localhost:9001/3.0/addresses/anne@example.com')
     email: anne@example.com
+    email_alabel: anne@example.com
     http_etag: "..."
     original_email: anne@example.com
     registered_on: 2005-08-01T07:49:23
@@ -112,6 +118,7 @@ Now Cris's address is verified.
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com')
     display_name: Cris Person
     email: cris@example.com
+    email_alabel: cris@example.com
     http_etag: "..."
     original_email: cris@example.com
     registered_on: 2005-08-01T07:49:23
@@ -132,6 +139,7 @@ Now Cris's address is unverified.
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com')
     display_name: Cris Person
     email: cris@example.com
+    email_alabel: cris@example.com
     http_etag: "..."
     original_email: cris@example.com
     registered_on: 2005-08-01T07:49:23
@@ -155,6 +163,7 @@ This should update the display_name associated::
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com')
     display_name: Cris P. Person
     email: cris@example.com
+    email_alabel: cris@example.com
     http_etag: "..."
     original_email: cris@example.com
     registered_on: 2005-08-01T07:49:23
@@ -193,6 +202,7 @@ A link to the user resource is now available as a sub-resource.
     >>> dump_json('http://localhost:9001/3.0/addresses/cris@example.com')
     display_name: Cris P. Person
     email: cris@example.com
+    email_alabel: cris@example.com
     http_etag: "..."
     original_email: cris@example.com
     registered_on: 2005-08-01T07:49:23
@@ -290,6 +300,7 @@ addresses live in the ``/addresses`` namespace.
     entry 0:
         display_name: Dave Person
         email: dave@example.com
+        email_alabel: dave@example.com
         http_etag: "..."
         original_email: dave@example.com
         registered_on: 2005-08-01T07:49:23
@@ -302,6 +313,7 @@ addresses live in the ``/addresses`` namespace.
     >>> dump_json('http://localhost:9001/3.0/addresses/dave@example.com')
     display_name: Dave Person
     email: dave@example.com
+    email_alabel: dave@example.com
     http_etag: "..."
     original_email: dave@example.com
     registered_on: 2005-08-01T07:49:23
@@ -341,6 +353,7 @@ The user controls these new addresses.
     >>> dump_json('http://localhost:9001/3.0/users/dave@example.com/addresses')
     entry 0:
         email: dave.person@example.org
+        email_alabel: dave.person@example.org
         http_etag: "..."
         original_email: dave.person@example.org
         registered_on: 2005-08-01T07:49:23
@@ -349,6 +362,7 @@ The user controls these new addresses.
     entry 1:
         display_name: Dave Person
         email: dave@example.com
+        email_alabel: dave@example.com
         http_etag: "..."
         original_email: dave@example.com
         registered_on: 2005-08-01T07:49:23
@@ -357,6 +371,7 @@ The user controls these new addresses.
     entry 2:
         display_name: Davie P
         email: dp@example.org
+        email_alabel: dp@example.org
         http_etag: "..."
         original_email: dp@example.org
         registered_on: 2005-08-01T07:49:23
@@ -381,6 +396,7 @@ address is unset.
     entry 0:
         display_name: Ram Person
         email: ram@example.com
+        email_alabel: ram@example.com
         http_etag: "..."
         original_email: ram@example.com
         registered_on: 2005-08-01T07:49:23
@@ -421,6 +437,7 @@ Now, Ram can set his preferred address:
     >>> dump_json('http://localhost:9001/3.1/users/ram@example.com/preferred_address')
     display_name: Ram Person
     email: ram@example.com
+    email_alabel: ram@example.com
     http_etag: "..."
     original_email: ram@example.com
     registered_on: 2005-08-01T07:49:23
@@ -479,6 +496,7 @@ Elle can get her memberships for each of her email addresses.
         delivery_status: enabled
         display_name: Elle Person
         email: elle@example.com
+        email_alabel: elle@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -495,6 +513,7 @@ Elle can get her memberships for each of her email addresses.
         delivery_status: enabled
         display_name: Elle Person
         email: elle@example.com
+        email_alabel: elle@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -532,6 +551,7 @@ does not show up in the list of memberships for his other address.
         delivery_status: enabled
         display_name: Elle Person
         email: elle@example.com
+        email_alabel: elle@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: ant.example.com
@@ -548,6 +568,7 @@ does not show up in the list of memberships for his other address.
         delivery_status: enabled
         display_name: Elle Person
         email: elle@example.com
+        email_alabel: elle@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -570,6 +591,7 @@ does not show up in the list of memberships for his other address.
         delivery_status: enabled
         display_name: Elle Person
         email: eperson@example.com
+        email_alabel: eperson@example.com
         http_etag: "..."
         last_warning_sent: 0001-01-01T00:00:00
         list_id: bee.example.com
@@ -597,6 +619,7 @@ Addresses can be deleted via the REST API.
     >>> dump_json('http://localhost:9001/3.0/addresses/fred@example.com')
     display_name: Fred Person
     email: fred@example.com
+    email_alabel: fred@example.com
     http_etag: "..."
     original_email: fred@example.com
     registered_on: 2005-08-01T07:49:23
@@ -622,6 +645,7 @@ user, it just unlinks it.
     entry 0:
         display_name: Gwen Person
         email: gwen@example.com
+        email_alabel: gwen@example.com
         http_etag: "..."
         original_email: gwen@example.com
         registered_on: 2005-08-01T07:49:23

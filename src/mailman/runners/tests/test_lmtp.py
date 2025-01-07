@@ -338,6 +338,22 @@ Subject: This should be accepted.
         items = get_queue_messages('in', expected_count=1)
         self.assertEqual(items[0].msgdata['listid'], 'test.example.com')
 
+    def test_mailing_list_with_utf8_local_part_sender(self):
+        with transaction():
+            create_list('testing@example.com')
+        self._lmtp.sendmail(
+            'raphaël@example.com',
+            ['testing@example.com'], """\
+From: =?utf-8?q?rapha=C3=ABl?=@example.com
+To: testing@example.com
+Message-ID: <ant>
+Subject: This should be accepted.
+
+""", mail_options=['SMTPUTF8'])
+        # The message is in the incoming queue but not the command queue.
+        items = get_queue_messages('in', expected_count=1)
+        self.assertEqual(items[0].msgdata['listid'], 'testing.example.com')
+
 
 class TestBugs(unittest.TestCase):
     """Test some LMTP related bugs."""
@@ -382,7 +398,7 @@ Message-ID: <alpha>
         # Local parts > 64 bytes should be accepted.
         with transaction():
             create_list('longer_than_15_bytes@example.com')
-        recip = 'longer_than_15_bytes-confirm+{}@example.com'.format(40*'x')
+        recip = 'longer_than_15_bytes-confirm+{}@example.com'.format(40 * 'x')
         self._lmtp.sendmail('anne@example.com', [recip], """\
 From: anne@example.com
 To: {}

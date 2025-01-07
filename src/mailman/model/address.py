@@ -17,7 +17,6 @@
 
 """Model for addresses."""
 
-from email.utils import formataddr
 from mailman.database.model import Model
 from mailman.database.types import SAUnicode, SAUnicode4Byte
 from mailman.interfaces.address import (
@@ -26,8 +25,13 @@ from mailman.interfaces.address import (
     IEmailValidator,
 )
 from mailman.utilities.datetime import now
+from mailman.utilities.email import formataddr
+from mailman.utilities.ua_utils import (
+    transform_email_domain_to_ascii,
+    transform_email_to_utf8,
+)
 from public import public
-from sqlalchemy import Column, DateTime, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import backref, relationship
 from zope.component import getUtility
 from zope.event import notify
@@ -43,6 +47,7 @@ class Address(Model):
 
     id = Column(Integer, primary_key=True)
     email = Column(SAUnicode, index=True, unique=True)
+    email_alabel = Column(String, index=True)
     _original = Column(SAUnicode)
     display_name = Column(SAUnicode4Byte)
     _verified_on = Column('verified_on', DateTime)
@@ -58,7 +63,8 @@ class Address(Model):
         super().__init__()
         getUtility(IEmailValidator).validate(email)
         lower_case = email.lower()
-        self.email = lower_case
+        self.email_alabel = transform_email_domain_to_ascii(lower_case)
+        self.email = transform_email_to_utf8(self.email_alabel)
         self.display_name = display_name
         self._original = (None if lower_case == email else email)
         self.registered_on = now()

@@ -34,7 +34,6 @@ so that the peer mail server can provide better diagnostics.
     http://www.faqs.org/rfcs/rfc2033.html
 """
 
-import re
 import email
 import logging
 
@@ -46,6 +45,7 @@ from mailman.config import config
 from mailman.core.runner import Runner
 from mailman.database.transaction import transactional
 from mailman.email.message import Message
+from mailman.email.policy import email_policy
 from mailman.interfaces.domain import IDomainManager
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.runner import RunnerInterrupt
@@ -186,7 +186,9 @@ class LMTPHandler:
             listnames = set(getUtility(IListManager).names)
             # Parse the message data.  If there are any defects in the
             # message, reject it right away; it's probably spam.
-            msg = email.message_from_bytes(envelope.content, Message)
+            msg = email.message_from_bytes(envelope.content,
+                                           Message,
+                                           policy=email_policy)
             msg.set_unixfrom(envelope.mail_from)
         except Exception:
             elog.exception('LMTP message parsing')
@@ -203,10 +205,6 @@ class LMTPHandler:
             # and https://gitlab.com/mailman/mailman/-/issues/490.
             message_id = email.utils.make_msgid()
             msg['Message-ID'] = message_id
-        # Workaround for bogus Message-IDs. See #1065.
-        new_mid = re.sub(r'^<?\[(.*)\]>?', r'<\1>', message_id)
-        if new_mid != message_id:
-            msg.replace_header('Message-ID', new_mid)
         if msg.defects:
             slog.info('Message %s rejected with defects\n%s',
                       msg['message-id'],
@@ -287,7 +285,7 @@ class LMTPHandler:
 
 class LMTPController(Controller):
     def factory(self):
-        server = LMTP(self.handler)
+        server = LMTP(self.handler, enable_SMTPUTF8=True)
         server.__ident__ = 'GNU Mailman LMTP runner 2.0'
         return server
 

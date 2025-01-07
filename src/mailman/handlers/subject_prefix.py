@@ -199,6 +199,6 @@ class SubjectPrefix:
             new_subject = handler(
                 mlist, msgdata, subject, prefix, prefix_pattern, ws)
             if new_subject is not None:
-                del msg['subject']
-                msg['Subject'] = new_subject
+                del msg['Subject']
+                msg['Subject'] = str(new_subject)
                 return

@@ -33,6 +33,7 @@ import logging
 
 from mailman.config import config
 from mailman.email.message import Message
+from mailman.email.policy import email_policy
 from mailman.interfaces.configuration import ConfigurationUpdatedEvent
 from mailman.interfaces.switchboard import ISwitchboard
 from mailman.utilities.filesystem import makedirs
@@ -159,7 +160,7 @@ class Switchboard:
             # have to generate the message later when we do size restriction
             # checking.
             original_size = len(msg)
-            msg = email.message_from_string(msg, Message)
+            msg = email.message_from_string(msg, Message, policy=email_policy)
             msg.original_size = original_size
             data['original_size'] = original_size
         return msg, data

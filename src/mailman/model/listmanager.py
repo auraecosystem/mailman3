@@ -38,6 +38,7 @@ from mailman.model.mailinglist import (
 from mailman.model.mime import ContentFilter
 from mailman.utilities.datetime import now
 from mailman.utilities.queries import QuerySequence
+from mailman.utilities.ua_utils import validate_and_transform_to_utf8
 from public import public
 from sqlalchemy import select
 from zope.event import notify
@@ -53,9 +54,11 @@ class ListManager:
     def create(self, store, fqdn_listname):
         """See `IListManager`."""
         fqdn_listname = fqdn_listname.lower()
-        listname, at, hostname = fqdn_listname.partition('@')
-        if len(hostname) == 0:
+        listname, at, hostname = fqdn_listname.rpartition('@')
+        listname = listname.strip("'")
+        if len(listname) == 0:
             raise InvalidEmailAddressError(fqdn_listname)
+        hostname = validate_and_transform_to_utf8(hostname)
         list_id = '{}.{}'.format(listname, hostname)
         notify(ListCreatingEvent(fqdn_listname))
         mlist = store.query(MailingList).filter_by(_list_id=list_id).first()
@@ -82,7 +85,7 @@ class ListManager:
     @dbconnection
     def get_by_fqdn(self, store, fqdn_listname):
         """See `IListManager`."""
-        listname, at, hostname = fqdn_listname.partition('@')
+        listname, at, hostname = fqdn_listname.rpartition('@')
         return store.query(MailingList).filter_by(
             list_name=listname, mail_host=hostname).first()
 

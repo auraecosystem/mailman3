@@ -135,7 +135,7 @@ Test content
             'Something you nééd to know',
             'I needed to tell you this.')
         self.assertIn(
-                b'Subject: =?utf-8?q?Something_you_n=C3=A9=C3=A9d_to_know?=',
+                b'Subject: Something you =?utf-8?b?bsOpw6lk?= to know',
                 msg.as_bytes())
 
     def test_as_string_python_bug_27321(self):

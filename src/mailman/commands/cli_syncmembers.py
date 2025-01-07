@@ -20,7 +20,7 @@
 import sys
 import click
 
-from email.utils import formataddr, parseaddr
+from email.utils import parseaddr
 from mailman.app.membership import delete_member
 from mailman.core.i18n import _
 from mailman.database.transaction import transactional
@@ -37,6 +37,7 @@ from mailman.interfaces.subscriptions import (
     SubscriptionPendingError,
 )
 from mailman.interfaces.usermanager import IUserManager
+from mailman.utilities.email import formataddr
 from mailman.utilities.options import I18nCommand
 from public import public
 from zope.component import getUtility

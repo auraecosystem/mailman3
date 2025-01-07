@@ -20,11 +20,12 @@
 import re
 import logging
 
-from email.utils import formataddr, make_msgid
+from email.utils import make_msgid
 from mailman.config import config
 from mailman.core.i18n import _
 from mailman.handlers.cook_headers import uheader
 from mailman.interfaces.handler import IHandler
+from mailman.utilities.email import formataddr
 from public import public
 from zope.interface import implementer
 
@@ -74,7 +75,7 @@ class Cleanse:
         del msg['urgent']
         # We remove other headers from anonymous lists.
         if mlist.anonymous_list:
-            log.info('post to %s from %s anonymized',
+            log.info('post to %s from <%s> anonymized',
                      mlist.fqdn_listname, msg.get('from').strip())
             del msg['from']
             del msg['reply-to']

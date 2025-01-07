@@ -44,6 +44,10 @@ from mailman.testing.helpers import (
     subscribe,
 )
 from mailman.testing.layers import ConfigLayer
+from mailman.utilities.tests.test_ua_utils import (
+    parametrized_international_email,
+)
+from parameterized import parameterized
 from zope.component import getUtility
 
 
@@ -356,8 +360,8 @@ $owneraddr
         send_probe(self._member, self._msg)
         items = get_queue_messages('virgin', expected_count=1)
         self.assertEqual(
-            items[0].msg['subject'].encode(),
-            '=?utf-8?q?ailing-may_ist-lay_Test_obe-pray_essage-may?=')
+            items[0].msg['subject'],
+            'ailing-may ist-lay Test obe-pray essage-may')
 
     def test_probe_notice_with_member_nonenglish(self):
         # Test that a member with non-English preferred language gets the
@@ -561,3 +565,10 @@ Subject: Ignore
         bounce_message(self._mlist, self._msg)
         # Nothing in the virgin queue means nothing's been bounced.
         get_queue_messages('virgin', expected_count=0)
+
+    @parameterized.expand(parametrized_international_email)
+    def test_internationalized_sender(self, email, email_transformed):
+        self._msg['from'] = email
+        bounce_message(self._mlist, self._msg)
+        # Nothing in the virgin queue means nothing's been bounced.
+        get_queue_messages('virgin', expected_count=1)

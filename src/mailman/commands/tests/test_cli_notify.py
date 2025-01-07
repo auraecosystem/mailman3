@@ -187,13 +187,15 @@ Subject: =?gb2312?q?=E9=FF_message_1?=
 The ant@example.com list has 1 moderation requests waiting.
 """)
         msg = get_queue_messages('virgin', expected_count=1)[0].msg
-        self.assertMultiLineEqual(msg.get_payload(), """\
+        self.assertMultiLineEqual(
+            msg.get_payload(decode=True).decode('utf-8'),
+            """\
 The ant@example.com list has 1 moderation requests waiting.
 
 
 Held Messages:
     Sender: anne@example.com
-    Subject: =?gb2312?q?=E9=FF_message_1?=
+    Subject: �� message 1
     Reason: Non-member post
 
 

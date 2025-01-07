@@ -36,6 +36,7 @@ from mailman.bin.master import Loop as Master
 from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.email.message import Message
+from mailman.email.policy import email_policy
 from mailman.interfaces.action import Action
 from mailman.interfaces.member import DeliveryStatus, MemberRole
 from mailman.interfaces.messages import IMessageStore
@@ -226,6 +227,8 @@ def get_lmtp_client(quiet=False):
     # It's possible the process has started but is not yet accepting
     # connections.  Wait a little while.
     lmtp = LMTP()
+    lmtp.does_esmtp = True
+    lmtp.esmtp_features = ['smtputf8']
     # lmtp.debuglevel = 1
     until = datetime.datetime.now() + as_timedelta(config.devmode.wait)
     while datetime.datetime.now() < until:
@@ -255,7 +258,7 @@ def get_nntp_server(cleanups):
     class NNTPProxy:                                              # noqa: E306
         def get_message(self):
             args = nntpd.post.call_args
-            return message_from_bytes(args[0][0].read())
+            return message_from_bytes(args[0][0].read(), policy=email_policy)
     return NNTPProxy()
 
 
@@ -524,7 +527,7 @@ def specialized_message_from_string(unicode_text):
     # This mimic what Switchboard.dequeue() does when parsing a message from
     # text into a Message instance.
     original_size = len(unicode_text)
-    message = message_from_string(unicode_text, Message)
+    message = message_from_string(unicode_text, Message, policy=email_policy)
     message.original_size = original_size
     return message
 

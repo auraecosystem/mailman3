@@ -21,6 +21,7 @@ from email import message_from_bytes
 from email.utils import formatdate, make_msgid
 from mailman.config import config
 from mailman.email.message import Message
+from mailman.email.policy import email_policy
 from mailman.utilities.email import add_message_hash
 from public import public
 
@@ -94,5 +95,5 @@ def inject_text(mlist, text, recipients=None, switchboard=None, **kws):
     if isinstance(text, str):
         text = text.encode('utf-8')
     assert isinstance(text, bytes), 'Bad text input to inject_text'
-    message = message_from_bytes(text, Message)
+    message = message_from_bytes(text, Message, policy=email_policy)
     return inject_message(mlist, message, recipients, switchboard, **kws)

@@ -512,8 +512,8 @@ Date: Fri, 1 Jan 2016 00:00:01 +0000
 Another-Header: To test removal in wrapper
 MIME-Version: 1.0
 Content-Type: multipart/alternative; boundary="=====abc=="
-From: =?utf-8?q?A_Pers=C3=B3n_via_Ant?= <ant@example.com>
-Reply-To: =?iso-8859-1?Q?A_Pers=F3n?= <anne@example.com>
+From: A =?utf-8?q?Pers=C3=B3n?= via Ant <ant@example.com>
+Reply-To: A =?utf-8?q?Pers=C3=B3n?= <anne@example.com>
 
 --=====abc==
 Content-Type: text/plain; charset="us-ascii"

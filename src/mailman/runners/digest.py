@@ -60,7 +60,7 @@ class Digester:
         self._message = self._make_message()
         self._digest_part = self._make_digest_part()
         self._message['From'] = mlist.request_address
-        self._message['Subject'] = self._subject
+        self._message['Subject'] = str(self._subject)
         self._message['To'] = mlist.posting_address
         self._message['Reply-To'] = mlist.posting_address
         self._message['Date'] = formatdate(localtime=True)

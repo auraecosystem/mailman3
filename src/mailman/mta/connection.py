@@ -24,10 +24,12 @@ import logging
 import smtplib
 
 from contextlib import suppress
-from email.message import Message
+from email.message import EmailMessage
 from lazr.config import as_boolean
 from mailman.config import config
 from mailman.interfaces.configuration import InvalidConfigurationError
+from mailman.utilities.email import split_email
+from mailman.utilities.ua_utils import transform_email_domain_to_ascii
 from public import public
 
 
@@ -58,6 +60,7 @@ def as_SecureMode(s):
 
 class Connection:
     """Manage a connection to the SMTP server."""
+
     def __init__(self, host, port, sessions_per_connection,
                  smtp_user=None, smtp_pass=None,
                  secure_mode=SecureMode.INSECURE,
@@ -135,16 +138,20 @@ class Connection:
         # object is preferred because of the treatment of line endings.
         if isinstance(msg, str):
             msg = msg.encode('ascii', 'replace')
-        assert isinstance(msg, bytes) or isinstance(msg, Message), \
+        assert isinstance(msg, bytes) or isinstance(msg, EmailMessage), \
             'Connection.sendmail received an invalid msg arg.'
         try:
-            log.debug('envsender: %s, recipients: %s, size(msg): %s',
-                      envsender, recipients, len(msg))
-            if isinstance(msg, Message):
-                results = self._connection.send_message(msg, envsender,
-                                                        recipients)
-            else:
-                results = self._connection.sendmail(envsender, recipients, msg)
+            if as_boolean(config.mta.always_punycode):
+                recipients = [transform_email_domain_to_ascii(recipient) for
+                              recipient in recipients]
+            results = self._sendmail(envsender, recipients, msg)
+        except smtplib.SMTPNotSupportedError as e:
+            recipients_ascii = list(
+                filter(lambda recipient: recipient is not None,
+                       map(self._smtputf8_fallback, recipients)))
+            if len(recipients_ascii) != len(recipients):
+                raise e
+            results = self.sendmail(envsender, recipients, msg)
         except smtplib.SMTPException:
             # For safety, close this connection.  The next send attempt will
             # automatically re-open it.  Pass the exception on up.
@@ -158,6 +165,24 @@ class Connection:
         if self._session_count == 0:
             self.quit()
         return results
+
+    def _smtputf8_fallback(self, recipient):
+        # first validate that the local_part is ascii,
+        # punycode being applied only to domain names
+        # encoding local part may result in errors.
+        local_part, domain = split_email(recipient)
+        if not local_part.isascii():
+            return
+        return transform_email_domain_to_ascii(recipient)
+
+    def _sendmail(self, envsender, recipients, msg):
+        log.debug('envsender: %s, recipients: %s, size(msg): %s',
+                  envsender, recipients, len(msg))
+        if isinstance(msg, EmailMessage):
+            return self._connection.send_message(
+                msg, envsender, recipients)
+        else:
+            return self._connection.sendmail(envsender, recipients, msg)
 
     def quit(self):
         """Mimic `smtplib.SMTP.quit`."""

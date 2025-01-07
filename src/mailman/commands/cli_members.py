@@ -23,6 +23,7 @@ from mailman.core.i18n import _
 from mailman.interfaces.command import ICLISubCommand
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.member import DeliveryMode, DeliveryStatus, MemberRole
+from mailman.utilities.email import formataddr
 from mailman.utilities.options import I18nCommand
 from operator import attrgetter
 from public import public
@@ -112,8 +113,7 @@ def display_members(ctx, mlist, role, regular, digest,
         if email_only or not dn:
             print(address.original_email, file=outfp)
         else:
-            print(f'{dn} <{address.original_email}>',
-                  file=outfp)
+            print(formataddr((dn, address.original_email)), file=outfp)
 
 
 @click.command(
