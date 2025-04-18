@@ -70,7 +70,8 @@ def hold_message(mlist, msg, msgdata=None, reason=None):
     # Message-ID header.
     message_id = msg.get('message-id')
     if message_id is None:
-        msg['Message-ID'] = message_id = make_msgid()
+        msg['Message-ID'] = message_id = make_msgid(mlist.list_name,
+                                                    mlist.mail_host)
     elif isinstance(message_id, bytes):
         message_id = message_id.decode('ascii')
     getUtility(IMessageStore).add(msg)

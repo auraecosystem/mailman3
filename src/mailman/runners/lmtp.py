@@ -195,14 +195,6 @@ class LMTPHandler:
         # Do basic post-processing of the message, checking it for defects or
         # other missing information.
         message_id = msg.get('message-id')
-        if message_id is None:
-            # We have observed cases in the wild where bounce DSNs have no
-            # Message-ID; header.  Also, there are brain dead phone clients
-            # that don't include a Message-ID: header.  Thus, we cave and
-            # generate one. See https://gitlab.com/mailman/mailman/-/issues/448
-            # and https://gitlab.com/mailman/mailman/-/issues/490.
-            message_id = email.utils.make_msgid()
-            msg['Message-ID'] = message_id
         # Workaround for bogus Message-IDs. See #1065.
         new_mid = re.sub(r'^<?\[(.*)\]>?', r'<\1>', message_id)
         if new_mid != message_id:
@@ -239,6 +231,16 @@ class LMTPHandler:
                     status.append(ERR_550)
                     continue
                 mlist = getUtility(IListManager).get_by_fqdn(listname)
+                if message_id is None:
+                    # We have observed cases in the wild where bounce DSNs have
+                    # no Message-ID; header.  Also, there are brain dead phone
+                    # clients that don't include a Message-ID: header.
+                    # Thus, we cave and generate one.
+                    # See https://gitlab.com/mailman/mailman/-/issues/448
+                    # and https://gitlab.com/mailman/mailman/-/issues/490.
+                    message_id = email.utils.make_msgid(mlist.list_name,
+                                                        mlist.mail_host)
+                    msg['Message-ID'] = message_id
                 # The recipient is a valid mailing list.  Find the subaddress
                 # if there is one, and set things up to enqueue to the proper
                 # queue.

@@ -192,7 +192,8 @@ class UserNotification(Message):
         # Since we're crafting the message from whole cloth, let's make sure
         # this message has a Message-ID.
         if 'message-id' not in self:
-            self['Message-ID'] = email.utils.make_msgid()
+            self['Message-ID'] = email.utils.make_msgid(mlist.list_name,
+                                                        mlist.mail_host)
         # Ditto for Date: as required by RFC 2822.
         if 'date' not in self:
             self['Date'] = email.utils.formatdate(localtime=True)

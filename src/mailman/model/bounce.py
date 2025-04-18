@@ -95,7 +95,8 @@ class BounceProcessor:
         # matter if we save it more than once.  Only one copy will be
         # saved, but ensure it has a Message-ID so we can retreive it.
         if msg.get('message-id') is None:
-            msg['Message-ID'] = make_msgid          # pragma: nocover
+            msg['Message-ID'] = make_msgid(mlist.list_name,
+                                           mlist.mail_host)  # pragma: nocover
         getUtility(IMessageStore).add(msg)
         # We also need to pend a token for this or the message will be
         # removed as an orphan by the task runner.  We don't need much
