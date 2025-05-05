@@ -256,7 +256,8 @@ also appear in the first line of the body of the reply.""")),
                 dmsg['Subject'] = 'confirm ' + token
                 dmsg['From'] = mlist.request_address
                 dmsg['Date'] = formatdate(localtime=True)
-                dmsg['Message-ID'] = make_msgid()
+                dmsg['Message-ID'] = make_msgid(mlist.list_name,
+                                                mlist.mail_host)
                 nmsg.attach(text)
                 if mlist.admin_notify_held_with_attachment:
                     nmsg.attach(MIMEMessage(msg))

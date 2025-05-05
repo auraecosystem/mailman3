@@ -67,7 +67,7 @@ class OutgoingRunner(Runner):
         msg['From'] = f'Mailman <{mlist.posting_address}>'
         msg['To'] = f'Mailman Bounces <{mlist.bounces_address}>'
         msg['Subject'] = 'SMTP Delivery Failure'
-        msg['Message-ID'] = make_msgid()
+        msg['Message-ID'] = make_msgid(mlist.list_name, mlist.mail_host)
         msg['Date'] = formatdate(localtime=True)
         msg.set_payload("""\
 Mail to {} failed at outgoing SMTP

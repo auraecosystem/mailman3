@@ -28,6 +28,8 @@ Bugs fixed
   recast during content filtering.  (Closes #1196)
 * The REST API now can create/edit domains with an empty ``base_url`` parameter
   (Closes #1201)
+* Message IDs now contain the domain name of the list instead of the hostname
+  of the system as they not always match.
 * The REST API now does mor validation of parameters when creating/editing
   domains.  (Closes #1202)
 * Creating a list with ``private-default`` style now explicitly sets the

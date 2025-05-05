@@ -172,7 +172,7 @@ def wrap_message(mlist, msg, msgdata):
         if not keep:
             del msg[key]
     msg['MIME-Version'] = '1.0'
-    msg['Message-ID'] = make_msgid()
+    msg['Message-ID'] = make_msgid(mlist.list_name, mlist.mail_host)
     for key, value in munged_headers(mlist, original_msg, msgdata):
         msg[key] = value
     # Are we including dmarc_wrapped_message_text?

@@ -64,7 +64,8 @@ class Digester:
         self._message['To'] = mlist.posting_address
         self._message['Reply-To'] = mlist.posting_address
         self._message['Date'] = formatdate(localtime=True)
-        self._message['Message-ID'] = make_msgid()
+        self._message['Message-ID'] = make_msgid(mlist.list_name,
+                                                 mlist.mail_host)
         # In the rfc1153 digest, the masthead contains the digest boilerplate
         # plus any digest header.  In the MIME digests, the masthead and
         # digest header are separate MIME subobjects.  In either case, it's

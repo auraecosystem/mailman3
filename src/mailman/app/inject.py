@@ -52,7 +52,8 @@ def inject_message(mlist, msg, recipients=None, switchboard=None, **kws):
     # Since we're crafting the message from whole cloth, let's make sure this
     # message has a Message-ID.
     if 'message-id' not in msg:
-        msg['Message-ID'] = make_msgid()
+        msg['Message-ID'] = make_msgid(mlist.list_name, mlist.mail_host)
+
     add_message_hash(msg)
     # Ditto for Date: as required by RFC 2822.
     if 'date' not in msg:

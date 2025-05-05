@@ -87,7 +87,7 @@ class Cleanse:
             del msg['received']
             # And so can the message-id so replace it.
             del msg['message-id']
-            msg['Message-ID'] = make_msgid()
+            msg['Message-ID'] = make_msgid(mlist.list_name, mlist.mail_host)
             # And something sets these
             del msg['x-mailfrom']
             del msg['x-envelope-from']
