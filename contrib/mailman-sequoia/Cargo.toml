@@ -1,0 +1,36 @@
+# Copyright (C) 2023-2024 by the Free Software Foundation, Inc.
+#
+# This file is part of GNU Mailman.
+#
+# GNU Mailman is free software: you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free
+# Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# GNU Mailman is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+# FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+# more details.
+#
+# You should have received a copy of the GNU General Public License along with
+# GNU Mailman.  If not, see <https://www.gnu.org/licenses/>.
+
+[package]
+name = "mailman-sequoia"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "mailman_sequoia"
+crate-type = ["cdylib"]
+
+[dependencies]
+anyhow = "1"
+sequoia-openpgp = "1.17"
+sequoia-autocrypt = "0.25"
+
+[dependencies.pyo3]
+version = "0.20.0"
+features = ["anyhow", "extension-module"]

@@ -28,6 +28,7 @@ from mailman.mta.base import IndividualDelivery
 from mailman.mta.bulk import BulkDelivery
 from mailman.mta.decorating import DecoratingMixin
 from mailman.mta.personalized import PersonalizedMixin
+from mailman.mta.openpgp_encrypt import OpenPGPEncryptMixin
 from mailman.mta.verp import VERPMixin
 from mailman.utilities.string import expand
 from public import public
@@ -39,7 +40,7 @@ log = logging.getLogger('mailman.smtp')
 
 @public
 class Deliver(VERPMixin, DecoratingMixin, ARCSigningMixin, PersonalizedMixin,
-              IndividualDelivery):
+              OpenPGPEncryptMixin, IndividualDelivery):
     """Deliver one message to one recipient.
 
     All current individualized features are avaialble to this
@@ -57,6 +58,7 @@ class Deliver(VERPMixin, DecoratingMixin, ARCSigningMixin, PersonalizedMixin,
             self.avoid_duplicates,
             self.decorate,
             self.personalize_to,
+            self.autocrypt_encrypt,
             self.arc_sign,
             ])
 
@@ -72,7 +74,7 @@ def deliver(mlist, msg, msgdata):
     # Which delivery agent should we use?  Several situations can cause us to
     # use individual delivery.  If not specified, use bulk delivery.  See the
     # to-outgoing handler for when the 'verp' key is set in the metadata.
-    if msgdata.get('verp', False):
+    if msgdata.get('verp', False) or True: # XXX
         agent = Deliver()
     elif mlist.personalize != Personalization.none:
         agent = Deliver()

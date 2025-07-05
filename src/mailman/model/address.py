@@ -27,7 +27,7 @@ from mailman.interfaces.address import (
 )
 from mailman.utilities.datetime import now
 from public import public
-from sqlalchemy import Column, DateTime, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, LargeBinary
 from sqlalchemy.orm import backref, relationship
 from zope.component import getUtility
 from zope.event import notify
@@ -53,6 +53,12 @@ class Address(Model):
     preferences_id = Column(Integer, ForeignKey('preferences.id'), index=True)
     preferences = relationship(
         'Preferences', backref=backref('address', uselist=False))
+
+    # This is the Autocrypt state.
+    ac_last_seen = Column(DateTime)
+    ac_autocrypt_timestamp = Column(DateTime)
+    ac_public_key = Column(LargeBinary)
+    ac_prefer_encrypt = Column(SAUnicode4Byte)
 
     def __init__(self, email, display_name):
         super().__init__()
