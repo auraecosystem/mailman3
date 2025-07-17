@@ -45,6 +45,7 @@ from mailman.rest.uris import AllSiteURIs, ASiteURI
 from mailman.rest.users import AllUsers, AUser, FindUsers, ServerOwners
 from public import public
 from sqlalchemy.orm import close_all_sessions
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -116,9 +117,9 @@ class SystemConfiguration:
         # a variable named `self_link` in any section, but also we can't have
         # `http_etag` either, so unless we want to shove all these values into
         # a sub dictionary (which we don't), we have to live with it.
-        self_link = self.api.path_to(
-            'system/configuration/{}'.format(section.name))
-        resource['self_link'] = self_link
+        resource['self_link'] = self.api.path_to(
+            f'system/configuration/{quote(section.name)}'
+        )
         okay(response, etag(resource))
 
 

@@ -39,6 +39,7 @@ from mailman.rest.validator import (
     Validator,
 )
 from public import public
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -70,7 +71,8 @@ class _ModerationBase:
         resource.pop('id', None)
         # Add a self_link.
         resource['self_link'] = self.api.path_to(
-            'lists/{}/held/{}'.format(self._mlist.list_id, request_id))
+            f'lists/{quote(self._mlist.list_id)}/held/{quote(str(request_id))}'
+        )
         return resource
 
 

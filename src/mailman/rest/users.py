@@ -51,6 +51,7 @@ from mailman.rest.validator import (
 )
 from passlib.utils import generate_password as generate
 from public import public
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -131,7 +132,7 @@ def create_user(api, arguments, response):
     user.password = config.password_context.encrypt(password)
     user.is_server_owner = is_server_owner
     user_id = api.from_uuid(user.user_id)
-    location = api.path_to('users/{}'.format(user_id))
+    location = api.path_to(f'users/{quote(str(user_id))}')
     created(response, location)
     return user
 
@@ -149,9 +150,9 @@ class _UserBase(CollectionMixin):
         resource = dict(
             created_on=user.created_on,
             is_server_owner=user.is_server_owner,
-            self_link=self.api.path_to('users/{}'.format(user_id)),
+            self_link=self.api.path_to(f'users/{quote(str(user_id))}'),
             user_id=user_id,
-            )
+        )
         # Add the password attribute, only if the user has a password.  Same
         # with the real name.  These could be None or the empty string.
         if user.password:
@@ -298,7 +299,8 @@ class AUser(_UserBase):
             return NotFound(), []
         child = Preferences(
             self._user.preferences,
-            'users/{}'.format(self.api.from_uuid(self._user.user_id)))
+            f'users/{quote(str(self.api.from_uuid(self._user.user_id)))}'
+        )
         return child, []
 
     def on_patch(self, request, response):

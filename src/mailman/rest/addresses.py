@@ -69,7 +69,9 @@ class _AddressBase(CollectionMixin):
             representation['verified_on'] = address.verified_on
         if address.user:
             uid = self.api.from_uuid(address.user.user_id)
-            representation['user'] = self.api.path_to('users/{}'.format(uid))
+            representation['user'] = self.api.path_to(
+                f'users/{quote(str(uid))}'
+            )
         return representation
 
     def _get_collection(self, request):

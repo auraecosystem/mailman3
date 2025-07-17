@@ -63,6 +63,7 @@ from mailman.rest.validator import (
     Validator,
 )
 from public import public
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -146,8 +147,8 @@ class _ListBase(CollectionMixin):
             member_count=mlist.members.member_count,
             volume=mlist.volume,
             description=mlist.description,
-            self_link=self.api.path_to('lists/{}'.format(mlist.list_id)),
-            )
+            self_link=self.api.path_to(f'lists/{quote(mlist.list_id)}'),
+        )
 
     def _get_collection(self, request):
         """See `CollectionMixin`."""
@@ -354,7 +355,7 @@ class AllLists(_ListBase):
             reason = 'Invalid list posting address: {}'.format(error.email)
             bad_request(response, reason.encode('utf-8'))
         else:
-            location = self.api.path_to('lists/{0}'.format(mlist.list_id))
+            location = self.api.path_to(f'lists/{quote(mlist.list_id)}')
             created(response, location)
 
     def on_get(self, request, response):

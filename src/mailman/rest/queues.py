@@ -31,6 +31,7 @@ from mailman.rest.helpers import (
 )
 from mailman.rest.validator import Validator
 from public import public
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -46,8 +47,8 @@ class _QueuesBase(CollectionMixin):
             directory=switchboard.queue_directory,
             count=len(files),
             files=files,
-            self_link=self.api.path_to('queues/{}'.format(name)),
-            )
+            self_link=self.api.path_to(f'queues/{quote(name)}'),
+        )
 
     def _get_collection(self, request):
         """See `CollectionMixin`."""
@@ -90,7 +91,8 @@ class AQueue(_QueuesBase):
             return
         else:
             location = self.api.path_to(
-                'queues/{}/{}'.format(self._name, filebase))
+                f'queues/{quote(self._name)}/{quote(filebase, "+")}'
+            )
             created(response, location)
 
 

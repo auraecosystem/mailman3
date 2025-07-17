@@ -29,6 +29,7 @@ from mailman.rest.helpers import (
 from mailman.rest.validator import Validator
 from operator import attrgetter
 from public import public
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -40,9 +41,10 @@ class _URIBase(CollectionMixin):
         resource = dict(
             uri=template.uri,
             name=template.name,
-            self_link=self.api.path_to('{}/uris/{}'.format(
-                self._prefix, template.name)),
-            )
+            self_link=self.api.path_to(
+                f'{quote(self._prefix)}/uris/{quote(template.name, ":")}'
+            ),
+        )
         if template.username is not None and template.password is not None:
             resource['username'] = template.username
             resource['password'] = template.password
@@ -59,8 +61,7 @@ class _URIBase(CollectionMixin):
 
     def on_get(self, request, response):
         resource = self._make_collection(request)
-        resource['self_link'] = self.api.path_to(
-            '{}/uris'.format(self._prefix))
+        resource['self_link'] = self.api.path_to(f'{quote(self._prefix)}/uris')
         okay(response, etag(resource))
 
     def _patch_put(self, request, response, is_optional):
@@ -117,7 +118,7 @@ class _ListURIBase(_URIBase):
     def __init__(self, context):
         super().__init__(context)
         self._raw_context = context.list_id
-        self._prefix = 'lists/{}'.format(context.list_id)
+        self._prefix = f'lists/{quote(context.list_id)}'
 
 
 @public
@@ -143,7 +144,8 @@ class AListURI(_ListURIBase):
         else:
             resource = dict(uri=template.uri)
             resource['self_link'] = self.api.path_to(
-                '{}/uris/{}'.format(self._prefix, self._template))
+                f'{quote(self._prefix)}/uris/{quote(self._template, ":")}'
+            )
             okay(response, etag(resource))
 
 
@@ -151,7 +153,7 @@ class _DomainURIBase(_URIBase):
     def __init__(self, context):
         super().__init__(context)
         self._raw_context = context.mail_host
-        self._prefix = 'domains/{}'.format(context.mail_host)
+        self._prefix = f'domains/{quote(context.mail_host)}'
 
 
 @public
@@ -175,7 +177,8 @@ class ADomainURI(_DomainURIBase):
         else:
             resource = dict(uri=template.uri)
             resource['self_link'] = self.api.path_to(
-                '{}/uris/{}'.format(self._prefix, self._template))
+                f'{quote(self._prefix)}/uris/{quote(self._template, ":")}'
+            )
             okay(response, etag(resource))
 
 
@@ -205,5 +208,6 @@ class ASiteURI(_SiteURIBase):
         else:
             resource = dict(uri=template.uri)
             resource['self_link'] = self.api.path_to(
-                'uris/{}'.format(self._template))
+                f'uris/{quote(self._template, ":")}'
+            )
             okay(response, etag(resource))

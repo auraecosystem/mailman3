@@ -44,7 +44,7 @@ class _BannedBase:
         if self._mlist is None:
             base_location = ''
         else:
-            base_location = 'lists/{}/'.format(self._mlist.list_id)
+            base_location = f'lists/{quote(self._mlist.list_id)}/'
         return self.api.path_to(
             f"{base_location}bans/{quote(email, '@')}",
         )
