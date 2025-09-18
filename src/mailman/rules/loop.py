@@ -36,7 +36,7 @@ class Loop:
         """See `IRule`."""
         # Has this message already been posted to this list?
         list_posts = set(value.strip().lower()
-                         for value in msg.get_all('list-post', []))
+                         for value in msg.get_all('delivered-to', []))
         if mlist.posting_address in list_posts:
             msgdata['moderation_sender'] = msg.sender
             with _.defer_translation():

@@ -86,6 +86,8 @@ def process(mlist, msg, msgdata):
     # sendmail docs, the most authoritative source of this header's semantics.
     if 'precedence' not in msg:
         msg['Precedence'] = 'list'
+    # FIXME: How to prepend a header to the top of header part?
+    msg['Delivered-To'] = mlist.posting_address
     # Reply-To: munging.  Do not do this if the message is "fast tracked",
     # meaning it is internally crafted and delivered to a specific user.  BAW:
     # Yuck, I really hate this feature but I've caved under the sheer pressure
