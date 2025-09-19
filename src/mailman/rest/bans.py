@@ -113,7 +113,10 @@ class BannedEmails(_BannedBase, CollectionMixin):
             return
 
         if self.ban_manager.is_banned(email):
-            bad_request(response, b'Address is already banned')
+            if self._mlist.list_id is None:
+                bad_request(response, b'Address is banned globally')
+            else:
+                bad_request(response, b'Address is already banned')
         else:
             self.ban_manager.ban(email)
             created(response, self._location(email))
