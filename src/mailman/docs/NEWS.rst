@@ -592,6 +592,7 @@ Other
 -----
 * Add better error message for preferred email edit when not verified. (Closes #706)
 * Reduce the number of database calls in UserManager. (Closes #700)
+* Add Add third party config method.  (Closes #698)
 
 .. _news-3.3.3:
 

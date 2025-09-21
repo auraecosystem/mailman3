@@ -173,3 +173,17 @@ overrides those provided in ``schema.cfg``.
 .. [#] The technical differences are described in the `lazr.config
        <https://pythonhosted.org/lazr.config/>`_ package, upon which Mailman's
        configuration system is based.
+
+
+Third Party Application Configuration
+=====================================
+
+When adding new configuration files like gunicorn.cfg to customize gunicorn and 
+other 3rd party tools like alembic, postfix etc, make sure to add the configuration
+path of the file under the right config key in ``mailman.cfg`` file.
+
+For example, if you wanna add ``gunicorn.cfg``::
+
+   [webservice]
+   # Configuration for webservice.
+   configuration: /path/to/gunicorn.cfg
