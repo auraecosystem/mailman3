@@ -149,6 +149,8 @@ New Features
   digest will never be sent based on size.  (Closes #1158)
 * There is a new ``mailman admins`` command to add/delete owners or moderators
   of a list.  (Closes #1160)
+* REST API and Gunicorn: Use ``config.logging.http`` for error log,
+  ``config.logging.gunicorn`` for access log.  (Closes #1000, #1020)
 
 Other
 -----
