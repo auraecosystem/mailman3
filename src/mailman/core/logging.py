@@ -22,8 +22,9 @@ import sys
 import stat
 import codecs
 import logging
+import logging.handlers
 
-from lazr.config import as_boolean, as_log_level
+from lazr.config import as_boolean, as_host_port, as_log_level
 from mailman.config import config
 from public import public
 
@@ -103,6 +104,27 @@ class ReopenableFileHandler(logging.Handler):
         self._stream = self._open()
 
 
+def _get_syslog_params(logger_config):
+    """Return the address and facility in the logger config in a format
+    ready to pass to SysLogHandler()
+
+    :param logger_config: The configuration for this logger.
+    :type logger_config: Section of lazr.config
+    :return: a 2-tuple of the form (host, port)
+    :rtype: 2-tuple of (string, integer)
+    """
+    address = getattr(logger_config, 'address', ('localhost', 514))
+    if ':' in address:
+        host, port = as_host_port(address)
+        address = (host, port)
+
+    facility_names = getattr(logging.handlers.SysLogHandler, 'facility_names')
+    facility = facility_names.get(
+        logger_config.facility, logging.handlers.SysLogHandler.LOG_USER)
+
+    return address, facility
+
+
 def _init_logger(propagate, sub_name, log, logger_config):
     # Get settings from log configuration file (or defaults).
     log_format = logger_config.format
@@ -116,11 +138,18 @@ def _init_logger(propagate, sub_name, log, logger_config):
     # Create a formatter for this logger, then a handler, and link the
     # formatter to the handler.
     formatter = logging.Formatter(fmt=log_format, datefmt=log_datefmt)
-    path_str = logger_config.path
-    path_abs = os.path.normpath(os.path.join(config.LOG_DIR, path_str))
-    handler = ReopenableFileHandler(sub_name, path_abs)
-    _handlers[sub_name] = handler
+    if logger_config.handler == 'syslog':
+        address, facility = _get_syslog_params(logger_config)
+        handler = logging.handlers.SysLogHandler(
+            address=address, facility=facility)
+    elif logger_config.handler == 'stderr':
+        handler = logging.StreamHandler(sys.stderr)
+    else:
+        path_str = logger_config.path
+        path_abs = os.path.normpath(os.path.join(config.LOG_DIR, path_str))
+        handler = ReopenableFileHandler(sub_name, path_abs)
     handler.setFormatter(formatter)
+    _handlers[sub_name] = handler
     log.addHandler(handler)
 
 
@@ -135,10 +164,26 @@ def initialize(propagate=None):
     """
     # First, find the root logger and configure the logging subsystem.
     # Initialize the root logger, then create a formatter for all the
-    # sublogs.  The root logger should log to stderr.
-    logging.basicConfig(format=config.logging.root.format,
-                        datefmt=config.logging.root.datefmt,
-                        level=as_log_level(config.logging.root.level))
+    # sublogs.
+    if config.logging.root.handler == 'syslog':
+        # The root logger should log to syslog.
+
+        address, facility = _get_syslog_params(config.logging.root)
+
+        root_logger = logging.getLogger()
+        root_logger.setLevel(as_log_level(config.logging.root.level))
+        handler = logging.handlers.SysLogHandler(
+            address=address, facility=facility)
+        handler.setFormatter(logging.Formatter(
+            config.logging.root.format))
+        _handlers['mailman.root'] = handler
+        root_logger.addHandler(handler)
+    else:
+        # The root logger should log to stderr.
+        logging.basicConfig(format=config.logging.root.format,
+                            datefmt=config.logging.root.datefmt,
+                            level=as_log_level(config.logging.root.level))
+
     # Create the sub-loggers.  Note that we'll redirect flufl.lock to
     # mailman.locks.
     for logger_config in config.logger_configs:
