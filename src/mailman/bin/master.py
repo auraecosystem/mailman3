@@ -669,6 +669,9 @@ def main(config_file, restartable, force, runners, verbose):
         loop.install_signal_handlers()
         try:
             loop.start_runners(runners)
+            # #### sjt: I think this is the right place to notify systemd.
+            # Use notify() from the appropriate module
+            # systemd service Type=notify or Type=notify-reload
             loop.loop()
         finally:
             loop.cleanup()
