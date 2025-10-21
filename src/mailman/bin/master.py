@@ -22,6 +22,7 @@ import sys
 import click
 import signal
 import socket
+import systemd.daemon
 import logging
 import multiprocessing
 
@@ -670,8 +671,11 @@ def main(config_file, restartable, force, runners, verbose):
         try:
             loop.start_runners(runners)
             # #### sjt: I think this is the right place to notify systemd.
-            # Use notify() from the appropriate module
             # systemd service Type=notify or Type=notify-reload
+            if as_boolean(config.os.notify) and systemd.daemon.booted():
+                # Besides READY=1, the STATUS parameter may be useful.  See
+                # https://www.freedesktop.org/software/systemd/man/253/sd_notifyf.html
+                systemd.daemon.notify("READY=1")
             loop.loop()
         finally:
             loop.cleanup()
