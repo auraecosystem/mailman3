@@ -19,11 +19,15 @@
 
 import os
 import sys
+import time
 import click
 import errno
 import signal
 import logging
+#import systemd.daemon
+import sdnotify
 
+from lazr.config import as_boolean
 from mailman.bin.master import master_state, WatcherState
 from mailman.config import config
 from mailman.core.i18n import _
@@ -107,6 +111,24 @@ def start(ctx, force, generate_alias_file, run_as_user, quiet):
             if not quiet:
                 print(_("Generating MTA alias maps"))
             call_name(config.mta.incoming).regenerate()
+        # Notify systemd once the PID file exists.
+        delay = 1
+        for __ in range(5):
+            if os.path.exists(config.PID_FILE):
+                # Besides READY=1, the STATUS parameter may be useful.  See
+                # www.freedesktop.org/software/systemd/man/253/sd_notify.html.
+                # systemd service Type=notify or Type=notify-reload
+                #     Using systemd.daemon:
+#               if as_boolean(config.opsys.notify) and systemd.daemon.booted():
+#                   systemd.daemon.notify("READY=1")
+                #     Using sdnotify:
+                if as_boolean(config.opsys.notify):
+                    sdnotify.SystemdNotifier.notify("READY=1")
+            else:
+                # Use exponential backoff (so far 1s is plenty).
+                time.sleep(delay)
+                delay *= 2
+
         return
     # child: Create a new session and become the session leader, but since we
     # won't be opening any terminal devices, don't do the ultra-paranoid
