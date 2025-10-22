@@ -22,7 +22,6 @@ import sys
 import click
 import signal
 import socket
-import systemd.daemon
 import logging
 import multiprocessing
 

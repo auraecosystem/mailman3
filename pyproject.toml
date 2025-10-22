@@ -43,7 +43,6 @@ dependencies = [
     "requests",
     "sdnotify",
     "sqlalchemy>=1.4.0",
-    "systemd-python",
     "zope.component",
     "zope.configuration",
     "zope.event",
