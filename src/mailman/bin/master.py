@@ -672,7 +672,7 @@ def main(config_file, restartable, force, runners, verbose):
             loop.start_runners(runners)
             # #### sjt: I think this is the right place to notify systemd.
             # systemd service Type=notify or Type=notify-reload
-            if as_boolean(config.os.notify) and systemd.daemon.booted():
+            if as_boolean(config.opsys.notify) and systemd.daemon.booted():
                 # Besides READY=1, the STATUS parameter may be useful.  See
                 # https://www.freedesktop.org/software/systemd/man/253/sd_notifyf.html
                 systemd.daemon.notify("READY=1")
