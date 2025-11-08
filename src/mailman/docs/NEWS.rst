@@ -75,6 +75,8 @@ Bugs fixed
   (:issue:`1273`)
 * The replybot handler ignores messages without a valid sender address instead
   of shunting them.  (:issue:`509`, :issue:`525`)
+* Use sd_notify(3) to tell systemd Mailman initialization is complete.
+  Prevents the systemd warning about not finding the PID file. (:mr:`1397`)
 
 New Features
 ------------
