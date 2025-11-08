@@ -114,16 +114,22 @@ def start(ctx, force, generate_alias_file, run_as_user, quiet):
         # Besides READY=1, the STATUS parameter may be useful.  See
         # www.freedesktop.org/software/systemd/man/253/sd_notify.html.
         if as_boolean(config.opsys.notify):
-            delay = 1
-            for __ in range(5):
-                if os.path.exists(config.PID_FILE):
-                    sdnotify.SystemdNotifier.notify("READY=1")
-                else:
+            try:
+                # raise if systemd notification is not available
+                sdn = sdnotify.SystemdNotifier(debug=True)
+            except Exception:
+                pass
+            else:
+                delay = 1
+                for __ in range(5):
                     # Use exponential backoff (so far 1s is plenty).
                     time.sleep(delay)
                     delay *= 2
-
+                    if os.path.exists(config.PID_FILE):
+                        sdn.notify("READY=1")
+                        break
         return
+
     # child: Create a new session and become the session leader, but since we
     # won't be opening any terminal devices, don't do the ultra-paranoid
     # suggestion of doing a second fork after the setsid() call.
