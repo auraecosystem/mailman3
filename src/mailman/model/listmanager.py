@@ -36,6 +36,7 @@ from mailman.model.mailinglist import (
     MailingList,
 )
 from mailman.model.mime import ContentFilter
+from mailman.model.template import Template
 from mailman.utilities.datetime import now
 from mailman.utilities.queries import QuerySequence
 from public import public
@@ -98,6 +99,7 @@ class ListManager:
         store.query(ContentFilter).filter_by(mailing_list=mlist).delete()
         store.query(ListArchiver).filter_by(mailing_list=mlist).delete()
         store.query(Ban).filter_by(list_id=mlist.list_id).delete()
+        store.query(Template).filter_by(context=mlist.list_id).delete()
         store.delete(mlist)
         notify(ListDeletedEvent(fqdn_listname))
 
