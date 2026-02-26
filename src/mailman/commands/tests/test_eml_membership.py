@@ -29,7 +29,7 @@ from mailman.interfaces.pending import IPendings
 from mailman.interfaces.subscriptions import ISubscriptionManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.runners.command import Results
-from mailman.testing.helpers import set_preferred
+from mailman.testing.helpers import get_queue_messages, set_preferred
 from mailman.testing.layers import ConfigLayer
 from zope.component import getUtility
 
@@ -75,6 +75,56 @@ class TestLeave(unittest.TestCase):
         self.assertEqual(
             str(results).splitlines()[-1],
             'No registered user for email address: anne@example.com')
+
+    def test_confirm_leave_secondary_address(self):
+        # Try to unsubscribe from a user's secondary address.  The
+        # confirmation should be sent to that address.
+        self._mlist.unsubscription_policy = SubscriptionPolicy.confirm
+        anne = getUtility(IUserManager).create_user('anne@example.com')
+        primary = set_preferred(anne)
+        secondary = anne.register('bart@example.com')
+        secondary.verified_on = primary.verified_on
+        ISubscriptionManager(self._mlist).register(primary, pre_verified=True,
+                                                   pre_confirmed=True,
+                                                   pre_approved=True)
+        ISubscriptionManager(self._mlist).register(secondary,
+                                                   pre_verified=True,
+                                                   pre_confirmed=True,
+                                                   pre_approved=True)
+        get_queue_messages('virgin')
+        # Initiate an unsubscription.
+        msg = Message()
+        msg['From'] = 'bart@example.com'
+        results = Results()
+        self._command.process(self._mlist, msg, {}, (), results)
+        self.assertEqual(
+            str(results).splitlines()[-1],
+            'Confirmation email sent to bart@example.com to leave '
+            'ant@example.com')
+        items = get_queue_messages('virgin', expected_count=1)
+        self.assertEqual(items[0].msg['to'], 'bart@example.com')
+
+    def test_confirm_leave_secondary_not_a_member(self):
+        # Try to unsubscribe from a secondary address that is not subscribed,
+        # while the primary address is subscribed.
+        self._mlist.unsubscription_policy = SubscriptionPolicy.confirm
+        anne = getUtility(IUserManager).create_user('anne@example.com')
+        primary = set_preferred(anne)
+        secondary = anne.register('bart@example.com')
+        secondary.verified_on = primary.verified_on
+        ISubscriptionManager(self._mlist).register(primary, pre_verified=True,
+                                                   pre_confirmed=True,
+                                                   pre_approved=True)
+        get_queue_messages('virgin')
+        # Initiate an unsubscription.
+        msg = Message()
+        msg['From'] = 'bart@example.com'
+        results = Results()
+        self._command.process(self._mlist, msg, {}, (), results)
+        self.assertEqual(
+            str(results).splitlines()[-1],
+            'leave: bart@example.com is not a member of ant@example.com')
+        get_queue_messages('virgin', expected_count=0)
 
 
 class TestJoin(unittest.TestCase):
