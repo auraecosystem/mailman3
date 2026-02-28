@@ -83,6 +83,9 @@ New Features
   override MailingList's default setting. (:issue:`1250`)
 * The ``mailman unshunt`` can take filebase names (queue IDs) from arguments
   to unshunt or discard. (:issue:`1254`)
+* The mass removal REST API now accepts an optional ``send_goodbye_message``
+  boolean parameter to override the list's default goodbye message setting 
+  when unsubscribing members in bulk. (:mr:`1439`)
 
 Other
 -----
