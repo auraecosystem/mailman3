@@ -384,17 +384,20 @@ class MembersOfList(MemberCollection):
         """Delete the members of the named mailing list."""
         status = {}
         try:
-            validator = Validator(emails=list_of_strings_validator,
-                                   send_goodbye_message=as_boolean,
-                                   _optional=('send_goodbye_message',))
+            validator = Validator(
+                emails=list_of_strings_validator,
+                send_goodbye_message=as_boolean,
+                _optional=('send_goodbye_message',))
             arguments = validator(request)
         except ValueError as error:
             bad_request(response, str(error))
             return
         emails = arguments.pop('emails')
         send_goodbye_message = arguments.pop('send_goodbye_message', None)
-        success, fail = getUtility(ISubscriptionService).unsubscribe_members(
-            self._mlist.list_id, emails, send_goodbye_message=send_goodbye_message)
+        success, fail = getUtility(
+            ISubscriptionService).unsubscribe_members(
+            self._mlist.list_id, emails,
+            send_goodbye_message=send_goodbye_message)
         # There should be no email in both sets.
         assert success.isdisjoint(fail), (success, fail)
         status.update({email: True for email in success})

@@ -18,10 +18,9 @@
 """Subscription services."""
 
 from mailman.app.membership import delete_member
-from mailman.app.notifications import send_goodbye_message as send_goodbye_message_function
 from mailman.database.transaction import dbconnection
 from mailman.interfaces.listmanager import IListManager, NoSuchListError
-from mailman.interfaces.member import MemberRole, NotAMemberError
+from mailman.interfaces.member import MemberRole
 from mailman.interfaces.subscriptions import (
     ISubscriptionService,
     TooManyMembersError,
@@ -184,7 +183,9 @@ class SubscriptionService:
         delete_member(mlist, email, False, False)
 
     @dbconnection
-    def unsubscribe_members(self, store, list_id, emails, send_goodbye_message=None):
+    def unsubscribe_members(
+            self, store, list_id, emails,
+            send_goodbye_message=None):
         """See 'ISubscriptionService'."""
         success = set()
         fail = set()
@@ -206,15 +207,10 @@ class SubscriptionService:
                 User._preferred_address).filter(Address.email == email)
             members = q_address.union(q_user).all()
             for member in members:
-                  try:
-                      delete_member(mlist, member.address.email, False, send_goodbye_message)
-                      success.add(email)
-                  except NotAMemberError:
-                      fail.add(email)
-            #     language = member.preferred_language
-            #     member.unsubscribe()
-            #     if send_goodbye_message:
-            #         send_goodbye_message_function(mlist, email, language)
-            #     unsubscribed = True
-            # (success if unsubscribed else fail).add(email)
+                delete_member(
+                    mlist, member.address.email,
+                    False, send_goodbye_message)
+                success.add(email)
+                unsubscribed = True
+            (success if unsubscribed else fail).add(email)
         return success, fail
