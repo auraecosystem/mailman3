@@ -28,7 +28,11 @@ from mailman.interfaces.subscriptions import (
     TooManyMembersError,
 )
 from mailman.interfaces.usermanager import IUserManager
-from mailman.testing.helpers import set_preferred, subscribe, get_queue_messages
+from mailman.testing.helpers import (
+    get_queue_messages,
+    set_preferred,
+    subscribe,
+)
 from mailman.testing.layers import ConfigLayer
 from mailman.utilities.datetime import now
 from zope.component import getUtility
@@ -448,14 +452,15 @@ class TestSubscriptionService(unittest.TestCase):
         anne = self._user_manager.create_user('anne@example.com')
         set_preferred(anne)
         ant.subscribe(anne, MemberRole.member)
+        get_queue_messages('virgin')
         success, fail = self._service.unsubscribe_members(
-            ant.list_id, ['anne@example.com'],
-            send_goodbye_message=True)
+                    ant.list_id, ['anne@example.com'],
+                    send_goodbye_message=True)
         self.assertEqual(success, {'anne@example.com'})
         self.assertEqual(fail, set())
         items = get_queue_messages('virgin', expected_count=1)
         self.assertIn('You have been unsubscribed',
-                    str(items[0].msg['subject']))
+                      str(items[0].msg['subject']))
 
     def test_unsubscribe_members_without_goodbye_message(self):
         # When send_goodbye_message=False, no goodbye message is sent
@@ -466,13 +471,14 @@ class TestSubscriptionService(unittest.TestCase):
         anne = self._user_manager.create_user('anne@example.com')
         set_preferred(anne)
         ant.subscribe(anne, MemberRole.member)
+        get_queue_messages('virgin')
         success, fail = self._service.unsubscribe_members(
             ant.list_id, ['anne@example.com'],
             send_goodbye_message=False)
         self.assertEqual(success, {'anne@example.com'})
         self.assertEqual(fail, set())
         get_queue_messages('virgin', expected_count=0)
-    
+
     def test_find_members_issue_227(self):
         # A user is subscribed to a list with their preferred address.  They
         # have a different secondary linked address which is not subscribed.

@@ -514,8 +514,7 @@ class TestLists(unittest.TestCase):
             })
         # A goodbye message should have been sent.
         items = get_queue_messages('virgin', expected_count=1)
-        self.assertIn('unsubscrib',
-                       str(items[0].msg['subject']).lower())
+        self.assertIn('unsubscrib', str(items[0].msg['subject']).lower())
 
     def test_list_mass_unsubscribe_with_send_goodbye_message_false(self):
         # When send_goodbye_message=False is passed via REST, no goodbye
@@ -595,8 +594,7 @@ class TestLists(unittest.TestCase):
             })
         # Goodbye message sent because the list setting is True.
         items = get_queue_messages('virgin', expected_count=1)
-        self.assertIn('unsubscrib',
-                       str(items[0].msg['subject']).lower())
+        self.assertIn('unsubscrib', str(items[0].msg['subject']).lower())
 
     def test_list_mass_unsubscribe_goodbye_multiple_members(self):
         # send_goodbye_message=True sends goodbye to all unsubscribed members.
