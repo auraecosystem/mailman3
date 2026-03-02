@@ -345,7 +345,7 @@ class SubscriptionWorkflow(_SubscriptionWorkflowCommon):
                 subject, text, self.mlist.preferred_language)
             msg.send(self.mlist)
         # The workflow must stop running here.
-        raise StopIteration
+        return
 
     def _step_subscribe_from_restored(self):
         # Prevent replay attacks.
@@ -385,7 +385,7 @@ class SubscriptionWorkflow(_SubscriptionWorkflowCommon):
         notify(SubscriptionConfirmationNeededEvent(
             self.mlist, self.token, self.address.email))
         # Now we wait for the confirmation.
-        raise StopIteration
+        return
 
     def _step_send_invitation(self):
         self._set_token(TokenOwner.subscriber)
@@ -397,7 +397,7 @@ class SubscriptionWorkflow(_SubscriptionWorkflowCommon):
         notify(SubscriptionInvitationNeededEvent(
             self.mlist, self.token, self.address.email))
         # Now we wait for the confirmation.
-        raise StopIteration
+        return
 
     def _step_do_confirm_verify(self):
         # Restore a little extra state that can't be stored in the database
@@ -481,7 +481,7 @@ class UnSubscriptionWorkflow(_SubscriptionWorkflowCommon):
         self.save()
         notify(UnsubscriptionConfirmationNeededEvent(
             self.mlist, self.token, self.address.email))
-        raise StopIteration
+        return
 
     def _step_moderation_checks(self):
         # Does the moderator need to approve the unsubscription request?
@@ -519,7 +519,7 @@ class UnSubscriptionWorkflow(_SubscriptionWorkflowCommon):
                 subject, text, self.mlist.preferred_language)
             msg.send(self.mlist)
         # The workflow must stop running here
-        raise StopIteration
+        return
 
     def _step_do_confirm_verify(self):
         # Restore a little extra state that can't be stored in the database

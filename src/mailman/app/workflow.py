@@ -66,13 +66,14 @@ class Workflow:
     def __next__(self):
         try:
             name, step = self._pop()
-            return step()
-        except (IndexError, StopIteration):
+        except IndexError:
             # Catch StopIteration so it's not logged. See #1059.
-            raise StopIteration
-        except:                                     # noqa: E722
+            raise StopIteration from None
+        try:
+            return step()
+        except StopIteration:                                     # noqa: E722
             log.exception('deque: {}'.format(COMMASPACE.join(self._next)))
-            raise
+            raise StopIteration from None
 
     def run_thru(self, stop_after):
         """Run the state machine through and including the given step.
