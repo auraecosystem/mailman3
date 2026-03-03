@@ -518,6 +518,52 @@ To: ant@example.com
         with get_dns_resolver(rdata=b'v=DMARC1; p=none;'):
             self.assertFalse(rule.check(mlist, msg, {}))
 
+    def test_multiple_from_addresses_rejected(self):
+        # Messages with multiple From addresses should be rejected when
+        # DMARC mitigation is enabled, per RFC 7489.
+        mlist = create_list('ant@example.com')
+        mlist.dmarc_mitigate_action = DMARCMitigateAction.reject
+        msg = mfs("""\
+From: anne@example.com, bart@example.biz
+To: ant@example.com
+
+""")
+        msgdata = {}
+        rule = dmarc.DMARCMitigation()
+        # No DNS resolver needed - multi-address is rejected immediately.
+        self.assertTrue(rule.check(mlist, msg, msgdata))
+        self.assertEqual(msgdata['dmarc_action'], 'reject')
+        self.assertTrue(msgdata['dmarc'])
+
+    def test_multiple_from_addresses_no_mitigation(self):
+        # When DMARC mitigation is disabled, multiple From addresses
+        # should not trigger the rule at all.
+        mlist = create_list('ant@example.com')
+        mlist.dmarc_mitigate_action = DMARCMitigateAction.no_mitigation
+        msg = mfs("""\
+From: anne@example.com, bart@example.biz
+To: ant@example.com
+
+""")
+        msgdata = {}
+        rule = dmarc.DMARCMitigation()
+        self.assertFalse(rule.check(mlist, msg, msgdata))
+
+    def test_multiple_from_headers_rejected(self):
+        # Multiple separate From: headers should also be rejected.
+        mlist = create_list('ant@example.com')
+        mlist.dmarc_mitigate_action = DMARCMitigateAction.munge_from
+        msg = mfs("""\
+From: anne@example.com
+From: bart@example.biz
+To: ant@example.com
+
+""")
+        msgdata = {}
+        rule = dmarc.DMARCMitigation()
+        self.assertTrue(rule.check(mlist, msg, msgdata))
+        self.assertEqual(msgdata['dmarc_action'], 'reject')
+
     def test_parser(self):
         data_file = str(self.resources.enter_context(
             path('mailman.rules.tests.data', 'org_domain.txt')))
