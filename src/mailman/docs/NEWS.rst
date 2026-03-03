@@ -44,6 +44,9 @@ Bugs fixed
   the ``*_these_nonmembers`` lists. (:issue:`1213`)
 * Unfold address containing headers before parsing in implicit_dest.
   (:issue:`1229`)
+* User-facing ``UserNotification`` messages now use the list owner address in
+  the visible ``From`` header.
+  (:issue:`1260`)
 * Cache manager no longer returns expired cache entries.  (:issue:`1231`)
 * Support email addresses with ``/`` in its local part. (:issue:`774`)
 * In admin notification messages, do not use MIME header encoding for
@@ -53,6 +56,9 @@ Bugs fixed
 * Use config.mailman.default_language instead of `en` for a new list
   preferred_language. (:issue:`997`)
 * Reuse existing Handler when configuring a Logger. (:issue:`931`)
+* Ban error messages now distinguish between list-level and global bans,
+  providing clearer feedback when an address is already banned globally
+  versus at the list level. (:issue:`705`)
 * Allow configuration of LMTP message size limit via the variable
   ``lmtp_max_size`` in config section ``mta``.
 
@@ -83,6 +89,8 @@ New Features
   override MailingList's default setting. (:issue:`1250`)
 * The ``mailman unshunt`` can take filebase names (queue IDs) from arguments
   to unshunt or discard. (:issue:`1254`)
+* The ``config.mta.verp_owner_notifications`` setting can disable VERP delivery
+  for owner notifications.  (:issue:`1261`)
 * The mass removal REST API now accepts an optional ``send_goodbye_message``
   boolean parameter to override the list's default goodbye message setting 
   when unsubscribing members in bulk. (:mr:`1439`)
