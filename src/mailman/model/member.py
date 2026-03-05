@@ -42,7 +42,7 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.utilities.datetime import now
 from mailman.utilities.uid import UIDFactory
 from public import public
-from sqlalchemy import and_, Column, DateTime, ForeignKey, Integer, func, or_
+from sqlalchemy import and_, Column, DateTime, ForeignKey, func, Integer, or_
 from sqlalchemy.orm import relationship
 from zope.component import getUtility
 from zope.event import notify
