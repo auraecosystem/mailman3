@@ -22,6 +22,7 @@ import logging
 from datetime import datetime
 from mailman.core.constants import system_preferences
 from mailman.database.model import Model
+from mailman.database.helpers import is_mysql, is_sqlite
 from mailman.database.transaction import dbconnection
 from mailman.database.types import Enum, SAUnicode, UUID
 from mailman.interfaces.action import Action
@@ -41,7 +42,7 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.utilities.datetime import now
 from mailman.utilities.uid import UIDFactory
 from public import public
-from sqlalchemy import and_, Column, DateTime, ForeignKey, Integer
+from sqlalchemy import and_, Column, DateTime, ForeignKey, Integer, func, or_
 from sqlalchemy.orm import relationship
 from zope.component import getUtility
 from zope.event import notify
@@ -235,6 +236,33 @@ class Member(Model):
         store.delete(self)
 
 
+def _interval_elapsed_filter(store):
+    """Build a database-portable filter for checking if the warning interval
+    has elapsed since the last warning was sent.
+    """
+    from mailman.model.mailinglist import MailingList
+    current_time = now()
+    bind = store.get_bind()
+    if is_sqlite(bind):
+        return (
+            func.julianday(Member.last_warning_sent) +
+            func.julianday(MailingList.bounce_you_are_disabled_warnings_interval) -  # noqa: E501
+            func.julianday('1970-01-01')
+        ) <= func.julianday(current_time)
+    elif is_mysql(bind):
+        return (
+            func.unix_timestamp(Member.last_warning_sent) +
+            func.unix_timestamp(MailingList.bounce_you_are_disabled_warnings_interval) -  # noqa: E501
+            func.unix_timestamp('1970-01-01 00:00:00')
+        ) <= func.unix_timestamp(current_time)
+    else:
+        # PostgreSQL supports native datetime + interval arithmetic.
+        return (
+            Member.last_warning_sent +
+            MailingList.bounce_you_are_disabled_warnings_interval
+        ) <= current_time
+
+
 @public
 @implementer(IMembershipManager)
 class MembershipManager:
@@ -250,31 +278,18 @@ class MembershipManager:
         # could have been reset due to bounce info getting stale. We will send
         # warnings to people who have been disabled already, regardless of
         # their bounce score. Same is true below for removal.
-        query = store.query(
-            Member,
-            MailingList.bounce_you_are_disabled_warnings_interval).join(
+        interval_filter = _interval_elapsed_filter(store)
+
+        query = store.query(Member).join(
             MailingList, Member.list_id == MailingList._list_id).join(
             Member.preferences).filter(and_(
                 Member.role == MemberRole.member,
                 MailingList.process_bounces == True,       # noqa: E712
                 Member.total_warnings_sent < MailingList.bounce_you_are_disabled_warnings,  # noqa: E501
-                Preferences.delivery_status == DeliveryStatus.by_bounces))
+                Preferences.delivery_status == DeliveryStatus.by_bounces,
+                interval_filter))
 
-        # XXX(maxking): This is IMO a query that *should* work, but I haven't
-        # been able to get it to work in my tests. It could be due to lack of
-        # native datetime type in SQLite, which we use for tests. Hence, we are
-        # going to do some filtering in Python, which is inefficient, but
-        # works. We do filter as much as possible in SQL, so hopefully the
-        # output of the above query won't be *too* many.
-        # TODO: Port the Python loop below to SQLAlchemy.
-
-        # (func.DATETIME(Member.last_warning_sent) +
-        # func.DATETIME(MailingList.bounce_you_are_disabled_warnings_interval))
-        # < func.DATETIME(now())))
-
-        for member, interval in query.all():
-            if (member.last_warning_sent + interval) <= now():
-                yield member
+        return query.all()
 
     @dbconnection
     def memberships_pending_removal(self, store):
@@ -282,17 +297,16 @@ class MembershipManager:
         from mailman.model.mailinglist import MailingList
         from mailman.model.preferences import Preferences
 
-        query = store.query(
-            Member,
-            MailingList.bounce_you_are_disabled_warnings_interval,
-            MailingList.bounce_you_are_disabled_warnings).join(
+        interval_filter = _interval_elapsed_filter(store)
+
+        query = store.query(Member).join(
             MailingList, Member.list_id == MailingList._list_id).join(
             Member.preferences).filter(and_(
                 Member.role == MemberRole.member,
                 MailingList.process_bounces == True,    # noqa: E712
                 Member.total_warnings_sent >= MailingList.bounce_you_are_disabled_warnings,     # noqa: E501
-                Preferences.delivery_status == DeliveryStatus.by_bounces))
+                Preferences.delivery_status == DeliveryStatus.by_bounces,
+                or_(interval_filter,
+                    MailingList.bounce_you_are_disabled_warnings == 0)))
 
-        for member, interval, warnings in query.all():
-            if (member.last_warning_sent + interval) <= now() or warnings == 0:
-                yield member
+        return query.all()
