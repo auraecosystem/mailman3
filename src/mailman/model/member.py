@@ -21,8 +21,8 @@ import logging
 
 from datetime import datetime
 from mailman.core.constants import system_preferences
-from mailman.database.model import Model
 from mailman.database.helpers import is_mysql, is_sqlite
+from mailman.database.model import Model
 from mailman.database.transaction import dbconnection
 from mailman.database.types import Enum, SAUnicode, UUID
 from mailman.interfaces.action import Action
