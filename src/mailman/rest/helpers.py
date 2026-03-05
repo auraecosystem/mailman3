@@ -148,7 +148,7 @@ class CollectionMixin:
         """
         # Allow falcon's HTTPBadRequest exceptions to percolate up.  They'll
         # get turned into HTTP 400 errors.
-        count = request.get_param_as_int('count', min_value=1)
+        count = request.get_param_as_int('count', min_value=0)
         page = request.get_param_as_int('page', min_value=1)
         total_size = len(collection)
         if count is None and page is None:

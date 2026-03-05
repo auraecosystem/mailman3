@@ -127,10 +127,11 @@ class TestPaginateHelper(unittest.TestCase):
                           _FakeRequest(-1, -1))
 
     def test_count_as_zero(self):
-        # ?count=0&page=1
+        # ?count=0&page=1 returns just the total size with no entries.
         resource = self._get_resource()
-        self.assertRaises(HTTPInvalidParam, resource._make_collection,
-                          _FakeRequest(0, 1))
+        page = resource._make_collection(_FakeRequest(0, 1))
+        self.assertEqual(page['total_size'], 5)
+        self.assertNotIn('entries', page)
 
     def test_page_as_zero(self):
         # ?count=1&page=0
