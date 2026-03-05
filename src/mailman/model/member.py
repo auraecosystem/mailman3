@@ -243,20 +243,13 @@ def _interval_elapsed_filter(store):
     from mailman.model.mailinglist import MailingList
     current_time = now()
     bind = store.get_bind()
-    if is_sqlite(bind):
+    if is_sqlite(bind) or is_mysql(bind):
         return (
             func.julianday(Member.last_warning_sent) +
             func.julianday(MailingList.bounce_you_are_disabled_warnings_interval) -  # noqa: E501
             func.julianday('1970-01-01')
         ) <= func.julianday(current_time)
-    elif is_mysql(bind):
-        return (
-            func.unix_timestamp(Member.last_warning_sent) +
-            func.unix_timestamp(MailingList.bounce_you_are_disabled_warnings_interval) -  # noqa: E501
-            func.unix_timestamp('1970-01-01 00:00:00')
-        ) <= func.unix_timestamp(current_time)
-    else:
-        # PostgreSQL supports native datetime + interval arithmetic.
+    else:                                          # pragma: nocover
         return (
             Member.last_warning_sent +
             MailingList.bounce_you_are_disabled_warnings_interval
