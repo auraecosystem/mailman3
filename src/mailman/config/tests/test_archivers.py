@@ -22,6 +22,7 @@ import unittest
 from mailman.config import config
 from mailman.testing.helpers import configuration
 from mailman.testing.layers import ConfigLayer
+from mailman.interfaces.archiver import ArchivePolicy, NotABooleanError
 
 
 class TestArchivers(unittest.TestCase):
@@ -45,3 +46,17 @@ class TestArchivers(unittest.TestCase):
         self.assertFalse(archivers['prototype'].is_enabled)
         self.assertTrue(archivers['mail-archive'].is_enabled)
         self.assertFalse(archivers['mhonarc'].is_enabled)
+
+class TestArchivePolicy(unittest.TestCase):
+    def test_boolean_evaluation_raises_error(self):
+        # Checking the truthiness of ArchivePolicy.never throws NotABooleanError
+        with self.assertRaises(NotABooleanError):
+            bool(ArchivePolicy.never)
+            
+        # Checking the truthiness of ArchivePolicy.public throws NotABooleanError
+        with self.assertRaises(NotABooleanError):
+            bool(ArchivePolicy.public)
+
+        # Checking the truthiness of ArchivePolicy.private throws NotABooleanError
+        with self.assertRaises(NotABooleanError):
+            bool(ArchivePolicy.private)
