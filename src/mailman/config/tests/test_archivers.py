@@ -20,9 +20,9 @@
 import unittest
 
 from mailman.config import config
+from mailman.interfaces.archiver import ArchivePolicy, NotABooleanError
 from mailman.testing.helpers import configuration
 from mailman.testing.layers import ConfigLayer
-from mailman.interfaces.archiver import ArchivePolicy, NotABooleanError
 
 
 class TestArchivers(unittest.TestCase):
