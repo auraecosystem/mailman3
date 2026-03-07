@@ -86,6 +86,9 @@ Bugs fixed
 * Switchboard queue processing on macOS no longer crashes with an 
   ``AttributeError`` it now correctly falls back to ``os.fsync`` 
   when ``os.fdatasync`` is unavailable. (:issue:`1281`)
+* The REST API now accepts Mailman2-style email addresses with display names
+  and comma-separated addresses for the ``forward`` parameter when moderating
+  held messages.  (:issue:`1199`)
 
 New Features
 ------------

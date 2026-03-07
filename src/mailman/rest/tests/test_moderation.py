@@ -318,6 +318,31 @@ Hello
         self.assertEqual(str(fwd_msg['Subject']),
                          'Forward of moderated message')
 
+    def test_forward_held_message_comma_separated_string(self):
+        self._msg = mfs("""\
+From: aperson@example.com
+To: ant@example.com
+Subject: Hold my post
+Message-ID: <AwesomeID>
+
+Hello
+""")
+        with transaction():
+            held_id = hold_message(self._mlist, self._msg)
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/ant@example.com'
+            '/held/{}'.format(held_id),
+            dict(action='discard',
+                 forward='Bee Person <bee@example.com>, me@example.com'))
+        self.assertEqual(response.status_code, 204)
+        items = get_queue_messages('virgin')
+        self.assertEqual(len(items), 1)
+        fwd_msg = items[0].msg
+        self.assertEqual(fwd_msg['From'], 'ant-owner@example.com')
+        self.assertEqual(fwd_msg['To'], 'bee@example.com, me@example.com')
+        self.assertEqual(str(fwd_msg['Subject']),
+                         'Forward of moderated message')
+
 
 class TestSubscriptionModeration(unittest.TestCase):
     layer = RESTLayer
