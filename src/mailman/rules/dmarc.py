@@ -23,7 +23,6 @@ import logging
 import dns.resolver
 
 from dns.exception import DNSException
-from email.utils import getaddresses
 from importlib.resources import read_binary
 from lazr.config import as_timedelta
 from mailman.config import config
@@ -320,10 +319,8 @@ class DMARCMitigation:
         if mlist.dmarc_mitigate_action is DMARCMitigateAction.no_mitigation:
             # Don't bother to check if we're not going to do anything.
             return False
-
-        from_headers = msg.get_all('from', [])
         from_addresses = [addr.lower() for disp,
-                          addr in getaddresses(from_headers) if addr]
+                          addr in msg.get_addresses('from', []) if addr]
 
         if len(from_addresses) > 1:
             msgdata['dmarc'] = True

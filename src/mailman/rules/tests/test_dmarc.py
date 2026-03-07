@@ -564,6 +564,18 @@ To: ant@example.com
         self.assertTrue(rule.check(mlist, msg, msgdata))
         self.assertEqual(msgdata['dmarc_action'], 'reject')
 
+    def test_missing_from_header_no_address(self):
+        # A message with no From: header shouldn't hit the rule.
+        mlist = create_list('ant@example.com')
+        mlist.dmarc_mitigate_action = DMARCMitigateAction.munge_from
+        msg = mfs("""\
+To: ant@example.com
+
+""")
+        msgdata = {}
+        rule = dmarc.DMARCMitigation()
+        self.assertFalse(rule.check(mlist, msg, msgdata))
+
     def test_parser(self):
         data_file = str(self.resources.enter_context(
             path('mailman.rules.tests.data', 'org_domain.txt')))
