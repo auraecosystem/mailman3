@@ -31,6 +31,7 @@ from importlib.resources import path
 from lazr.config import as_timedelta
 from mailman.app.lifecycle import create_list
 from mailman.config import config
+from mailman.email.message import Message
 from mailman.interfaces.mailinglist import DMARCMitigateAction
 from mailman.rules import dmarc
 from mailman.testing.helpers import (
@@ -309,7 +310,7 @@ To: ant@example.com
 From: Ann\xe9 <anne@example.com>
 To: ant@example.com
 
-""")
+""", _class=Message)
         rule = dmarc.DMARCMitigation()
         with get_dns_resolver():
             self.assertFalse(rule.check(mlist, msg, {}))
