@@ -17,10 +17,9 @@
 
 """Application level domain support."""
 
+from mailman.app.lifecycle import remove_list
 from mailman.interfaces.domain import DomainDeletingEvent
-from mailman.interfaces.listmanager import IListManager
 from public import public
-from zope.component import getUtility
 
 
 @public
@@ -29,6 +28,5 @@ def handle_DomainDeletingEvent(event):
 
     if not isinstance(event, DomainDeletingEvent):
         return
-    list_manager = getUtility(IListManager)
-    for mailing_list in event.domain.mailing_lists:
-        list_manager.delete(mailing_list)
+    for mailing_list in list(event.domain.mailing_lists):
+        remove_list(mailing_list)

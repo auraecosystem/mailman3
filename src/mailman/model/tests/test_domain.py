@@ -34,6 +34,7 @@ from mailman.model.domain import Domain
 from mailman.testing.helpers import event_subscribers
 from mailman.testing.layers import ConfigLayer
 from sqlalchemy.exc import IntegrityError
+from unittest.mock import call, patch
 from zope.component import getUtility
 
 
@@ -228,3 +229,14 @@ class TestDomainLifecycleEvents(unittest.TestCase):
         self.assertEqual(listmanager.get('dog@example.org'), None)
         self.assertEqual(listmanager.get('ewe@example.com'), ewe)
         self.assertEqual(listmanager.get('fly@example.com'), fly)
+
+    def test_domain_deletion_uses_remove_list_lifecycle_hook(self):
+        # Domain deletion should use remove_list() so MTA-specific list
+        # deletion hooks are executed (e.g. Postfix map regeneration).
+        ant = create_list('ant@example.net')
+        bee = create_list('bee@example.net')
+        with patch('mailman.app.domain.remove_list') as mocked_remove_list:
+            self._domainmanager.remove('example.net')
+        mocked_remove_list.assert_has_calls([call(ant), call(bee)],
+                                            any_order=True)
+        self.assertEqual(mocked_remove_list.call_count, 2)
