@@ -58,8 +58,6 @@ class Identity:
         mlist.info = ''
         mlist.preferred_language = system_preferences.preferred_language
         mlist.subject_prefix = _('[${mlist.display_name}] ')
-        mlist.encode_ascii_prefixes = (
-            mlist.preferred_language.charset != 'us-ascii')
 
 
 @public
