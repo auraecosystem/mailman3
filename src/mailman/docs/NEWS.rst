@@ -119,6 +119,9 @@ Other
 * The error message displayed when attempting to create a mailing list with a
   name that already exists now includes the list's name.
   (:issue:`1123`)
+* Removed the unused ``encode_ascii_prefixes`` attribute from the mailing
+  list model and styles. The database column is retained for safe rollback
+  compatibility.  (:issue:`1252`)
 
 .. _news-3.3.10:
 
