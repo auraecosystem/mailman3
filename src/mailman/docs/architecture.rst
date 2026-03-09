@@ -80,6 +80,28 @@ configuration options, the master will start the appropriate runners as
 subprocesses, and it will watch for the clean exiting of these subprocesses
 when ``mailman stop`` is called.
 
+Errors and shunting
+-------------------
+
+During message processing by the queue runners, unexpected exceptions may
+occur. When this happens, Mailman moves the message to the *shunt* queue
+instead of discarding it. This prevents a defective message or internal
+error from interrupting the processing of other messages in the system.
+
+Messages may be shunted for several reasons. A common case is a message
+that does not conform to email standards and cannot be parsed correctly.
+Other causes may include bugs in the code, configuration errors, or
+filesystem permission problems that cause handlers to raise exceptions.
+
+Shunting differs from other outcomes such as *discard*, *reject*, or
+*hold*. Those actions are deliberate policy decisions taken during the
+moderation phase according to configured rules. Shunting occurs only
+when an unexpected error interrupts normal message processing.
+
+Messages in the shunt queue can later be inspected or returned to their
+original queue by a system administrator using the ``mailman unshunt``
+command.
+
 
 Rules and chains
 ================
