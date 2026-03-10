@@ -22,12 +22,17 @@ import click
 from mailman.commands.cli_help import help as help_command
 from mailman.config import config
 from mailman.core.i18n import _
-from mailman.core.initialize import initialize
+from mailman.core.initialize import initialize_1, initialize_2, initialize_3
 from mailman.database.transaction import transaction
 from mailman.interfaces.command import ICLISubCommand
 from mailman.utilities.modules import add_components
 from mailman.version import MAILMAN_VERSION_FULL
 from public import public
+
+
+_NO_DB_COMMANDS = frozenset({
+    'start', 'stop', 'restart', 'reopen', 'status', 'help',
+})
 
 
 class Subcommands(click.MultiCommand):
@@ -62,12 +67,15 @@ class Subcommands(click.MultiCommand):
     # committed, otherwise it's aborted.
     # See https://github.com/pallets/click/issues/1134
     def invoke(self, ctx):
-        # If given a bogus subcommand, the database won't have been
-        # initialized so there's no transaction to commit.
+        args = ctx.protected_args + ctx.args
+        cmd_name = args[0] if args else None
+        if cmd_name not in _NO_DB_COMMANDS and config.db is None:
+            initialize_2()                          # pragma: nocover
+            initialize_3()                          # pragma: nocover
         if config.db is not None:
             with transaction():
                 return super().invoke(ctx)
-        return super().invoke(ctx)             # pragma: missed
+        return super().invoke(ctx)                  # pragma: nocover
 
     # https://github.com/pallets/click/issues/834
     #
@@ -92,7 +100,7 @@ class Subcommands(click.MultiCommand):
 
 def initialize_config(ctx, param, value):
     if not ctx.resilient_parsing:
-        initialize(value)
+        initialize_1(value)
 
 
 @click.option(

@@ -50,7 +50,7 @@ def info(output, verbose):
     print(MAILMAN_VERSION_FULL, file=output)
     print('Python', sys.version, file=output)
     print('config file:', config.filename, file=output)
-    print('db url:', config.db.url, file=output)
+    print('db url:', config.database.url, file=output)
     print('devmode:',
           'ENABLED' if as_boolean(config.devmode.enabled) else 'DISABLED',
           file=output)
