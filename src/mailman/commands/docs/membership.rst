@@ -235,8 +235,12 @@ list.  ``unsubscribe`` is an alias for ``leave``.
 If no address is provided and the message lacks a sender, an error occurs.
 ::
 
+    >>> msg = message_from_string("""\
+    ... Subject: leave
+    ... 
+    ... """)
     >>> results = Results()
-    >>> print(leave.process(mlist, Message(), {}, (), results))
+    >>> print(leave.process(mlist, msg, {}, (), results))
     ContinueProcessing.no
     >>> print(results)
     The results of your email command are provided below.
