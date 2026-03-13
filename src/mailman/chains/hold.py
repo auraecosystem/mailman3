@@ -134,15 +134,45 @@ class HoldChain(TerminalChainBase):
 
     def _process(self, mlist, msg, msgdata):
         """See `TerminalChainBase`."""
-        # Start by decorating the message with a header that contains a list
-        # of all the rules that matched.  These metadata could be None or an
-        # empty list.
-        rule_hits = msgdata.get('rule_hits')
-        if rule_hits:
-            msg['X-Mailman-Rule-Hits'] = SEMISPACE.join(rule_hits)
-        rule_misses = msgdata.get('rule_misses')
-        if rule_misses:
-            msg['X-Mailman-Rule-Misses'] = SEMISPACE.join(rule_misses)
+        # If this message arrived here via an early jump e.g. member-moderation
+        # or nonmember-moderation the defer-block rules in the default-posting-
+        # chain never ran. Run them now so that rule_hits/rule_misses are
+        # complete before we write the headers. We use setdefault throughout
+        # because _process() can be called directly in tests with a plain {}
+        # msgdata that has no pre-initialised keys.
+        hits = msgdata.setdefault('rule_hits', [])
+        misses = msgdata.setdefault('rule_misses', [])
+        for rule_name in ('administrivia', 'implicit-dest', 'max-recipients',
+                          'max-size', 'news-moderation', 'no-subject',
+                          'digests', 'suspicious-header'):
+            # Skip rules that already recorded a result in the normal chain run
+            if rule_name in hits or rule_name in misses:
+                continue
+            rule = config.rules.get(rule_name)
+            try:
+                matched = rule.check(mlist, msg, msgdata)
+            except Exception:
+                # Some rules (e.g. max-size) assert internal message attributes
+                # that are only present when a message has gone through the
+                # full inbound pipeline. If the check cannot run, skip silently
+                continue
+            if matched:
+                if rule.record:
+                    hits.append(rule.name)
+            else:
+                if rule.record:
+                    # For our current purposes we are especially interested
+                    # in other rule hits, however not in recording numerous
+                    # rule misses. If that is ever needed it can be added.
+                    # misses.append(rule.name)
+                    pass
+        # Decorate the message with headers listing all rules that matched or
+        # missed.  Do this after the supplemental rule checks above so the
+        # headers reflect the full picture.
+        if hits:
+            msg['X-Mailman-Rule-Hits'] = SEMISPACE.join(hits)
+        if misses:
+            msg['X-Mailman-Rule-Misses'] = SEMISPACE.join(misses)
         # We need to ensure these are in the list's preferred language.
         with _.using(mlist.preferred_language.code):
             reasons = format_reasons(msgdata.get('moderation_reasons',

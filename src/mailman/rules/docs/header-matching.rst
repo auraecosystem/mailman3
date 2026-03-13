@@ -44,7 +44,8 @@ Helper Function to help with printing rule hits and misses.
     ...         print('Rule hits:')
     ...         for rule_name in hits:
     ...             rule = config.rules[rule_name]
-    ...             print('    {}: {}'.format(rule.header, rule.pattern))
+    ...             if hasattr(rule, 'header'):
+    ...                 print('    {}: {}'.format(rule.header, rule.pattern))
     ...     misses = msgdata.get('rule_misses', [])
     ...     if len(misses) == 0:
     ...         print('No rules missed')
@@ -52,7 +53,8 @@ Helper Function to help with printing rule hits and misses.
     ...         print('Rule misses:')
     ...         for rule_name in misses:
     ...             rule = config.rules[rule_name]
-    ...             print('    {}: {}'.format(rule.header, rule.pattern))
+    ...             if hasattr(rule, 'header'):
+    ...                 print('    {}: {}'.format(rule.header, rule.pattern))
 
 By looking at the message metadata after chain processing, we can see that
 none of the rules matched.
