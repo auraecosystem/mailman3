@@ -186,7 +186,7 @@ class Leave:
     description = _("""Leave this mailing list.
 
 You can use the 'address' option to request unsubscription
-of an address other than the sender of the command. 
+of an address other than the sender of the command.
 You may be asked to confirm your request.""")
     short_description = _('Leave this mailing list.')
 
@@ -202,9 +202,7 @@ You may be asked to confirm your request.""")
                 return ContinueProcessing.no
             target_address = parts[1]
         # Use the provided address, or fallback to the sender
-        # Use the provided address, or fallback to the sender
         email = target_address or msg.sender
-        
         if not email:
             print(
                 _('${self.name}: No valid email address found to unsubscribe'),
@@ -217,16 +215,19 @@ You may be asked to confirm your request.""")
                   file=results)
             results.send_response = True
             return ContinueProcessing.no
-        # The address that the -leave command was sent from, must be verified.
-        # Otherwise you could link a bogus address to anyone's account, and
-        # then send a leave command from that address.
-        if user_manager.get_address(email).verified_on is None:
-            print(_('Invalid or unverified email address: ${email}'),
+        # The address that the -leave command was sent from must be verified.
+        sender = msg.sender
+        sender_address = user_manager.get_address(sender)
+        if sender_address is None or sender_address.verified_on is None:
+            print(_('Invalid or unverified email address: ${sender}'),
                   file=results)
             results.send_response = True
-            return ContinueProcessing.no
+            return ContinueProcessing.no   
         already_left = msgdata.setdefault('leaves', set())
         for user_address in user.addresses:
+            # If a specific address was requested, ignore the other addresses.
+            if target_address and user_address.email != target_address:
+                continue
             # Only recognize verified addresses.
             if user_address.verified_on is None:
                 continue
