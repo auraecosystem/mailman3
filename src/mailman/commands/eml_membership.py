@@ -185,14 +185,14 @@ class Leave:
     argument_description = '[address=user@example.com]'
     description = _("""Leave this mailing list.
 
-You can use the 'address' option to request unsubscription of an address
-other than the sender of the command. You may be asked to confirm your request.""")
+You can use the 'address' option to request unsubscription
+of an address other than the sender of the command. 
+You may be asked to confirm your request.""")
     short_description = _('Leave this mailing list.')
 
     def process(self, mlist, msg, msgdata, arguments, results):
         """See `IEmailCommand`."""
-        
-        #parse the arguments to look for 'address='
+        # Parse the arguments to look for 'address='
         target_address = None
         for argument in arguments:
             parts = argument.split('=', 1)
@@ -201,8 +201,8 @@ other than the sender of the command. You may be asked to confirm your request."
                       file=results)
                 return ContinueProcessing.no
             target_address = parts[1]
-
-        #use the provided address, or fallback to the sender
+        # Use the provided address, or fallback to the sender
+        # Use the provided address, or fallback to the sender
         email = target_address or msg.sender
         
         if not email:
