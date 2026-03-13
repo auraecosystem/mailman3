@@ -362,3 +362,65 @@ Now Bart is now a member of the mailing list.
     >>> print(mlist.members.get_member('bart@example.com'))
     <Member: Bart Person <bart@example.com>
              on alpha@example.com as MemberRole.member>
+
+Unsubscribing a different address
+=================================
+
+Bart can specify a different email address to unsubscribe by passing the
+``address=`` argument. This is particularly useful for users managing
+plus-addressing or forwarded accounts.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-leave@example.com
+    ... Subject: leave address=different-target@example.com
+    ...
+    ... """)
+
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=different-target@example.com',), 
+    ...                     results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    No registered user for email address: different-target@example.com
+    <BLANKLINE>
+
+Once Bart registers and verifies this alternative address, he can use the
+``address=`` argument to unsubscribe it, even while emailing from his
+primary account. First, let's link, verify, and subscribe that address.
+::
+
+    >>> bart = getUtility(IUserManager).get_user('bart@example.com')
+    >>> alt_address = bart.register('different-target@example.com')
+    >>> alt_address.verified_on = now()
+    >>> _ = mlist.subscribe(alt_address)
+
+Now Bart sends the exact same leave command as before.
+::
+
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=different-target@example.com',), 
+    ...                     results))
+    ContinueProcessing.yes
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    Bart Person <different-target@example.com> left alpha@example.com
+    <BLANKLINE>
+
+The alternative address has been successfully removed from the mailing list, 
+while his primary address remains untouched.
+::
+
+    >>> print(mlist.members.get_member('different-target@example.com'))
+    None
+    >>> print(mlist.members.get_member('bart@example.com'))
+    <Member: Bart Person <bart@example.com>
+             on alpha@example.com as MemberRole.member>

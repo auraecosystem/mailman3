@@ -182,15 +182,29 @@ class Leave:
     """The email 'leave' command."""
 
     name = 'leave'
-    argument_description = ''
+    argument_description = '[address=user@example.com]'
     description = _("""Leave this mailing list.
 
-You may be asked to confirm your request.""")
+You can use the 'address' option to request unsubscription of an address
+other than the sender of the command. You may be asked to confirm your request.""")
     short_description = _('Leave this mailing list.')
 
     def process(self, mlist, msg, msgdata, arguments, results):
         """See `IEmailCommand`."""
-        email = msg.sender
+        
+        #parse the arguments to look for 'address='
+        target_address = None
+        for argument in arguments:
+            parts = argument.split('=', 1)
+            if len(parts) != 2 or parts[0] != 'address':
+                print(self.name, _('bad argument: ${argument}'),
+                      file=results)
+                return ContinueProcessing.no
+            target_address = parts[1]
+
+        #use the provided address, or fallback to the sender
+        email = target_address or msg.sender
+        
         if not email:
             print(
                 _('${self.name}: No valid email address found to unsubscribe'),
