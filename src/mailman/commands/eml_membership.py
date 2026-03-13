@@ -222,7 +222,7 @@ You may be asked to confirm your request.""")
             print(_('Invalid or unverified email address: ${sender}'),
                   file=results)
             results.send_response = True
-            return ContinueProcessing.no   
+            return ContinueProcessing.no
         already_left = msgdata.setdefault('leaves', set())
         for user_address in user.addresses:
             # If a specific address was requested, ignore the other addresses.
