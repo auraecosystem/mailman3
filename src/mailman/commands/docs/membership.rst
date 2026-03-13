@@ -469,15 +469,15 @@ directly to Crispin.
 
     >>> items = get_queue_messages('virgin')
     >>> len(items)
-    1
-    >>> print(items[0].msg['to'])
+    2
+    >>> print(items[1].msg['to'])
     crispin@example.com
 
 Crispin receives the email, extracts the token, and replies to confirm his
 new subscription.
 ::
 
-    >>> token = extract_token(items[0].msg)
+    >>> token = extract_token(items[1].msg)
     >>> msg = message_from_string("""\
     ... From: crispin@example.com
     ... To: alpha-confirm+{token}@example.com
