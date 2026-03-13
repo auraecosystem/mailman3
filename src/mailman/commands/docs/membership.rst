@@ -232,19 +232,31 @@ list.  ``unsubscribe`` is an alias for ``leave``.
     of an address other than the sender of the command. 
     You may be asked to confirm your request.
 
-If no address is provided and the message lacks a sender, an error occurs.
+If an invalid argument is provided to the leave command, an error occurs.
 ::
 
-    >>> results = Results()
-    >>> print(leave.process(mlist, Message(), {}, (), results))
+    >>> temp_results = Results()
+    >>> print(leave.process(mlist, msg, {}, ('badarg',), temp_results))
     ContinueProcessing.no
-    >>> print(results)
+    >>> print(temp_results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    leave bad argument: badarg
+    <BLANKLINE>
+
+If no address is provided and the message lacks a sender, an error also occurs.
+::
+
+    >>> temp_results = Results()
+    >>> print(leave.process(mlist, Message(), {}, (), temp_results))
+    ContinueProcessing.no
+    >>> print(temp_results)
     The results of your email command are provided below.
     <BLANKLINE>
     leave: No valid email address found to unsubscribe
     <BLANKLINE>
 
-Bart is a member of the ``baker@example.com`` mailing list, when she decides
+Anne is a member of the ``baker@example.com`` mailing list, when she decides
 to leave it.  Because the mailing list allows for *open* unsubscriptions
 (i.e. no confirmation is needed), when she sends a message to the ``-leave``
 address for the list, she is immediately removed.
