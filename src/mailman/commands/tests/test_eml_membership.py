@@ -76,21 +76,21 @@ class TestLeave(unittest.TestCase):
             str(results).splitlines()[-1],
             'No registered user for email address: anne@example.com')
 
-    def test_confirm_leave_secondary_address(self):
-        # Try to unsubscribe from a user's secondary address.  The
-        # confirmation should be sent to that address.
+    def test_confirm_leave_sender_address(self):
+        # Try to unsubscribe from a sender address that is subscribed.  The
+        # confirmation should be sent to that sender address.
         self._mlist.unsubscription_policy = SubscriptionPolicy.confirm
         anne = getUtility(IUserManager).create_user('anne@example.com')
-        primary = set_preferred(anne)
-        secondary = anne.register('bart@example.com')
-        secondary.verified_on = primary.verified_on
-        ISubscriptionManager(self._mlist).register(primary, pre_verified=True,
-                                                   pre_confirmed=True,
-                                                   pre_approved=True)
-        ISubscriptionManager(self._mlist).register(secondary,
-                                                   pre_verified=True,
-                                                   pre_confirmed=True,
-                                                   pre_approved=True)
+        subscribed_address = set_preferred(anne)
+        self.assertIsNotNone(subscribed_address.verified_on)
+        sender_address = anne.register('bart@example.com')
+        sender_address.verified_on = subscribed_address.verified_on
+        ISubscriptionManager(self._mlist).register(
+            subscribed_address, pre_verified=True,
+            pre_confirmed=True, pre_approved=True)
+        ISubscriptionManager(self._mlist).register(
+            sender_address, pre_verified=True,
+            pre_confirmed=True, pre_approved=True)
         get_queue_messages('virgin')
         # Initiate an unsubscription.
         msg = Message()
@@ -104,17 +104,18 @@ class TestLeave(unittest.TestCase):
         items = get_queue_messages('virgin', expected_count=1)
         self.assertEqual(items[0].msg['to'], 'bart@example.com')
 
-    def test_confirm_leave_secondary_not_a_member(self):
-        # Try to unsubscribe from a secondary address that is not subscribed,
-        # while the primary address is subscribed.
+    def test_confirm_leave_sender_not_a_member(self):
+        # Try to unsubscribe from a sender address that is not subscribed,
+        # while another linked address is subscribed.
         self._mlist.unsubscription_policy = SubscriptionPolicy.confirm
         anne = getUtility(IUserManager).create_user('anne@example.com')
-        primary = set_preferred(anne)
-        secondary = anne.register('bart@example.com')
-        secondary.verified_on = primary.verified_on
-        ISubscriptionManager(self._mlist).register(primary, pre_verified=True,
-                                                   pre_confirmed=True,
-                                                   pre_approved=True)
+        subscribed_address = set_preferred(anne)
+        self.assertIsNotNone(subscribed_address.verified_on)
+        sender_address = anne.register('bart@example.com')
+        sender_address.verified_on = subscribed_address.verified_on
+        ISubscriptionManager(self._mlist).register(
+            subscribed_address, pre_verified=True,
+            pre_confirmed=True, pre_approved=True)
         get_queue_messages('virgin')
         # Initiate an unsubscription.
         msg = Message()

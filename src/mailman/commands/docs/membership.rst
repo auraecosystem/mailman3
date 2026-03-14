@@ -253,7 +253,7 @@ Anne is no longer a member of the mailing list.
     None
 
 Anne can send leave requests from a registered, linked, and validated
-secondary address, but that address must itself be subscribed.
+address, but the sender address must itself be subscribed.
 ::
 
     >>> from mailman.interfaces.usermanager import IUserManager

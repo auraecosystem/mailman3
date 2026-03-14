@@ -56,8 +56,8 @@ Bugs fixed
 * Unfold address containing headers before parsing in implicit_dest.
   (:issue:`1229`)
 * The ``leave`` email command now acts on the sender address only, so a leave
-  request from a secondary subscribed address no longer unsubscribes the
-  primary address.  (:issue:`1259`)
+  request no longer unsubscribes a different subscribed address for the same
+  user.  (:issue:`1259`)
 * User-facing ``UserNotification`` messages now use the list owner address in
   the visible ``From`` header.
   (:issue:`1260`)
