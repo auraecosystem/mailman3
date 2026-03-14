@@ -384,7 +384,7 @@ class TestTemplateErrorMessages(unittest.TestCase):
                 self.assertEqual(call_args[1], 'list:user:notice:welcome')
                 self.assertEqual(call_args[2], 'test.example.com')
                 self.assertEqual(call_args[4], 500)
-    
+
     def test_other_http_error(self):
         # Other HTTP errors logs a generic error message
         mock_response = mock.Mock()
