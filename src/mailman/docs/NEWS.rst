@@ -61,6 +61,9 @@ Bugs fixed
   versus at the list level. (:issue:`705`)
 * Allow configuration of LMTP message size limit via the variable
   ``lmtp_max_size`` in config section ``mta``.
+* The ``ArchivePolicy`` enum now raises a ``NotABooleanError`` when evaluated
+  in a boolean context, preventing silent logical errors when using an
+  implicit truthiness check.  (:issue:`1122`)
 
 New Features
 ------------
