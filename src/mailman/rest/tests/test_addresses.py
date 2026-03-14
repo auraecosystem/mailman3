@@ -534,6 +534,59 @@ class TestAddresses(unittest.TestCase):
         self.assertEqual(json['display_name'], 'Anne P. Person')
 
 
+class TestDeletePreferredAddress(unittest.TestCase):
+    """Deleting an address that is a user's preferred address must also
+    clean up preferred-address memberships."""
+
+    layer = RESTLayer
+
+    def setUp(self):
+        with transaction():
+            self._mlist = create_list('test@example.com')
+            self._mlist.send_welcome_message = False
+            self._mlist.send_goodbye_message = False
+            self._mlist.admin_notify_mchanges = False
+
+    def test_delete_preferred_address_unsubscribes_members(self):
+        # Deleting an address that is the user's preferred address must
+        # also unsubscribe memberships that are subscribed via preferred
+        # address, rather than leaving them dangling.
+        # Without the fix, the membership record is orphaned (invisible
+        # to roster queries due to an INNER JOIN on preferred_address),
+        # but setting a new preferred address "resurrects" the orphan.
+        user_manager = getUtility(IUserManager)
+        with transaction():
+            anne = user_manager.create_user('anne@example.com', 'Anne Person')
+            addr = anne.addresses[0]
+            addr.verified_on = now()
+            anne.preferred_address = addr
+            # Link a second address so we can restore preferred after delete.
+            new_addr = user_manager.create_address('anne2@example.com')
+            new_addr.verified_on = now()
+            anne.link(new_addr)
+            self._mlist.subscribe(anne)
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 1)
+        # Delete the preferred address entirely.
+        json, response = call_api(
+            'http://localhost:9001/3.0/addresses/anne@example.com',
+            method='DELETE')
+        self.assertEqual(response.status_code, 204)
+        # Set the second address as the new preferred address.
+        call_api(
+            'http://localhost:9001/3.0/users'
+            '/anne2@example.com/preferred_address',
+            dict(email='anne2@example.com'))
+        # Without the fix the orphaned membership would be visible again
+        # (total_size == 1).  With the fix it was properly unsubscribed.
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 0)
+
+
 class TestAPI31Addresses(unittest.TestCase):
     """UUIDs are represented as hex instead of int in API 3.1
 

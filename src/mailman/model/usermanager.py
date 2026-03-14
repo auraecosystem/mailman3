@@ -125,9 +125,21 @@ class UserManager:
         # If there's a user controlling this address, it has to first be
         # unlinked before the address can be deleted.
         if address.user:
-            address.user.unlink(address)
-        # Remove memberships.
-        for membership in store.query(Member).filter_by(address_id=address.id):
+            user = address.user
+            # When the deleted address is the user's preferred address,
+            # preferred-address memberships (address_id IS NULL) must be
+            # cleaned up.  Do this before unlink() so that unsubscribe()
+            # can still resolve the address for logging.
+            if (user.preferred_address is not None
+                    and user.preferred_address.id == address.id):
+                for membership in store.query(Member).filter(
+                        Member.user_id == user.id,
+                        Member.address_id.is_(None)):
+                    membership.unsubscribe()
+            user.unlink(address)
+        # Remove explicit-address memberships.
+        for membership in store.query(Member).filter_by(
+                address_id=address.id):
             membership.unsubscribe()
         # Remove auto-response records.
         store.query(AutoResponseRecord).filter_by(address=address).delete()

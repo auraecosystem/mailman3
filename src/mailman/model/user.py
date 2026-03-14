@@ -125,6 +125,9 @@ class User(Model):
         """See `IUser`."""
         if address.user is None or address.user is not self:
             raise AddressNotLinkedError(address)
+        if self._preferred_address is not None \
+                and self._preferred_address.id == address.id:
+            self._preferred_address = None
         address.user = None
 
     @property

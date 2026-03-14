@@ -144,6 +144,29 @@ class TestMember(unittest.TestCase):
         self.assertIsNone(cris_member.moderation_action)
         self.assertIsNone(dana_member.moderation_action)
 
+    def test_unlink_clears_preferred_address(self):
+        # Unlinking the preferred address from a user must also clear the
+        # preferred_address pointer so it doesn't become a stale reference.
+        anne = self._usermanager.create_user('anne@example.com')
+        set_preferred(anne)
+        address = anne.preferred_address
+        self.assertIsNotNone(address)
+        anne.unlink(address)
+        self.assertIsNone(anne.preferred_address)
+
+    def test_delete_address_unsubscribes_preferred_members(self):
+        # Deleting the address that is a user's preferred address must also
+        # unsubscribe memberships that were subscribed via preferred address.
+        self._mlist.send_welcome_message = False
+        self._mlist.admin_notify_mchanges = False
+        anne = self._usermanager.create_user('anne@example.com')
+        set_preferred(anne)
+        self._mlist.subscribe(anne)
+        self.assertEqual(len(list(self._mlist.members.members)), 1)
+        address = anne.preferred_address
+        self._usermanager.delete_address(address)
+        self.assertEqual(len(list(self._mlist.members.members)), 0)
+
     def test_subscriptin_mode(self):
         # Test subscription mode reflects if a user is subscribed or an address
         # is.

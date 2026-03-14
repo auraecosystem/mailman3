@@ -22,6 +22,7 @@ from mailman.interfaces.address import (
     ExistingAddressError,
     InvalidEmailAddressError,
 )
+from mailman.interfaces.member import SubscriptionMode
 from mailman.interfaces.user import UnverifiedAddressError
 from mailman.interfaces.usermanager import IUserManager
 from mailman.rest.helpers import (
@@ -128,6 +129,9 @@ class PreferredAddress(_AddressBase):
         if self._address is None:
             not_found(response)
         else:
+            for member in list(self._user.memberships.members):
+                if member.subscription_mode == SubscriptionMode.as_user:
+                    member.unsubscribe()
             del self._user.preferred_address
             no_content(response)
 
