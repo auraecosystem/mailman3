@@ -384,6 +384,26 @@ class TestTemplateErrorMessages(unittest.TestCase):
                 self.assertEqual(call_args[1], 'list:user:notice:welcome')
                 self.assertEqual(call_args[2], 'test.example.com')
                 self.assertEqual(call_args[4], 500)
+    
+    def test_other_http_error(self):
+        # Other HTTP errors logs a generic error message
+        mock_response = mock.Mock()
+        mock_response.status_code = 400
+        error = HTTPError()
+        error.response = mock_response
+
+        with mock.patch('mailman.model.template.protocols.get',
+                        side_effect=error):
+            with mock.patch('mailman.model.template.log') as mock_log:
+                with self.assertRaises(HTTPError):
+                    self._templatemgr.get(
+                        'list:user:notice:welcome', 'test.example.com')
+                mock_log.error.assert_called_once()
+                call_args = mock_log.error.call_args[0]
+                self.assertIn('HTTP error', call_args[0])
+                self.assertEqual(call_args[1], 400)
+                self.assertEqual(call_args[2], 'list:user:notice:welcome')
+                self.assertEqual(call_args[3], 'test.example.com')
 
     def test_connection_error(self):
         # ConnectionError logs connectivity issue messages
