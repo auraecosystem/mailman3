@@ -31,7 +31,7 @@ from public import public
 
 
 _NO_DB_COMMANDS = frozenset({
-    'start', 'stop', 'restart', 'reopen', 'status', 'help',
+    'stop', 'reopen', 'status', 'help', 'info',
 })
 
 
@@ -69,8 +69,9 @@ class Subcommands(click.MultiCommand):
     def invoke(self, ctx):
         args = ctx.protected_args + ctx.args
         cmd_name = args[0] if args else None
-        if cmd_name not in _NO_DB_COMMANDS and config.db is None:
-            initialize_2()                          # pragma: nocover
+        skip_db = cmd_name in _NO_DB_COMMANDS
+        if config.db is None:
+            initialize_2(skip_db=skip_db)           # pragma: nocover
             initialize_3()                          # pragma: nocover
         if config.db is not None:
             with transaction():

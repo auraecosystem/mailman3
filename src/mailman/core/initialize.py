@@ -152,7 +152,8 @@ def run_plugin_pre_hook(config):
 
 
 @public
-def initialize_2(debug=False, propagate_logs=None, testing=False):
+def initialize_2(debug=False, propagate_logs=None, testing=False,
+                 skip_db=False):
     """Second initialization step.
 
     * Database
@@ -167,6 +168,9 @@ def initialize_2(debug=False, propagate_logs=None, testing=False):
     :type debug: boolean
     :param propagate_logs: Should the log output propagate to stderr?
     :type propagate_logs: boolean or None
+    :param skip_db: Skip database initialization.  Use for commands that
+        do not require database access.
+    :type skip_db: boolean
     """
     # Create the queue and log directories if they don't already exist.
     mailman.core.logging.initialize(propagate_logs)
@@ -181,10 +185,11 @@ def initialize_2(debug=False, propagate_logs=None, testing=False):
             'The [mailman]pre_hook configuration value has been replaced '
             "by the plugins infrastructure, and won't be called.")
     run_plugin_pre_hook(config)
-    # Instantiate the database class, ensure that it's of the right type, and
-    # initialize it.  Then stash the object on our configuration object.
-    utility_name = ('testing' if testing else 'production')
-    config.db = getUtility(IDatabaseFactory, utility_name).create()
+    if not skip_db:
+        # Instantiate the database class, ensure it's of the right type,
+        # and initialize it.  Stash the object on our configuration object.
+        utility_name = ('testing' if testing else 'production')
+        config.db = getUtility(IDatabaseFactory, utility_name).create()
     # Initialize the rules and chains.  Do the imports here so as to avoid
     # circular imports.
     from mailman.app.commands import initialize as initialize_commands
