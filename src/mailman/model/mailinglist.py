@@ -214,6 +214,7 @@ class MailingList(Model):
     scrub_nondigest = Column(Boolean)
     send_goodbye_message = Column(Boolean)
     send_welcome_message = Column(Boolean)
+    send_owner_emails_to_moderators = Column(Boolean)
     subject_prefix = Column(SAUnicode4Byte)
     subscription_policy = Column(Enum(SubscriptionPolicy))
     topics = Column(PickleType)

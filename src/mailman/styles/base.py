@@ -228,6 +228,7 @@ class Announcement:
         mlist.allow_list_posts = False
         mlist.send_welcome_message = True
         mlist.send_goodbye_message = True
+        mlist.send_owner_emails_to_moderators = True
         mlist.anonymous_list = False
 
 
@@ -241,6 +242,7 @@ class Discussion:
         mlist.allow_list_posts = True
         mlist.send_welcome_message = True
         mlist.send_goodbye_message = True
+        mlist.send_owner_emails_to_moderators = True
         mlist.anonymous_list = False
 
 

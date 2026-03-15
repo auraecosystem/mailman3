@@ -753,6 +753,10 @@ class IMailingList(Interface):
     send_goodbye_message = Attribute(
         """Flag indicating whether a goodbye message should be sent.""")
 
+    send_owner_emails_to_moderators = Attribute(
+        """Flag indicating whether emails to the list-owner alias should also
+        be routed to the list moderators.""")
+
     # Usenet gateway.
 
     gateway_to_mail = Attribute(

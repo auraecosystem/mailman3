@@ -202,3 +202,22 @@ To: test-owner@example.com
         self._process(self._mlist, self._msg, msgdata)
         self.assertEqual(msgdata['recipients'],
                          set(('siteadmin@example.com',)))
+
+    def test_owner_recipients_excludes_moderators(self):
+        # When send_owner_emails_to_moderators is False, mods are excluded.
+        self._mlist.send_owner_emails_to_moderators = False
+        # We already have cris and dave as owners from setUp().
+        # Adding a moderator.
+        mod = self._manager.create_address('mod@example.com')
+        self._mlist.subscribe(mod, MemberRole.moderator)
+        msgdata = {}
+        self._process(self._mlist, self._msg, msgdata)
+        # Only the owners should be in the recipients list, not mod.
+        self.assertEqual(msgdata['recipients'], set(('cris@example.com',
+                                                     'dave@example.com')))
+
+    def test_announcement_style_sets_moderator_flag(self):
+        # Ensure the announcement style applies the moderator flag.
+        from mailman.styles.base import Announcement
+        Announcement().apply(self._mlist)
+        self.assertTrue(self._mlist.send_owner_emails_to_moderators)

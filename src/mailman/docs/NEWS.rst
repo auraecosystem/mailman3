@@ -64,6 +64,9 @@ Bugs fixed
 
 New Features
 ------------
+* There is a new ``send_owner_emails_to_moderators`` mailing list setting
+  which allows administrators to prevent emails sent to the ``-owner`` alias
+  from being distributed to moderators. (:issue:`1226`)
 * A member's delivery_status is now available via REST.  (:issue:`1184`)
 * Subscribe and unsubscribe events are now logged.  (:issue:`1143`)
 * There is a new ``probe_add_dsn`` setting in the ``mta`` section of
