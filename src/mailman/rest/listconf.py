@@ -258,6 +258,7 @@ ATTRIBUTES = dict(
     respond_to_post_requests=GetterSetter(as_boolean),
     send_goodbye_message=GetterSetter(as_boolean),
     send_welcome_message=GetterSetter(as_boolean),
+    send_owner_emails_to_moderators=GetterSetter(as_boolean),
     subject_prefix=GetterSetter(str),
     subscription_policy=GetterSetter(enum_validator(SubscriptionPolicy)),
     unsubscription_policy=GetterSetter(enum_validator(SubscriptionPolicy)),
