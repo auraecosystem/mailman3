@@ -61,6 +61,9 @@ Bugs fixed
   versus at the list level. (:issue:`705`)
 * Allow configuration of LMTP message size limit via the variable
   ``lmtp_max_size`` in config section ``mta``.
+* Failure to fetch a template from Postorius now logs a specific, actionable
+  error message indicating the template name, context, URL, and likely cause
+  (e.g. connection refused, timeout, HTTP 403/5xx).  (:issue:`941`)
 
 New Features
 ------------
