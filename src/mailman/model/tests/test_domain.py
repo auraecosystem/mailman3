@@ -17,6 +17,9 @@
 
 """Test domains."""
 
+import os
+import shutil
+import tempfile
 import unittest
 
 from sqlalchemy.exc import IntegrityError
@@ -32,6 +35,7 @@ from mailman.interfaces.domain import (DomainCreatedEvent,
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.domain import Domain
+from mailman.mta.postfix import LMTP
 from mailman.testing.helpers import event_subscribers
 from mailman.testing.layers import ConfigLayer
 
@@ -232,11 +236,6 @@ class TestDomainLifecycleEvents(unittest.TestCase):
         # Domain deletion triggers remove_list() which runs MTA lifecycle
         # hooks. Verify Postfix transport maps are updated, removing entries
         # for the deleted domain's lists (issue #388).
-        import os
-        import shutil
-        import tempfile
-        from mailman.mta.postfix import LMTP
-
         tempdir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tempdir)
         postfix = LMTP()
