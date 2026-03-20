@@ -24,13 +24,11 @@ from zope.component import getUtility
 
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import dbconnection, transaction
-from mailman.interfaces.domain import (
-    DomainCreatedEvent,
-    DomainCreatingEvent,
-    DomainDeletedEvent,
-    DomainDeletingEvent,
-    IDomainManager,
-)
+from mailman.interfaces.domain import (DomainCreatedEvent,
+                                       DomainCreatingEvent,
+                                       DomainDeletedEvent,
+                                       DomainDeletingEvent,
+                                       IDomainManager)
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.domain import Domain
