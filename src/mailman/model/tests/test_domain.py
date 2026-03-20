@@ -19,6 +19,9 @@
 
 import unittest
 
+from sqlalchemy.exc import IntegrityError
+from zope.component import getUtility
+
 from mailman.app.lifecycle import create_list
 from mailman.database.transaction import dbconnection, transaction
 from mailman.interfaces.domain import (
@@ -33,8 +36,6 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.model.domain import Domain
 from mailman.testing.helpers import event_subscribers
 from mailman.testing.layers import ConfigLayer
-from sqlalchemy.exc import IntegrityError
-from zope.component import getUtility
 
 
 class TestDomainManager(unittest.TestCase):
