@@ -389,6 +389,48 @@ Now Bart is now a member of the mailing list.
     <Member: Bart Person <bart@example.com>
              on alpha@example.com as MemberRole.member>
 
+Users can also unsubscribe an address that contains an equals sign (like VERP addresses), ensuring the parser splits the argument correctly.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-leave@example.com
+    ... Subject: leave address=localpart=adomain.net@bdomain.com
+    ...
+    ... """)
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=localpart=adomain.net@bdomain.com',), 
+    ...                     results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    No registered user for email address: localpart=adomain.net@bdomain.com
+    <BLANKLINE>
+
+Similarly, users can unsubscribe using exceptionally long plus-addresses.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-leave@example.com
+    ... Subject: leave address=localpart+0123456789abcdef0123456789abcdef01234567@domain.com
+    ...
+    ... """)
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=localpart+0123456789abcdef0123456789abcdef01234567@domain.com',), 
+    ...                     results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    No registered user for email address: localpart+0123456789abcdef0123456789abcdef01234567@domain.com
+    <BLANKLINE>
+
 Unsubscribing a different address
 =================================
 
