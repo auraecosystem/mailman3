@@ -18,7 +18,7 @@ Bugs fixed
 ----------
 * Domain deletion now triggers MTA transport map cleanup via remove_list(),
   ensuring Postfix transport files are updated correctly when a domain is
-  deleted (MR !XXX, issue #388).
+  deleted (MR !1458, issue #388).
 
 3.3.11
 ======
