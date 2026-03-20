@@ -230,13 +230,76 @@ class TestDomainLifecycleEvents(unittest.TestCase):
         self.assertEqual(listmanager.get('ewe@example.com'), ewe)
         self.assertEqual(listmanager.get('fly@example.com'), fly)
 
-    def test_domain_deletion_uses_remove_list_lifecycle_hook(self):
-        # Domain deletion should use remove_list() so MTA-specific list
-        # deletion hooks are executed (e.g. Postfix map regeneration).
-        ant = create_list('ant@example.net')
-        bee = create_list('bee@example.net')
-        with patch('mailman.app.domain.remove_list') as mocked_remove_list:
-            self._domainmanager.remove('example.net')
-        mocked_remove_list.assert_has_calls([call(ant), call(bee)],
-                                            any_order=True)
-        self.assertEqual(mocked_remove_list.call_count, 2)
+    def test_domain_deletion_updates_postfix_transport_maps(self):
+        # Domain deletion triggers remove_list() and MTA cleanup. Verify
+        # Postfix transport maps (postfix_lmtp, postfix_domains) are updated,
+        # removing entries for deleted lists (issue #388).
+        import os
+        import shutil
+        import tempfile
+        from mailman.mta.postfix import LMTP
+        
+        tempdir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tempdir)
+        postfix = LMTP()
+        postfix.transport_file_type = 'regex'  # Match test_aliases.py examples
+        
+        # Create domain and lists
+        domain = self._domainmanager.add('test.example.net')
+        ant = create_list('ant@test.example.net')
+        bee = create_list('bee@test.example.net')
+        
+        # Initial regenerate: files should have entries
+        postfix.regenerate(tempdir)
+        lmtp_path = os.path.join(tempdir, 'postfix_lmtp')
+        domains_path = os.path.join(tempdir, 'postfix_domains')
+        
+        def _strip_header(contents):
+            lines = contents.splitlines()
+            return '\n'.join(lines[7:])
+        
+        with open(lmtp_path) as fp:
+            lmtp_contents = _strip_header(fp.read())
+        expected_lmtp = """\
+# Aliases which are visible only in the @test.example.net domain.
+ant@test.example.net                       lmtp:[127.0.0.1]:9024
+ant-bounces@test.example.net               lmtp:[127.0.0.1]:9024
+ant-confirm@test.example.net               lmtp:[127.0.0.1]:9024
+ant-join@test.example.net                  lmtp:[127.0.0.1]:9024
+ant-leave@test.example.net                 lmtp:[127.0.0.1]:9024
+ant-owner@test.example.net                 lmtp:[127.0.0.1]:9024
+ant-request@test.example.net               lmtp:[127.0.0.1]:9024
+ant-subscribe@test.example.net             lmtp:[127.0.0.1]:9024
+ant-unsubscribe@test.example.net           lmtp:[127.0.0.1]:9024
+
+# Aliases which are visible only in the @test.example.net domain.
+bee@test.example.net                       lmtp:[127.0.0.1]:9024
+bee-bounces@test.example.net               lmtp:[127.0.0.1]:9024
+bee-confirm@test.example.net               lmtp:[127.0.0.1]:9024
+bee-join@test.example.net                  lmtp:[127.0.0.1]:9024
+bee-leave@test.example.net                 lmtp:[127.0.0.1]:9024
+bee-owner@test.example.net                 lmtp:[127.0.0.1]:9024
+bee-request@test.example.net               lmtp:[127.0.0.1]:9024
+bee-subscribe@test.example.net             lmtp:[127.0.0.1]:9024
+bee-unsubscribe@test.example.net           lmtp:[127.0.0.1]:9024
+"""
+        self.assertMultiLineEqual(lmtp_contents, expected_lmtp)
+        
+        with open(domains_path) as fp:
+            domains_contents = _strip_header(fp.read())
+        expected_domains = """/^test\\.example\\.net$/ test.example.net
+"""
+        self.assertMultiLineEqual(domains_contents, expected_domains)
+        
+        # Delete domain -> triggers remove_list() -> MTA regenerate
+        self._domainmanager.remove('test.example.net')
+        
+        # Regenerate again: files should NOT have test.example.net entries
+        postfix.regenerate(tempdir)
+        with open(lmtp_path) as fp:
+            lmtp_contents = _strip_header(fp.read())
+        self.assertNotIn('test.example.net', lmtp_contents)
+        
+        with open(domains_path) as fp:
+            domains_contents = _strip_header(fp.read())
+        self.assertNotIn('test.example.net', domains_contents)
