@@ -100,7 +100,8 @@ when an unexpected error interrupts normal message processing.
 
 Messages in the shunt queue can later be inspected or returned to their
 original queue by a system administrator using the ``mailman unshunt``
-command.
+command. Some errors cannot be recovered by unshunting; such messages
+are moved to the *bad* queue and cannot be automatically unshunted.
 
 
 Rules and chains
