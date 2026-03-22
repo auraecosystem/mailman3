@@ -702,7 +702,7 @@ class TestMembership(unittest.TestCase):
         self.assertEqual(member.delivery_status, DeliveryStatus.by_user)
 
     def test_member_resource_includes_preference_fields(self):
-        """GET /members/{id} response includes resolved preference fields."""
+        """GET /members/{id} includes resolved preference fields."""
         with transaction():
             anne = self._usermanager.create_user('anne@example.com')
             set_preferred(anne)
@@ -715,12 +715,12 @@ class TestMembership(unittest.TestCase):
         self.assertIn('preferred_language', resource)
         self.assertIn('receive_list_copy', resource)
         self.assertIn('receive_own_postings', resource)
-        # preferred_language must be serialized as a string code, not an object.
+        # preferred_language must be serialized as string code, not an object.
         self.assertIsInstance(resource['preferred_language'], str)
         self.assertEqual(resource['preferred_language'], 'en')
 
-    def test_member_resource_preferred_language_falls_back_to_list_default(self):
-        """preferred_language falls back to list language when unset on member."""
+    def test_member_resource_preferred_language_list_fallback(self):
+        """preferred_language falls back to list language when unset."""
         with transaction():
             anne_addr = self._usermanager.create_address('anne@example.com')
             self._mlist.subscribe(anne_addr)
