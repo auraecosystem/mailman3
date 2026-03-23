@@ -499,9 +499,6 @@ class TestListStyles(unittest.TestCase):
         # Remove the variable data.
         json.pop('http_etag')
         self.assertEqual(json, {
-            'style_names': [
-                'legacy-announce', 'legacy-default', 'private-default'
-                ],
             'styles': [
                 {'name': 'legacy-announce',
                  'description': 'Announce only mailing list style.'},

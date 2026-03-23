@@ -523,11 +523,7 @@ class Styles:
         manager = getUtility(IStyleManager)
         styles = [dict(name=style.name, description=style.description)
                   for style in manager.styles]
-        style_names = sorted(style.name for style in manager.styles)
         self._resource = dict(
-            # TODO (maxking): style_name is meant for backwards compatibility
-            # and should be removed in 3.3 release.
-            style_names=style_names,
             styles=styles,
             default=config.styles.default)
 

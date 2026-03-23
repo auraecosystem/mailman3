@@ -94,6 +94,7 @@ New Features
 
 Other
 -----
+* Removed deprecated ``style_name`` attribute. (:issue:`1270`)
 * The subject of uncaught bounce notifications include a list's display name.
   (:issue:`1194`)
 * Documented that the ``mailman remove`` command doesn't remove archives.
