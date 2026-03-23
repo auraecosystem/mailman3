@@ -104,7 +104,7 @@ def conf(ctx, output, section, key):
             if _section_exists(current_section):
                 _print_values_for_section(current_section, output)
     else:
-        raise AssertionError('Unexpected combination of section and key parameters')
+        raise AssertionError('Unexpected combination of section and key')
 
 
 @public
