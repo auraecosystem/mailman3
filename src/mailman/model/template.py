@@ -37,6 +37,7 @@ from mailman.utilities.i18n import find, TemplateNotFoundError
 from mailman.utilities.string import expand
 from public import public
 from requests import HTTPError
+from requests.exceptions import ConnectionError, RequestException, Timeout
 from sqlalchemy import Column, Integer
 from urllib.error import URLError
 from urllib.parse import urlparse
@@ -116,11 +117,69 @@ class TemplateManager:
                 # 404/NotFound errors are interpreted as missing templates,
                 # for which we'll return the default (i.e. the empty string).
                 # All other exceptions get passed up the chain.
-                if error.response.status_code != 404:
+                status_code = error.response.status_code
+
+                if status_code == 404:
+                    log.warning(
+                        'Template not found in Postorius: %s'
+                        '(context: %s, URL: %s).'
+                        'Using default template.',
+                        name, context, actual_uri
+                    )
+                    return ''
+                elif status_code == 403:
+                    log.error(
+                        'Access denied when fetching template: %s'
+                        '(context: %s, URL: %s).'
+                        'Check authentication credentials'
+                        'or Postorius permissions.',
+                        name, context, actual_uri
+                    )
                     raise
-                log.exception('Cannot retrieve template at {} ({})'.format(
-                    actual_uri, auth.get('auth', '<no authorization>')))
-                return ''
+                elif status_code >= 500:
+                    log.error(
+                        'Postorius server error when fetching'
+                        'template: %s (context: %s, URL: %s,'
+                        'status: %d).'
+                        'Check Postorius logs for details.',
+                        name, context, actual_uri, status_code
+                    )
+                    raise
+                else:
+                    log.error(
+                        'HTTP error %d when fetching template: %s'
+                        '(context: %s, URL: %s)',
+                        status_code, name, context, actual_uri
+                    )
+                    raise
+            except ConnectionError as error:
+                log.error(
+                    'Cannot connect to Postorius to fetch'
+                    'template: %s (context: %s, URL: %s).'
+                    'Error: %s. '
+                    'Verify Postorius is running and'
+                    'POSTORIUS_TEMPLATE_BASE_URL is correct.',
+                    name, context, actual_uri, str(error)
+                )
+                raise
+            except Timeout as error:
+                log.error(
+                    'Timeout connecting to Postorius to fetch'
+                    'template: %s (context: %s, URL: %s).'
+                    'Error: %s.'
+                    'Check network connectivity'
+                    'and Postorius performance.',
+                    name, context, actual_uri, str(error)
+                )
+                raise
+            except RequestException as error:
+                log.error(
+                    'Request error when fetching template: %s'
+                    '(context: %s, URL: %s).'
+                    'Error: %s',
+                    name, context, actual_uri, str(error)
+                )
+                raise
             # We don't need to cache mailman: contents since those are already
             # on the file system.  Likewise file:.
             if urlparse(actual_uri).scheme not in ('mailman', 'file'):
@@ -191,7 +250,8 @@ class TemplateLoader:
             try:
                 contents = getUtility(ITemplateManager).get(
                     name, lookup_context, **substitutions)
-            except (HTTPError, URLError):
+            except (HTTPError, URLError, ConnectionError,
+                    Timeout, RequestException):
                 pass
             else:
                 if contents is not None:
