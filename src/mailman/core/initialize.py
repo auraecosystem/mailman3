@@ -225,14 +225,6 @@ def initialize_3():
 
 @public
 def initialize(config_path=None, propagate_logs=None):
-    """
-    Initialize the Mailman core system. 
-    This function sets up the configuration, initializes logging, and prepares the Mailman environment
-    by calling internal initialization steps.
-    
-    :param config_path: Optionl path to the configuration file.
-    :param propagate_logs: Optional flag to control log propogation.
-    """
     initialize_1(config_path)
     initialize_2(propagate_logs=propagate_logs)
     initialize_3()
