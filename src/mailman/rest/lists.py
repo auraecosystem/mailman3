@@ -35,7 +35,9 @@ from mailman.interfaces.mailinglist import IListArchiverSet
 from mailman.interfaces.member import MemberRole
 from mailman.interfaces.styles import IStyleManager
 from mailman.interfaces.subscriptions import ISubscriptionService
+from mailman.model.mailinglist import MailingList
 from mailman.rest.bans import BannedEmails
+from mailman.rest.filtering import build_filters
 from mailman.rest.header_matches import HeaderMatches
 from mailman.rest.helpers import (
     accepted,
@@ -56,6 +58,7 @@ from mailman.rest.members import AMember, MemberCollection
 from mailman.rest.post_moderation import HeldMessages
 from mailman.rest.sub_moderation import SubscriptionRequests
 from mailman.rest.uris import AListURI, AllListURIs
+from mailman.utilities.queries import QuerySequence
 from mailman.rest.validator import (
     enum_validator,
     list_of_strings_validator,
@@ -63,6 +66,7 @@ from mailman.rest.validator import (
     Validator,
 )
 from public import public
+from sqlalchemy import select
 from zope.component import getUtility
 
 
@@ -155,10 +159,28 @@ class _ListBase(CollectionMixin):
 
     def _filter_lists(self, request, **kw):
         """Filter a collection using query parameters."""
-        advertised = request.get_param_as_bool('advertised')
-        if advertised:
-            kw['advertised'] = True
-        return getUtility(IListManager).find(**kw)
+        query_params = request.params or {}
+        # Backward compatibility: plain `?advertised=true` keeps old behavior.
+        advertised_value = query_params.get('advertised')
+        if (advertised_value is not None and
+                isinstance(advertised_value, str) and
+                ':' not in advertised_value):
+            advertised = request.get_param_as_bool('advertised')
+            if advertised:
+                kw['advertised'] = True
+        query = select(MailingList).filter_by(**kw)
+        try:
+            filters = build_filters(
+                MailingList,
+                query_params,
+                ignored_fields=('page', 'count') + tuple(kw.keys()),
+                field_aliases={'list_id': '_list_id'})
+        except ValueError as error:
+            raise BadRequest(str(error))
+        if filters:
+            query = query.filter(*filters)
+        query = query.order_by(MailingList._list_id)
+        return QuerySequence(config.db.store, query)
 
 
 class _ListOfLists(_ListBase):
