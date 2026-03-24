@@ -34,14 +34,16 @@ so that the peer mail server can provide better diagnostics.
     https://datatracker.ietf.org/doc/html/rfc2033
 """
 
-import re
 import email
 import logging
+import re
+import ssl
 
 from aiosmtpd.controller import Controller
 from aiosmtpd.lmtp import LMTP
 from contextlib import suppress
 from email.utils import parseaddr
+from lazr.config import as_boolean
 from mailman.config import config
 from mailman.core.runner import Runner
 from mailman.database.transaction import transactional
@@ -56,7 +58,7 @@ from zope.component import getUtility
 
 
 elog = logging.getLogger('mailman.error')
-qlog = logging.getLogger('mailman.runner')
+qlog = logging.getLogger('mailman')
 slog = logging.getLogger('mailman.smtp')
 
 
@@ -291,11 +293,33 @@ class LMTPHandler:
 
 class LMTPController(Controller):
     def factory(self):
-        server = LMTP(
-            self.handler,
-            ident='GNU Mailman LMTP runner 2.0',
+        lmtp_args = dict(
             data_size_limit=int(config.mta.lmtp_max_size),
         )
+        if as_boolean(config.mta.lmtp_tls):
+            tls_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+            certificate = config.mta.lmtp_certificate
+            if not certificate:
+                raise ValueError(
+                    'lmtp_certificate must be set when lmtp_tls is enabled'
+                )
+            try:
+                tls_context.load_cert_chain(certificate)
+            except Exception:
+                qlog.exception(
+                    'Unable to load LMTP TLS certificate: %s',
+                    certificate,
+                )
+                raise
+            lmtp_args.update(
+                tls_context=tls_context,
+                require_starttls=as_boolean(config.mta.lmtp_tls_required),
+            )
+        server = LMTP(
+            self.handler,
+            **lmtp_args,
+        )
+        server.__ident__ = 'GNU Mailman LMTP runner 2.0'
         return server
 
 

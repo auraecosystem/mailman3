@@ -34,6 +34,7 @@ from mailman.testing.helpers import (
 )
 from mailman.testing.layers import LMTPLayer
 from types import SimpleNamespace
+from unittest import mock
 from zope.component import getUtility
 
 
@@ -484,3 +485,98 @@ Message-ID: <alpha>
         items = get_queue_messages('command', expected_count=1)
         self.assertEqual(items[0].msgdata['listid'],
                          'longer_than_15_bytes.example.com')
+
+
+class TestLMTPTLSFactory(unittest.TestCase):
+    """Test LMTP TLS setup in LMTP controller factory."""
+
+    @mock.patch('mailman.runners.lmtp.LMTP')
+    def test_lmtp_tls_disabled_uses_default_server(self, lmtp_mock):
+        server = mock.Mock()
+        lmtp_mock.return_value = server
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_tls='no',
+                    lmtp_certificate='',
+                    lmtp_tls_required='no',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            controller.factory()
+        kwargs = lmtp_mock.call_args.kwargs
+        self.assertEqual(kwargs['data_size_limit'], 33554432)
+        self.assertNotIn('tls_context', kwargs)
+        self.assertNotIn('require_starttls', kwargs)
+        self.assertEqual(server.__ident__, 'GNU Mailman LMTP runner 2.0')
+
+    @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
+    @mock.patch('mailman.runners.lmtp.LMTP')
+    def test_lmtp_tls_enabled_passes_tls_context(
+            self, lmtp_mock, create_context_mock):
+        tls_context = mock.Mock()
+        server = mock.Mock()
+        lmtp_mock.return_value = server
+        create_context_mock.return_value = tls_context
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_tls='yes',
+                    lmtp_certificate='/tmp/lmtp-cert.pem',
+                    lmtp_tls_required='yes',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            controller.factory()
+        tls_context.load_cert_chain.assert_called_once_with(
+            '/tmp/lmtp-cert.pem',
+        )
+        kwargs = lmtp_mock.call_args.kwargs
+        self.assertEqual(kwargs['data_size_limit'], 33554432)
+        self.assertIs(kwargs['tls_context'], tls_context)
+        self.assertTrue(kwargs['require_starttls'])
+        self.assertEqual(server.__ident__, 'GNU Mailman LMTP runner 2.0')
+
+    @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
+    def test_lmtp_tls_without_certificate_raises(self, create_context_mock):
+        tls_context = mock.Mock()
+        create_context_mock.return_value = tls_context
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_tls='yes',
+                    lmtp_certificate='',
+                    lmtp_tls_required='no',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            with self.assertRaisesRegex(
+                    ValueError,
+                    'lmtp_certificate must be set when lmtp_tls is enabled'):
+                controller.factory()
+        tls_context.load_cert_chain.assert_not_called()
+
+    @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
+    def test_lmtp_tls_invalid_certificate_raises(self, create_context_mock):
+        tls_context = mock.Mock()
+        tls_context.load_cert_chain.side_effect = OSError('bad certificate')
+        create_context_mock.return_value = tls_context
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_tls='yes',
+                    lmtp_certificate='/does/not/exist.pem',
+                    lmtp_tls_required='no',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            with self.assertRaises(OSError):
+                controller.factory()
