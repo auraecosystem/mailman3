@@ -17,6 +17,7 @@
 
 """Test behaviors of the REST API"""
 
+import base64
 import requests
 import unittest
 
@@ -118,3 +119,31 @@ class TestSupportedContentType(unittest.TestCase):
 
     def test_error_response_is_unformly_formatted(self):
         pass
+
+
+class TestConnectionAndAuthBehavior(unittest.TestCase):
+    layer = RESTLayer
+
+    def test_preemptive_basic_auth_does_not_challenge(self):
+        url = 'http://localhost:9001/3.1/system/versions'
+        credentials = '{}:{}'.format(
+            config.webservice.admin_user, config.webservice.admin_pass)
+        auth_header = 'Basic {}'.format(
+            base64.b64encode(credentials.encode('utf-8')).decode('ascii'))
+        response = requests.get(url, headers={'Authorization': auth_header})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('www-authenticate', response.headers)
+
+    def test_keep_alive_is_not_forced_closed(self):
+        url = 'http://localhost:9001/3.1/system/versions'
+        basic_auth = (config.webservice.admin_user,
+                      config.webservice.admin_pass)
+        with requests.Session() as session:
+            first = session.get(url, auth=basic_auth)
+            second = session.get(url, auth=basic_auth)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertNotEqual(
+            first.headers.get('Connection', '').lower(), 'close')
+        self.assertNotEqual(
+            second.headers.get('Connection', '').lower(), 'close')
