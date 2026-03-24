@@ -168,7 +168,8 @@ Body
         self.assertRegex(mark.read(), 'Message <ant> rejected with defects\n'
                          '.*[MissingHeaderBodySeparatorDefect()]')
 
-    def test_defective_message_multiple_recipients_returns_per_recipient_501(self):
+    def test_defective_message_multiple_recipients_returns_per_recipient_501(
+            self):
         with transaction():
             create_list('test2@example.com')
         handler = LMTPHandler()
@@ -192,7 +193,8 @@ Body
         )
         self.assertEqual(response, '\r\n'.join([error_line, error_line]))
 
-    def test_defective_message_mixed_rcpt_only_accepted_get_data_response(self):
+    def test_defective_message_mixed_rcpt_only_accepted_get_data_response(
+            self):
         with transaction():
             create_list('test2@example.com')
         handler = LMTPHandler()
@@ -215,7 +217,10 @@ Body
         rejected = handler._handle_RCPT(
             None, None, envelope, 'notalist@example.com', [])
         self.assertEqual(accepted, '250 Ok')
-        self.assertEqual(rejected, '550 Requested action not taken: mailbox unavailable')
+        self.assertEqual(
+            rejected,
+            '550 Requested action not taken: mailbox unavailable',
+        )
         self.assertEqual(envelope.rcpt_tos, ['test@example.com'])
         response = handler._handle_DATA(None, None, envelope)
         self.assertEqual(
