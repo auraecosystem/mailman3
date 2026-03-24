@@ -24,6 +24,7 @@ from mailman.core.system import system
 from mailman.interfaces.listmanager import IListManager
 from mailman.model.uid import UID
 from mailman.rest.addresses import AllAddresses, AnAddress
+from mailman.rest.batch import Batch
 from mailman.rest.bans import BannedEmail, BannedEmails
 from mailman.rest.domains import ADomain, AllDomains
 from mailman.rest.helpers import (
@@ -194,6 +195,10 @@ class TopLevel:
             if len(segments) > 1:
                 return BadRequest(), []
             return Chains(), []
+        elif segments[0] == 'batch':
+            if len(segments) > 1:
+                return BadRequest(), []
+            return Batch(), []
         else:
             return NotFound(), []
 
