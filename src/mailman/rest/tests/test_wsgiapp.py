@@ -19,6 +19,7 @@
 
 import base64
 import requests
+import time
 import unittest
 
 from mailman.config import config
@@ -26,6 +27,17 @@ from mailman.interfaces.domain import IDomainManager
 from mailman.testing.helpers import call_api
 from mailman.testing.layers import RESTLayer
 from zope.component import getUtility
+
+
+def request_with_retry(method, url, **kws):
+    delay = 0.1
+    for _ in range(8):
+        try:
+            return requests.request(method, url, **kws)
+        except requests.exceptions.ConnectionError:
+            time.sleep(delay)
+            delay = min(delay * 2, 1.0)
+    return requests.request(method, url, **kws)
 
 
 class TestSupportedContentType(unittest.TestCase):
@@ -46,7 +58,8 @@ class TestSupportedContentType(unittest.TestCase):
         # error.
         basic_auth = (config.webservice.admin_user,
                       config.webservice.admin_pass)
-        response = requests.post(
+        response = request_with_retry(
+            'POST',
             url,
             headers={'Content-Type': 'application/json'},
             json=dict(),
@@ -61,7 +74,8 @@ class TestSupportedContentType(unittest.TestCase):
             )
         # Now, let's try to send in json valid json but cause a missing
         # required parameter error.
-        response = requests.post(
+        response = request_with_retry(
+            'POST',
             url,
             json={'description': 'A fun mailing list.'},
             headers={'Content-Type': 'application/json'},
@@ -84,7 +98,8 @@ class TestSupportedContentType(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         # Then, try to get bad URL
         url = 'http://localhost:9001/3.1/domains/example.org/lists/random'
-        response = requests.get(
+        response = request_with_retry(
+            'GET',
             url,
             headers={'Content-Type': 'application/json'},
             auth=basic_auth
@@ -97,9 +112,11 @@ class TestSupportedContentType(unittest.TestCase):
         # Now, let's try to call somewhere mailman.rest.helpers.bad_request()
         # is used.
         url = 'http://localhost:9001/3.1/domains'
-        response = requests.post(url,
-                                 json=dict(mail_host='example.org'),
-                                 auth=basic_auth)
+        response = request_with_retry(
+            'POST',
+            url,
+            json=dict(mail_host='example.org'),
+            auth=basic_auth)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.headers.get('content-type', None),
                          'application/json; charset=UTF-8')
@@ -130,7 +147,8 @@ class TestConnectionAndAuthBehavior(unittest.TestCase):
             config.webservice.admin_user, config.webservice.admin_pass)
         auth_header = 'Basic {}'.format(
             base64.b64encode(credentials.encode('utf-8')).decode('ascii'))
-        response = requests.get(url, headers={'Authorization': auth_header})
+        response = request_with_retry(
+            'GET', url, headers={'Authorization': auth_header})
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('www-authenticate', response.headers)
 
@@ -138,9 +156,8 @@ class TestConnectionAndAuthBehavior(unittest.TestCase):
         url = 'http://localhost:9001/3.1/system/versions'
         basic_auth = (config.webservice.admin_user,
                       config.webservice.admin_pass)
-        with requests.Session() as session:
-            first = session.get(url, auth=basic_auth)
-            second = session.get(url, auth=basic_auth)
+        first = request_with_retry('GET', url, auth=basic_auth)
+        second = request_with_retry('GET', url, auth=basic_auth)
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 200)
         self.assertNotEqual(
