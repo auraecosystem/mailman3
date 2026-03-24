@@ -58,13 +58,13 @@ from mailman.rest.members import AMember, MemberCollection
 from mailman.rest.post_moderation import HeldMessages
 from mailman.rest.sub_moderation import SubscriptionRequests
 from mailman.rest.uris import AListURI, AllListURIs
-from mailman.utilities.queries import QuerySequence
 from mailman.rest.validator import (
     enum_validator,
     list_of_strings_validator,
     subscriber_validator,
     Validator,
 )
+from mailman.utilities.queries import QuerySequence
 from public import public
 from sqlalchemy import select
 from zope.component import getUtility
