@@ -24,8 +24,8 @@ from mailman.core.system import system
 from mailman.interfaces.listmanager import IListManager
 from mailman.model.uid import UID
 from mailman.rest.addresses import AllAddresses, AnAddress
-from mailman.rest.batch import Batch
 from mailman.rest.bans import BannedEmail, BannedEmails
+from mailman.rest.batch import Batch
 from mailman.rest.domains import ADomain, AllDomains
 from mailman.rest.helpers import (
     BadRequest,
