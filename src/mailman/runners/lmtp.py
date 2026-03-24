@@ -93,6 +93,10 @@ ERR_502 = '502 Error: command HELO not implemented'
 ERR_550 = '550 Requested action not taken: mailbox unavailable'
 
 
+def _per_recipient_response(envelope, status_line):
+    return CRLF.join(status_line for _ in envelope.rcpt_tos)
+
+
 def split_recipient(address):
     """Split an address into listname, subaddress and domain parts.
 
@@ -191,7 +195,7 @@ class LMTPHandler:
         except Exception:
             elog.exception('LMTP message parsing')
             config.db.abort()
-            return CRLF.join(ERR_451 for to in envelope.rcpt_tos)
+            return _per_recipient_response(envelope, ERR_451)
         # Do basic post-processing of the message, checking it for defects or
         # other missing information.
         message_id = msg.get('message-id')
@@ -211,7 +215,10 @@ class LMTPHandler:
             slog.info('Message %s rejected with defects\n%s',
                       msg['message-id'],
                       msg.defects)
-            return ERR_501 + f': {msg.defects}'
+            return _per_recipient_response(
+                envelope,
+                ERR_501 + f': {msg.defects}',
+            )
         msg.original_size = len(envelope.content)
         add_message_hash(msg)
         msg['X-MailFrom'] = envelope.mail_from
