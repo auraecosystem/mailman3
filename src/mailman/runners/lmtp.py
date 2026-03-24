@@ -38,11 +38,11 @@ import email
 import logging
 import re
 import ssl
+from contextlib import suppress
+from email.utils import parseaddr
 
 from aiosmtpd.controller import Controller
 from aiosmtpd.lmtp import LMTP
-from contextlib import suppress
-from email.utils import parseaddr
 from lazr.config import as_boolean
 from mailman.config import config
 from mailman.core.runner import Runner
