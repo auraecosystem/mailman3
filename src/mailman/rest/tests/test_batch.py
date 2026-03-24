@@ -50,9 +50,11 @@ class TestBatch(unittest.TestCase):
         self.assertEqual(len(json['results']), 2)
         self.assertEqual(json['results'][0]['status'], 201)
         self.assertEqual(json['results'][1]['status'], 201)
-        _, response = call_api('http://localhost:9001/3.1/domains/batch1.example.org')
+        _, response = call_api(
+            'http://localhost:9001/3.1/domains/batch1.example.org')
         self.assertEqual(response.status_code, 200)
-        _, response = call_api('http://localhost:9001/3.1/domains/batch2.example.org')
+        _, response = call_api(
+            'http://localhost:9001/3.1/domains/batch2.example.org')
         self.assertEqual(response.status_code, 200)
 
     def test_batch_failure_rolls_back(self):
@@ -91,7 +93,8 @@ class TestBatch(unittest.TestCase):
                 method='POST',
             )
         self.assertEqual(cm.exception.code, 400)
-        self.assertEqual(cm.exception.reason, 'Missing required field: operations')
+        self.assertEqual(
+            cm.exception.reason, 'Missing required field: operations')
 
     def test_batch_invalid_method(self):
         with self.assertRaises(HTTPError) as cm:

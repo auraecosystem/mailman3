@@ -71,7 +71,7 @@ def _error_message_from_response(sub_response):
 
 def _raise_batch_failure(index, method, path, message):
     # Falcon HTTP errors are handled inside the framework and do not propagate
-    # out to @api_transaction; abort explicitly so partial writes are discarded.
+    # to @api_transaction; abort explicitly so partial writes are discarded.
     config.db.abort()
     raise HTTPBadRequest(
         title='400 Bad Request',
@@ -172,7 +172,8 @@ class Batch:
                     description=('Operation {} path not found: {}').format(
                         index, path))
 
-            handler = (method_map.get(method) or method_map.get(method.lower()))
+            handler = (
+                method_map.get(method) or method_map.get(method.lower()))
             if handler is None:
                 allowed_methods = sorted({
                     key.upper() for key, value in method_map.items()
