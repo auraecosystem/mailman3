@@ -169,14 +169,11 @@ class _ListBase(CollectionMixin):
             if advertised:
                 kw['advertised'] = True
         query = select(MailingList).filter_by(**kw)
-        try:
-            filters = build_filters(
-                MailingList,
-                query_params,
-                ignored_fields=('page', 'count') + tuple(kw.keys()),
-                field_aliases={'list_id': '_list_id'})
-        except ValueError as error:
-            raise BadRequest(str(error))
+        filters = build_filters(
+            MailingList,
+            query_params,
+            ignored_fields=('page', 'count') + tuple(kw.keys()),
+            field_aliases={'list_id': '_list_id'})
         if filters:
             query = query.filter(*filters)
         query = query.order_by(MailingList._list_id)
@@ -381,7 +378,11 @@ class AllLists(_ListBase):
 
     def on_get(self, request, response):
         """/lists"""
-        resource = self._make_collection(request)
+        try:
+            resource = self._make_collection(request)
+        except ValueError as error:
+            bad_request(response, str(error))
+            return
         okay(response, etag(resource))
 
 
@@ -430,7 +431,11 @@ class ListsForDomain(_ListBase):
 
     def on_get(self, request, response):
         """/domains/<domain>/lists"""
-        resource = self._make_collection(request)
+        try:
+            resource = self._make_collection(request)
+        except ValueError as error:
+            bad_request(response, str(error))
+            return
         okay(response, etag(resource))
 
     def _get_collection(self, request):
