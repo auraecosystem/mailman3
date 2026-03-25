@@ -296,13 +296,12 @@ class LMTPController(Controller):
         lmtp_args = dict(
             data_size_limit=int(config.mta.lmtp_max_size),
         )
-        if as_boolean(config.mta.lmtp_tls):
+        tls_context = None
+        require_starttls = False
+
+        certificate = config.mta.lmtp_certificate
+        if certificate:
             tls_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-            certificate = config.mta.lmtp_certificate
-            if not certificate:
-                raise ValueError(
-                    'lmtp_certificate must be set when lmtp_tls is enabled'
-                )
             try:
                 tls_context.load_cert_chain(certificate)
             except Exception:
@@ -311,9 +310,10 @@ class LMTPController(Controller):
                     certificate,
                 )
                 raise
+            require_starttls = as_boolean(config.mta.lmtp_tls_required)
             lmtp_args.update(
                 tls_context=tls_context,
-                require_starttls=as_boolean(config.mta.lmtp_tls_required),
+                require_starttls=require_starttls,
             )
         server = LMTP(
             self.handler,

@@ -491,14 +491,13 @@ class TestLMTPTLSFactory(unittest.TestCase):
     """Test LMTP TLS setup in LMTP controller factory."""
 
     @mock.patch('mailman.runners.lmtp.LMTP')
-    def test_lmtp_tls_disabled_uses_default_server(self, lmtp_mock):
+    def test_lmtp_no_certificate_disables_tls(self, lmtp_mock):
         server = mock.Mock()
         lmtp_mock.return_value = server
         with mock.patch(
                 'mailman.runners.lmtp.config.mta',
                 new=SimpleNamespace(
                     lmtp_max_size='33554432',
-                    lmtp_tls='no',
                     lmtp_certificate='',
                     lmtp_tls_required='no',
                 ),
@@ -514,7 +513,7 @@ class TestLMTPTLSFactory(unittest.TestCase):
 
     @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
     @mock.patch('mailman.runners.lmtp.LMTP')
-    def test_lmtp_tls_enabled_passes_tls_context(
+    def test_lmtp_certificate_enables_tls_and_starttls_options(
             self, lmtp_mock, create_context_mock):
         tls_context = mock.Mock()
         server = mock.Mock()
@@ -524,7 +523,6 @@ class TestLMTPTLSFactory(unittest.TestCase):
                 'mailman.runners.lmtp.config.mta',
                 new=SimpleNamespace(
                     lmtp_max_size='33554432',
-                    lmtp_tls='yes',
                     lmtp_certificate='/tmp/lmtp-cert.pem',
                     lmtp_tls_required='yes',
                 ),
@@ -542,28 +540,29 @@ class TestLMTPTLSFactory(unittest.TestCase):
         self.assertEqual(server.__ident__, 'GNU Mailman LMTP runner 2.0')
 
     @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
-    def test_lmtp_tls_without_certificate_raises(self, create_context_mock):
-        tls_context = mock.Mock()
-        create_context_mock.return_value = tls_context
+    @mock.patch('mailman.runners.lmtp.LMTP')
+    def test_lmtp_tls_required_ignored_without_certificate(
+            self, lmtp_mock, create_context_mock):
+        server = mock.Mock()
+        lmtp_mock.return_value = server
         with mock.patch(
                 'mailman.runners.lmtp.config.mta',
                 new=SimpleNamespace(
                     lmtp_max_size='33554432',
-                    lmtp_tls='yes',
                     lmtp_certificate='',
-                    lmtp_tls_required='no',
+                    lmtp_tls_required='yes',
                 ),
                 create=True):
             from mailman.runners.lmtp import LMTPController
             controller = LMTPController(LMTPHandler())
-            with self.assertRaisesRegex(
-                    ValueError,
-                    'lmtp_certificate must be set when lmtp_tls is enabled'):
-                controller.factory()
-        tls_context.load_cert_chain.assert_not_called()
+            controller.factory()
+        create_context_mock.assert_not_called()
+        kwargs = lmtp_mock.call_args.kwargs
+        self.assertNotIn('tls_context', kwargs)
+        self.assertNotIn('require_starttls', kwargs)
 
     @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
-    def test_lmtp_tls_invalid_certificate_raises(self, create_context_mock):
+    def test_lmtp_invalid_certificate_raises(self, create_context_mock):
         tls_context = mock.Mock()
         tls_context.load_cert_chain.side_effect = OSError('bad certificate')
         create_context_mock.return_value = tls_context
@@ -571,7 +570,6 @@ class TestLMTPTLSFactory(unittest.TestCase):
                 'mailman.runners.lmtp.config.mta',
                 new=SimpleNamespace(
                     lmtp_max_size='33554432',
-                    lmtp_tls='yes',
                     lmtp_certificate='/does/not/exist.pem',
                     lmtp_tls_required='no',
                 ),
