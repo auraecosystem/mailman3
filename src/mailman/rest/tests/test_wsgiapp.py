@@ -17,9 +17,9 @@
 
 """Test behaviors of the REST API"""
 
+import time
 import base64
 import requests
-import time
 import unittest
 
 from mailman.config import config
