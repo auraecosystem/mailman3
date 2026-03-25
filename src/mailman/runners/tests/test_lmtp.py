@@ -22,7 +22,6 @@ import smtplib
 import unittest
 
 from datetime import datetime
-from types import SimpleNamespace
 from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
@@ -34,6 +33,7 @@ from mailman.testing.helpers import (
     LogFileMark,
 )
 from mailman.testing.layers import LMTPLayer
+from types import SimpleNamespace
 from zope.component import getUtility
 
 
@@ -227,6 +227,19 @@ Body
             response,
             '501 Message has defects: [MissingHeaderBodySeparatorDefect()]',
         )
+
+    def test_parse_error_multiple_recipients_returns_per_recipient_451(self):
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            mail_from='anne@example.com',
+            rcpt_tos=['test@example.com', 'test2@example.com'],
+            rcpt_options=[],
+            # Trigger parser failure to exercise the 451 error path.
+            content=None,
+        )
+        response = handler._handle_DATA(None, None, envelope)
+        error_line = '451 Requested action aborted: error in processing'
+        self.assertEqual(response, '\r\n'.join([error_line, error_line]))
 
     def test_queue_directory(self):
         # The LMTP runner is not queue runner, so it should not have a
