@@ -30,6 +30,9 @@ from zope.component import getUtility
 COMMASPACE = ', '
 log = logging.getLogger('mailman.error')
 
+class StopWorkFlow(Exception):
+    """Raised by a workflow step to stop work flow cleanly"""
+
 
 @public
 class Workflow:
@@ -67,7 +70,7 @@ class Workflow:
         try:
             name, step = self._pop()
             return step()
-        except (IndexError, StopIteration):
+        except (IndexError, StopIteration, StopWorkFlow):
             # Catch StopIteration so it's not logged. See #1059.
             raise StopIteration
         except:                                     # noqa: E722
