@@ -1,1 +1,0 @@
-$member telah berhasil berlangganan ke $display_name.

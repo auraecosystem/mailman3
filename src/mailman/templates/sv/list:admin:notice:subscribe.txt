@@ -1,1 +1,0 @@
-$member har börjat prenumerera på $display_name.
