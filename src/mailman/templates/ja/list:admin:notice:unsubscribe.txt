@@ -1,1 +1,0 @@
-$member を $display_name から退会しました。

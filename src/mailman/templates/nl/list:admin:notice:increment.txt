@@ -1,3 +1,0 @@
-Het aantal afleveringsproblemen voor $member op $listname is verhoogd.
-
-De betreffende DSN is bijgevoegd indien beschikbaar.

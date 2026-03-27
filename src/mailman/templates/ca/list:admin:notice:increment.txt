@@ -1,3 +1,0 @@
-La puntuació de rebot de $member a $listname s'ha incrementat.
-
-S'adjunta l'activador DSN si està disponible.

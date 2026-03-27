@@ -1,1 +1,0 @@
-$member s'ha subscrit correctament a $display_name.

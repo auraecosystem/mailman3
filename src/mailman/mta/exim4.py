@@ -17,8 +17,13 @@
 
 """Creation/deletion hooks for the Exim4 MTA."""
 
+import os
+
+from mailman.config import config
+from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.mta import IMailTransportAgentLifecycle
 from public import public
+from zope.component import getUtility
 from zope.interface import implementer
 
 
@@ -30,15 +35,34 @@ class LMTP:
     See `IMailTransportAgentLifecycle`.
     """
 
-    # Exim4 handles all configuration itself, by finding the list config file.
     def __init__(self):
         pass
 
     def create(self, mlist):
-        pass
+        """See `IMailTransportAgentLifecycle`."""
+        self.regenerate()
 
     delete = create
 
     def regenerate(self, directory=None):
         """See `IMailTransportAgentLifecycle`."""
-        pass
+        if directory is None:
+            directory = config.VAR_DIR
+        # Create the domains directory if it doesn't exist.
+        # Exim4 uses: domainlist mm_domains=dsearch;/path/to/var/domains
+        domains_dir = os.path.join(directory, 'domains')
+        os.makedirs(domains_dir, exist_ok=True)
+        # Get all current domains from the list manager.
+        list_manager = getUtility(IListManager)
+        domains = set()
+        for list_name, mail_host in list_manager.name_components:
+            domains.add(mail_host)
+        # Write one empty file per domain.
+        for domain in domains:
+            domain_file = os.path.join(domains_dir, domain)
+            with open(domain_file, 'w', encoding='utf-8') as fp:
+                fp.write('')
+        # Remove files for domains that no longer exist.
+        for filename in os.listdir(domains_dir):
+            if filename not in domains:
+                os.remove(os.path.join(domains_dir, filename))

@@ -1,1 +1,0 @@
-$member ha estat eliminat de $display_name.
