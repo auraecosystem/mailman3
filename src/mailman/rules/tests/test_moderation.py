@@ -643,3 +643,33 @@ A message body.
 """)
         result = rule.check(self._mlist, msg, {'fromusenet': True})
         self.assertFalse(result)
+
+    def test_accept_linked_address_from_other_list(self):
+        # Test that an alternate linked address of a member of another list
+        # is accepted when using the @listname syntax.
+        list_b = create_list('listb@example.com')
+        user_manager = getUtility(IUserManager)
+        # Create a user with a primary address
+        user = user_manager.create_user('primary@example.com')
+        set_preferred(user)
+        # Add and link the alternate address
+        user.link(user_manager.create_address('alternate@example.com'))
+        # Subscribe ONLY the primary address to List B
+        list_b.subscribe(user.preferred_address, MemberRole.member)
+        # Tell our main list (List A) to accept posts from List B members
+        setattr(self._mlist, 'accept_these_nonmembers', ['@listb@example.com'])
+        rule = moderation.NonmemberModeration()
+        # Create a message sent from the ALTERNATE address
+        msg = mfs("""\
+From: alternate@example.com
+To: test@example.com
+Subject: Letting linked addresses through
+Message-ID: <ant>
+MIME-Version: 1.0
+
+A message body.
+""")
+        # If the rule returns False, it means the message was accepted
+        # and bypassed the moderation hold.
+        result = rule.check(self._mlist, msg, {})
+        self.assertFalse(result, 'NonmemberModeration rule should miss')
