@@ -103,6 +103,24 @@ original queue by a system administrator using the ``mailman unshunt``
 command. Some errors cannot be recovered by unshunting; such messages
 are moved to the *bad* queue and cannot be automatically unshunted.
 
+The ``mailman unshunt`` command is expected to succeed once the underlying
+issue that caused the exception has been resolved. Messages in the shunt
+queue will not be processed further without administrator intervention.
+
+Messages in the *bad* queue are typically those that have been retried
+multiple times (usually three attempts) and still fail. These messages
+also require administrator intervention and cannot be automatically
+unshunted.
+
+In some cases, it is possible to manually retry messages from the *bad*
+queue by renaming the queue file from ``.psv`` to ``.pck``, moving it to
+the shunt queue, and then using ``mailman unshunt``. However, this will
+generally fail unless the underlying problem (for example, a configuration
+error) has been corrected.
+
+Queue files can be inspected using the ``mailman qfile`` command, for
+example: ``mailman qfile /path/to/file.pck``. This command does not depend
+on the file extension and can also be used on files in the bad queue.
 
 Rules and chains
 ================
