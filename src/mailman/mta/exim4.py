@@ -74,3 +74,4 @@ class LMTP:
         # Remove stale domain files
         for fname in existing_files - current_domains:
             os.remove(os.path.join(domains_dir, fname))
+            
