@@ -65,6 +65,89 @@ configuration system.  Usually this means creating a ``mailman.cfg`` file and
 putting it in a standard search location.  See the :ref:`configuration
 <configuration>` documentation for details.
 
+Configuration files for third-party tools
+==========================================
+
+Many components that Mailman integrates with — such as the web service
+(gunicorn), the database (alembic), and the MTA (postfix) — support
+additional configuration through their own configuration files.  Mailman
+provides a ``configuration:`` key in the relevant section of ``mailman.cfg``
+to point to these files.
+
+The value of ``configuration:`` can be either:
+
+* A **filesystem path** (must be absolute), e.g.
+  ``configuration: /etc/mailman3/gunicorn.cfg``
+* A **Python import path** prefixed with ``python:``, e.g.
+  ``configuration: python:mailman.config.gunicorn``
+
+Python paths must not include the trailing ``.cfg`` extension, which the
+file itself must have.
+
+Webservice (gunicorn)
+---------------------
+
+To customize gunicorn, create a file (e.g. ``/etc/mailman3/gunicorn.cfg``)
+and point to it in ``mailman.cfg``::
+
+    [webservice]
+    configuration: /etc/mailman3/gunicorn.cfg
+
+A ``gunicorn.cfg`` file might look like this::
+
+    [gunicorn]
+    bind: 0.0.0.0:8001
+    workers: 4
+    timeout: 120
+
+See the `gunicorn configuration documentation`_ for all available options.
+
+MTA (postfix)
+-------------
+
+To customize Postfix integration, create a file
+(e.g. ``/etc/mailman3/postfix-mailman.cfg``) and reference it::
+
+    [mta]
+    configuration: /etc/mailman3/postfix-mailman.cfg
+
+A ``postfix-mailman.cfg`` might look like this::
+
+    [postfix]
+    transport_file_type: regexp
+
+See the :ref:`MTA documentation <mta>` for more details on Postfix
+configuration.
+
+Database (alembic)
+------------------
+
+To customize alembic database migrations, point to your alembic config::
+
+    [database]
+    configuration: /etc/mailman3/alembic.cfg
+
+Passlib
+-------
+
+To use a custom passlib configuration for password hashing::
+
+    [passwords]
+    configuration: /etc/mailman3/passlib.cfg
+
+See the `passlib documentation`_ for available options.
+
+.. note::
+
+    For each of these, you can also use the built-in defaults by using the
+    ``python:`` scheme to point to Mailman's bundled configuration modules,
+    e.g. ``configuration: python:mailman.config.gunicorn``.  These are
+    defined in ``src/mailman/config/schema.cfg``.
+
+.. _`gunicorn configuration documentation`: https://docs.gunicorn.org/en/stable/settings.html
+.. _`passlib documentation`: https://passlib.readthedocs.io/en/stable/
+
+
 By default, all runtime files are put under a ``var`` directory in the current
 working directory.
 

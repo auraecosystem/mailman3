@@ -94,6 +94,9 @@ New Features
 
 Other
 -----
+* Document how to add configuration files for third-party tools like
+  gunicorn, alembic, and postfix using the ``configuration:`` key in
+  ``mailman.cfg``.  (:issue:`698`)
 * The subject of uncaught bounce notifications include a list's display name.
   (:issue:`1194`)
 * Documented that the ``mailman remove`` command doesn't remove archives.
