@@ -96,3 +96,4 @@ class LMTP:
                 os.remove(os.path.join(domains_dir, fname))
             except OSError:
                 continue
+
