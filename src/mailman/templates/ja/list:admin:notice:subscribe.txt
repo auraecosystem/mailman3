@@ -1,1 +1,0 @@
-$member を $display_name に入会しました。

@@ -1,5 +1,0 @@
-Este necesară autorizarea dvs. pentru aprobarea cererii de abonare la
-lista de discuții:
-
-    Pentru:  $member
-    Lista: $listname

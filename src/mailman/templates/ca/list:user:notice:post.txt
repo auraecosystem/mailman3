@@ -1,5 +1,0 @@
-El teu missatge titulat
-
-     $subject
-
-va ser rebut correctament per la llista de correu $display_name.

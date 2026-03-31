@@ -64,6 +64,7 @@ Bugs fixed
 
 New Features
 ------------
+* Add support for multiple domains in Exim4 MTA by generating per-domain files under ``var_dir/domains`` for use with Exim's dsearch. (:issue:`325`)
 * A member's delivery_status is now available via REST.  (:issue:`1184`)
 * Subscribe and unsubscribe events are now logged.  (:issue:`1143`)
 * There is a new ``probe_add_dsn`` setting in the ``mta`` section of
