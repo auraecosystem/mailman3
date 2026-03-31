@@ -16,9 +16,6 @@ Here is a history of user visible changes to Mailman.
 
 Bugs fixed
 ----------
-* Document how to add configuration files for third-party tools like
-  gunicorn, alembic, and postfix using the ``configuration:`` key in
-  ``mailman.cfg``.  (:issue:`698`)
 * Incoming messages rejected with defects now include the defects list in the
   status and the rejection and defects list is logged.  (:issue:`351`)
 * The ``mailman members`` command no longer throws AttributeError when listing
@@ -97,6 +94,9 @@ New Features
 
 Other
 -----
+* Document how to add configuration files for third-party tools like
+  gunicorn, alembic, and postfix using the ``configuration:`` key in
+  ``mailman.cfg``.  (:issue:`698`)
 * The subject of uncaught bounce notifications include a list's display name.
   (:issue:`1194`)
 * Documented that the ``mailman remove`` command doesn't remove archives.
