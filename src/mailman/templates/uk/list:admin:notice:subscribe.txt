@@ -1,1 +1,0 @@
-$member успішно підписано на $display_name.

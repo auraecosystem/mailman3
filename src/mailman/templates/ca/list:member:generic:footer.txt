@@ -1,3 +1,0 @@
-________________________________________________
-$display_name llista de correu -- $listname
-Per cancel·lar la subscripció, envieu un correu electrònic a ${short_listname}-leave@${domain}

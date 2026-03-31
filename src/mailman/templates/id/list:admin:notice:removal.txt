@@ -1,1 +1,0 @@
-$member telah dibatalkan langganannya dari $listname karena galat pengiriman yang berlebihan.
