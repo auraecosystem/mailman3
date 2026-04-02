@@ -26,6 +26,7 @@ from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
+from mailman.runners.lmtp import split_recipient
 from mailman.testing.helpers import (
     get_lmtp_client,
     get_queue_messages,
@@ -409,3 +410,37 @@ Message-ID: <alpha>
         items = get_queue_messages('command', expected_count=1)
         self.assertEqual(items[0].msgdata['listid'],
                          'longer_than_15_bytes.example.com')
+
+    def test_issue_verp_delimiter_ignored_for_default_confirm_addresses(self):
+        config.push('verp delimiter ignored', """\
+[mta]
+verp_delimiter: ---
+""")
+        self.addCleanup(config.pop, 'verp delimiter ignored')
+        self.assertEqual(
+            split_recipient('test-confirm+cookie@example.com'),
+            ('test', 'confirm', 'example.com'))
+
+    def test_issue_custom_confirm_regexp_drives_parsing(self):
+        config.push('custom confirm regexp', """\
+[mta]
+verp_delimiter: +
+verp_confirm_format: $address---$cookie
+verp_confirm_regexp: ^(.*<)?(?P<addr>.+?)---(?P<cookie>[^@]+)@.*$
+""")
+        self.addCleanup(config.pop, 'custom confirm regexp')
+        self.assertEqual(
+            split_recipient('test-confirm---cookie@example.com'),
+            ('test', 'confirm', 'example.com'))
+
+    def test_issue_custom_probe_regexp_drives_parsing(self):
+        config.push('custom probe regexp', """\
+[mta]
+verp_delimiter: +
+verp_probe_format: $bounces---$token@$domain
+verp_probe_regexp: ^(?P<bounces>.+?)---(?P<token>[^@]+)@.*$
+""")
+        self.addCleanup(config.pop, 'custom probe regexp')
+        self.assertEqual(
+            split_recipient('test-bounces---token@example.com'),
+            ('test', 'bounces', 'example.com'))

@@ -93,6 +93,21 @@ ERR_502 = '502 Error: command HELO not implemented'
 ERR_550 = '550 Requested action not taken: mailbox unavailable'
 
 
+def _strip_verp_suffix(address, localpart):
+    """Strip any configured VERP or confirmation payload from localpart."""
+    flags = re.DOTALL | re.IGNORECASE
+    patterns = (
+        (config.mta.verp_confirm_regexp, 'addr'),
+        (config.mta.verp_regexp, 'bounces'),
+        (config.mta.verp_probe_regexp, 'bounces'),
+    )
+    for pattern, group in patterns:
+        mo = re.match(pattern, address, flags)
+        if mo:
+            return mo.group(group)
+    return localpart
+
+
 def split_recipient(address):
     """Split an address into listname, subaddress and domain parts.
 
@@ -117,7 +132,7 @@ def split_recipient(address):
         if d.alias_domain is not None and domain == d.alias_domain:
             domain = d.mail_host
             break
-    localpart = localpart.split(config.mta.verp_delimiter, 1)[0]
+    localpart = _strip_verp_suffix(f'{localpart}@{domain}', localpart)
     listname, dash, subaddress = localpart.rpartition('-')
     if subaddress not in SUBADDRESS_NAMES or listname == '' or dash == '':
         listname = localpart
