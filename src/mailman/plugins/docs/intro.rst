@@ -210,4 +210,22 @@ Plugins and their child resources can support any HTTP method, such as
 It's up to the plugin of course.
 
 
+Activity Log Example
+====================
+
+The compact activity log plugin added for mailing list audit/statistics use
+cases can be enabled like this:
+
+.. code-block:: ini
+
+    [plugin.activitylog]
+    class: activitylog.plugin.ActivityLogPlugin
+    enabled: yes
+    configuration: python:mailman.plugins.activitylog.example
+
+The example external configuration looks like this:
+
+.. literalinclude:: ../activitylog/example.cfg
+
+
 .. _`design limitation`: https://bugs.launchpad.net/lazr.config/+bug/310619
