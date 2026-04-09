@@ -22,11 +22,22 @@ from public import public
 from zope.interface import Attribute, Interface
 
 
+class NotABooleanError(TypeError):
+    """Raised when an Enum is evaluated for truthiness."""
+    pass
+
+
 @public
 class ArchivePolicy(Enum):
     never = 0
     private = 1
     public = 2
+
+    def __bool__(self):
+        raise NotABooleanError(
+            "ArchivePolicy cannot be evaluated as a boolean. "
+            "Use explicit checks instead."
+        )
 
 
 @public
