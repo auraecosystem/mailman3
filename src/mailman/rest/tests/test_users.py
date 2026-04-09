@@ -788,3 +788,42 @@ class TestPreferredAddress(unittest.TestCase):
             'http://localhost:9001/3.1/lists'
             '/test@example.com/roster/member')
         self.assertEqual(json['total_size'], 0)
+
+    def test_replace_user_on_preferred_address_unsubscribes_members(self):
+        # Replacing the user linked to a preferred address via PUT must
+        # unsubscribe the old user's preferred-address memberships.
+        # Without the fix, the orphaned membership is resurrected when a
+        # new preferred address is set on the old user.
+        with transaction():
+            addr = self.anne.addresses[0]
+            addr.verified_on = now()
+            self.anne.preferred_address = addr
+            bart = self.user_manager.create_user('bart@example.com')
+            self.mlist.subscribe(self.anne)
+            anne_uid = self.anne.user_id.hex
+            bart_uid = bart.user_id.hex
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 1)
+        # Replace the address's user from anne to bart via PUT.
+        call_api(
+            'http://localhost:9001/3.1/addresses'
+            '/anne@example.com/user',
+            dict(user_id=bart_uid), method='PUT')
+        # Link a new address to anne and set it as preferred to resurrect
+        # any orphaned membership.
+        with transaction():
+            new_addr = self.user_manager.create_address('anne2@example.com')
+            new_addr.verified_on = now()
+            self.anne.link(new_addr)
+        call_api(
+            'http://localhost:9001/3.1/users'
+            '/{}/preferred_address'.format(anne_uid),
+            dict(email='anne2@example.com'))
+        # Without the fix the orphaned membership would be visible again
+        # (total_size == 1).  With the fix it was properly unsubscribed.
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 0)

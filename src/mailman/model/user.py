@@ -191,6 +191,12 @@ class User(Model):
         if user.id == self.id:
             # It's a no-op to absorb ourself.
             return
+        # Inherit the absorbed user's preferred address when we don't have
+        # one, so that their preferred-address memberships stay valid after
+        # user_id is reassigned to us.
+        if (self._preferred_address is None
+                and user._preferred_address is not None):
+            self._preferred_address = user._preferred_address
         # Relink addresses.
         for address in list(user.addresses):
             # Convert these to a list because we'll mutate the result.
