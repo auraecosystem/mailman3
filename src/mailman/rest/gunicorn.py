@@ -18,6 +18,7 @@
 """Gunicorn for Mailman's REST API."""
 
 import os
+import logging
 import gunicorn.app.base
 
 from mailman.config import config
@@ -25,6 +26,7 @@ from mailman.config.config import external_configuration
 from mailman.rest.wsgiapp import make_application
 from public import public
 
+log = logging.getLogger('mailman')
 
 @public
 class GunicornApplication(gunicorn.app.base.BaseApplication):
@@ -81,4 +83,5 @@ def make_gunicorn_server():
     for key in gunicorn_config['gunicorn']:
         options[key] = gunicorn_config['gunicorn'][key]
 
+    log.info('Config options for gunicorn: %s', str(options))
     return GunicornApplication(make_application(), options)
