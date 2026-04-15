@@ -41,7 +41,6 @@ dependencies = [
     'standard-nntplib; python_version>="3.13"',
     "passlib",
     "requests",
-    "sdnotify",
     "sqlalchemy>=1.4.0",
     "zope.component",
     "zope.configuration",
