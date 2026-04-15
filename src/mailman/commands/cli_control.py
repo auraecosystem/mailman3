@@ -25,7 +25,6 @@ import errno
 import signal
 import logging
 
-from lazr.config import as_boolean
 from mailman.bin.master import master_state, WatcherState
 from mailman.config import config
 from mailman.core.i18n import _
@@ -113,7 +112,7 @@ def start(ctx, force, generate_alias_file, run_as_user, quiet):
         # Notify systemd once the PID file exists.
         # Besides READY=1, the STATUS parameter may be useful.  See
         # www.freedesktop.org/software/systemd/man/latest/sd_notify.html.
-        if as_boolean(config.opsys.notify):
+        if config.opsys.notify == 'sd_notify':
             delay = 1
             for __ in range(5):
                 # Use exponential backoff (so far 1s is plenty).

@@ -75,8 +75,6 @@ Bugs fixed
   (:issue:`1273`)
 * The replybot handler ignores messages without a valid sender address instead
   of shunting them.  (:issue:`509`, :issue:`525`)
-* Use sd_notify(3) to tell systemd Mailman initialization is complete.
-  Prevents the systemd warning about not finding the PID file. (:mr:`1397`)
 
 New Features
 ------------
@@ -109,6 +107,8 @@ New Features
   including details about the shunt and bad queues. (:issue:`813`)
 * The ``config.mta.verp_owner_notifications`` setting can disable VERP delivery
   for owner notifications.  (:issue:`1261`)
+* Use sd_notify(3) to tell systemd Mailman initialization is complete.
+  Prevents the systemd warning about not finding the PID file. (:mr:`1397`)
 
 Other
 -----
