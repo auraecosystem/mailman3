@@ -96,6 +96,7 @@ be removed from the ``CC``.
     ['bperson@example.com']
     >>> print(msg.as_string())
     From: Claire Person <cperson@example.com>
+    CC: aperson@example.com
     <BLANKLINE>
     Something of great import.
     <BLANKLINE>
