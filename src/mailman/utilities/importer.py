@@ -92,7 +92,6 @@ def seconds_to_delta(value):
         d = datetime.timedelta(seconds=value)
     except OverflowError:  # pragma: nocover
         d = datetime.timedelta(days=999999)
-
     return d
 
 
