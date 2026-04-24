@@ -115,7 +115,9 @@ def split_recipient(address):
         if d.alias_domain is not None and domain == d.alias_domain:
             domain = d.mail_host
             break
-    localpart = localpart.split(config.mta.verp_delimiter, 1)[0]
+    # The VERP delimiter is hardcoded to '+' (universal standard).
+    # Do not make this configurable; see issue #1274.
+    localpart = localpart.split('+', 1)[0]
     listname, dash, subaddress = localpart.rpartition('-')
     if subaddress not in SUBADDRESS_NAMES or listname == '' or dash == '':
         listname = localpart
