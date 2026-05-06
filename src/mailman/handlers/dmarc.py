@@ -34,6 +34,7 @@ from email.mime.text import MIMEText
 from email.utils import formataddr, make_msgid
 from mailman.config import config
 from mailman.core.i18n import _
+from lazr.config import as_boolean
 from mailman.interfaces.handler import IHandler
 from mailman.interfaces.mailinglist import DMARCMitigateAction, ReplyToMunging
 from mailman.utilities.string import wrap
@@ -199,7 +200,8 @@ def wrap_message(mlist, msg, msgdata):
 def process(mlist, msg, msgdata):
     # If the message is for the owner and global mitigation is disabled,
     # exit immediately.
-    if msgdata.get('to_owner') and not config.mailman.mitigate_owner_mail:
+    if (msgdata.get('to_owner') and
+            not as_boolean(config.mailman.mitigate_owner_mail)):
         return
     # If we're mitigating on policy and we have no hit, return.
     if not msgdata.get('dmarc') and not mlist.dmarc_mitigate_unconditionally:
