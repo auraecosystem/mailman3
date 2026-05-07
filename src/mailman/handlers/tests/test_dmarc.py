@@ -21,12 +21,14 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.app.membership import add_member
-from mailman.config import config
 from mailman.handlers import dmarc
 from mailman.interfaces.mailinglist import DMARCMitigateAction, ReplyToMunging
 from mailman.interfaces.member import MemberRole
 from mailman.interfaces.subscriptions import RequestRecord
-from mailman.testing.helpers import specialized_message_from_string as mfs
+from mailman.testing.helpers import (
+    configuration,
+    specialized_message_from_string as mfs,
+)
 from mailman.testing.layers import ConfigLayer
 
 
@@ -529,21 +531,14 @@ Content-Transfer-Encoding: 7bit
 --=====abc==--
 """)
 
+    @configuration('mailman', mitigate_owner_mail='no')
     def test_unconditional_mitigation_respects_global_owner_setting(self):
-        # Force global mitigation for owners to be OFF
-        config.push('owner_toggle', """
-        [mailman]
-        mitigate_owner_mail: no
-        """)
-        self.addCleanup(config.pop, 'owner_toggle')
-        # Set the list to mitigate UNCONDITIONALLY
+        # Set the list to mitigate unconditionally
         self._mlist.dmarc_mitigate_unconditionally = True
-        self._mlist.dmarc_mitigate_action = DMARCMitigateAction.munge_from
-        # Mark this message as being addressed to the list owner
-        msgdata = {'to_owner': True}
+        # Craft a perfectly clean, fresh message from the raw string
         msg = mfs(self._text)
-        # handler
+        msgdata = {'to_owner': True}
+        # Process the message
         dmarc.process(self._mlist, msg, msgdata)
-        # The 'From' header should NOT have changed
-        # (msg should match original text)
+        # message not munged.
         self.assertMultiLineEqual(msg.as_string(), self._text)
