@@ -7,7 +7,7 @@ Mailing lists can be configured via the REST API.
     >>> from mailman.app.lifecycle import create_list
     >>> mlist = create_list('ant@example.com')
     >>> from mailman.config import config
-    >>> transaction = config.db    
+    >>> transaction = config.db
     >>> transaction.commit()
 
 
@@ -114,6 +114,7 @@ All readable attributes for a list are available on a sub-resource.
     send_goodbye_message: True
     send_welcome_message: True
     subject_prefix: [Ant]
+    subject_prefix_style: before_recolon
     subscription_policy: confirm
     unsubscription_policy: confirm
     usenet_watermark: None
@@ -210,6 +211,7 @@ When using ``PUT``, all writable attributes must be included.
     ...             pass_types=['image/jpeg'],
     ...             filter_action='preserve',
     ...             emergency=False,
+    ...             subject_prefix_style='after_recolon',
     ...             ),
     ...           'PUT')
     date: ...
@@ -301,6 +303,7 @@ These values are changed permanently.
     send_goodbye_message: False
     send_welcome_message: False
     subject_prefix: [ant]
+    subject_prefix_style: after_recolon
     subscription_policy: moderate
     unsubscription_policy: confirm
     ...

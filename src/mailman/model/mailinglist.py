@@ -51,6 +51,7 @@ from mailman.interfaces.mailinglist import (
     IMailingList,
     Personalization,
     ReplyToMunging,
+    SubjectPrefixStyle,
     SubscriptionPolicy,
 )
 from mailman.interfaces.member import (
@@ -222,6 +223,7 @@ class MailingList(Model):
     unsubscription_policy = Column(Enum(SubscriptionPolicy))
     usenet_watermark = Column(Integer)
     archive_rendering_mode = Column(Enum(ArchiveRenderingMode))
+    subject_prefix_style = Column(Enum(SubjectPrefixStyle))
     # ORM relationships.
     header_matches = relationship(
         'HeaderMatch', backref='mailing_list',

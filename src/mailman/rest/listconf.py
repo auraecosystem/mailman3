@@ -31,6 +31,7 @@ from mailman.interfaces.mailinglist import (
     IMailingList,
     Personalization,
     ReplyToMunging,
+    SubjectPrefixStyle,
     SubscriptionPolicy,
 )
 from mailman.interfaces.nntp import NewsgroupModeration
@@ -259,6 +260,7 @@ ATTRIBUTES = dict(
     send_goodbye_message=GetterSetter(as_boolean),
     send_welcome_message=GetterSetter(as_boolean),
     subject_prefix=GetterSetter(str),
+    subject_prefix_style=GetterSetter(enum_validator(SubjectPrefixStyle)),
     subscription_policy=GetterSetter(enum_validator(SubscriptionPolicy)),
     unsubscription_policy=GetterSetter(enum_validator(SubscriptionPolicy)),
     usenet_watermark=GetterSetter(None),

@@ -100,6 +100,15 @@ class ArchiveRenderingMode(Enum):
 
 
 @public
+class SubjectPrefixStyle(Enum):
+    """Styles for adding subject prefix in Emails."""
+    # Default. [Prefix] Re: subject
+    before_recolon = 1
+    # After. Re: [Prefix] subject
+    after_recolon = 2
+
+
+@public
 class IMailingList(Interface):
     """A mailing list."""
 
@@ -642,6 +651,17 @@ class IMailingList(Interface):
         Set this attribute to a sequence to change it, or to None to empty it.
         Pass extensions are consulted after filter extensions, and only if
         `pass_extensions` is non-empty.
+        """)
+
+    subject_prefix_style = Attribute(
+        """Add subject prefix before or after Re: for Mailinglist.
+
+        Mailman3 initially defaulted to adding list prefix before 'Re: ' in
+        replies, however, adding prefix after 'Re: ' can be helpful for
+        screen readers to determine if a message is a reply or new message.
+
+        This option allows changing between the adding prefix before 'Re: '
+        and after it.
         """)
 
     # Moderation.

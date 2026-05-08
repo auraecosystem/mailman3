@@ -36,6 +36,7 @@ from mailman.interfaces.mailinglist import (
     DMARCMitigateAction,
     Personalization,
     ReplyToMunging,
+    SubjectPrefixStyle,
     SubscriptionPolicy,
 )
 from mailman.interfaces.nntp import NewsgroupModeration
@@ -142,6 +143,8 @@ class BasicOperation:
         mlist.scrub_nondigest = False
         # Archive rendering mode.
         mlist.archive_rendering_mode = ArchiveRenderingMode.text
+        # Subject prefix.
+        mlist.subject_prefix_style = SubjectPrefixStyle.before_recolon
 
 
 @public
