@@ -80,7 +80,7 @@ Bugs fixed
 * The global ``mitigate_owner_mail`` setting is now properly respected even if
   a list is set to mitigate DMARC unconditionally. (:issue:`1277`)
 * Reject notices with non-ASCII text on ``us-ascii`` lists now fall back to
-  UTF-8 instead of causing messages to be shunted.
+  UTF-8 instead of causing messages to be shunted.  (:issue: `1268`)
 
 New Features
 ------------
