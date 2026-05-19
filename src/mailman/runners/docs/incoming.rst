@@ -131,10 +131,10 @@ Now the message is in the pipeline queue.
     Message-ID-Hash: 4CMWUN6BHVCMHMDAOSJZ2Q72G5M32MWB
     X-Message-ID-Hash: 4CMWUN6BHVCMHMDAOSJZ2Q72G5M32MWB
     Date: ...
-    X-Mailman-Rule-Misses: dmarc-mitigation; no-senders; approved; loop;
-        banned-address; emergency; member-moderation; nonmember-moderation;
-        administrivia; implicit-dest; max-recipients; max-size;
-        news-moderation; no-subject; digests; suspicious-header
+    X-Mailman-Rule-Misses: dmarc-mitigation; no-senders; approved;
+        invalid-approved; loop; banned-address; emergency; member-moderation;
+        nonmember-moderation; administrivia; implicit-dest; max-recipients;
+        max-size; news-moderation; no-subject; digests; suspicious-header
     <BLANKLINE>
     First post!
     <BLANKLINE>

@@ -45,6 +45,7 @@ class BuiltInChain:
         # Discard emails with no valid senders.
         ('no-senders', LinkAction.jump, 'discard'),
         ('approved', LinkAction.jump, 'accept'),
+        ('invalid-approved', LinkAction.jump, 'reject'),
         ('loop', LinkAction.jump, 'discard'),
         # Discard emails from banned addresses.
         ('banned-address', LinkAction.jump, 'discard'),

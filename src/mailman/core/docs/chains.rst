@@ -272,10 +272,10 @@ This message will end up in the `pipeline` queue.
     Message-ID: <first>
     Message-ID-Hash: 4CMWUN6BHVCMHMDAOSJZ2Q72G5M32MWB
     X-Message-ID-Hash: 4CMWUN6BHVCMHMDAOSJZ2Q72G5M32MWB
-    X-Mailman-Rule-Misses: dmarc-mitigation; no-senders; approved; loop;
-        banned-address; emergency; member-moderation; nonmember-moderation;
-        administrivia; implicit-dest; max-recipients; max-size;
-        news-moderation; no-subject; digests; suspicious-header
+    X-Mailman-Rule-Misses: dmarc-mitigation; no-senders; approved;
+        invalid-approved; loop; banned-address; emergency; member-moderation;
+        nonmember-moderation; administrivia; implicit-dest; max-recipients;
+        max-size; news-moderation; no-subject; digests; suspicious-header
     <BLANKLINE>
     An important message.
     <BLANKLINE>
@@ -294,6 +294,7 @@ hit and all rules that have missed.
     dmarc-mitigation
     emergency
     implicit-dest
+    invalid-approved
     loop
     max-recipients
     max-size

@@ -93,6 +93,7 @@ built-in chain.  No rules hit and so the message is accepted.
         dmarc-mitigation
         no-senders
         approved
+        invalid-approved
         loop
         banned-address
         emergency
@@ -133,6 +134,7 @@ moderator approval.
         dmarc-mitigation
         no-senders
         approved
+        invalid-approved
         loop
         banned-address
         emergency
@@ -161,6 +163,7 @@ Anne's moderation action can also be set to `discard`...
         dmarc-mitigation
         no-senders
         approved
+        invalid-approved
         loop
         banned-address
         emergency
@@ -188,6 +191,7 @@ Anne's moderation action can also be set to `discard`...
         dmarc-mitigation
         no-senders
         approved
+        invalid-approved
         loop
         banned-address
         emergency
@@ -230,6 +234,7 @@ moderator approval.
         dmarc-mitigation
         no-senders
         approved
+        invalid-approved
         loop
         banned-address
         emergency

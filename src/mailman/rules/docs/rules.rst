@@ -27,6 +27,7 @@ names to rule objects.
     dmarc-mitigation True
     emergency True
     implicit-dest True
+    invalid-approved True
     loop True
     max-recipients True
     max-size True
