@@ -250,7 +250,16 @@ class TestConfirmMessage(unittest.TestCase):
             'super secret').encode('us-ascii')
         self._mlist.respond_to_post_requests = False
         self._mlist.admin_immed_notify = True
-        # Create a message and hold it.
+        from mailman.interfaces.member import MemberRole
+        from mailman.interfaces.usermanager import IUserManager
+        from mailman.testing.helpers import set_preferred
+        from zope.component import getUtility
+        user_manager = getUtility(IUserManager)
+        admin_user = user_manager.create_user(
+            'test-owner@example.com', 'Admin')
+        self._mlist.subscribe(
+            set_preferred(admin_user), MemberRole.owner)
+        # create a message and hold it.
         msg = Message()
         msg['To'] = 'test@example.com'
         msg['From'] = 'nobody@example.com'
@@ -259,9 +268,9 @@ class TestConfirmMessage(unittest.TestCase):
         msg.set_payload('body')
         msgdata = dict()
         HoldChain()._process(self._mlist, msg, msgdata)
-        # There should now be one message in the virgin queue.
+        # there should now be one message in the virgin queue.
         items = get_queue_messages('virgin', expected_count=1)
-        # And the confirm command is the Subject of the third part.
+        # and the confirm command is the subject of the third part.
         self._command = (
             items[0].msg.get_payload(2).get_payload(0).get('subject'))
         self._requestdb = IListRequests(self._mlist)

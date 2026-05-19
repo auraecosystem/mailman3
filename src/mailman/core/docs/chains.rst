@@ -104,6 +104,16 @@ original sender and the list moderators.  ::
     >>> print(chain.description)
     Hold a message and stop processing.
 
+    >>> from zope.component import getUtility
+    >>> from mailman.interfaces.usermanager import IUserManager
+    >>> from mailman.interfaces.member import MemberRole
+    >>> from mailman.testing.helpers import set_preferred
+    >>> user_manager = getUtility(IUserManager)
+    >>> admin_user = user_manager.create_user(
+    ...     'test-owner@example.com', 'Admin')
+    >>> _ = mlist.subscribe(
+    ...     set_preferred(admin_user), MemberRole.owner)
+
     >>> with event_subscribers(print_msgid):
     ...     process(mlist, msg, {}, 'hold')
     HOLD: <first>
