@@ -127,7 +127,8 @@ A message body.
             ])
         logfile = LogFileMark('mailman.vette')
         # adds list owner to the roster
-        admin_user = self._user_manager.create_user('admin@example.com', 'Admin')
+        admin_user = self._user_manager.create_user(
+            'admin@example.com', 'Admin')
         self._mlist.subscribe(set_preferred(admin_user), MemberRole.owner)
         process_chain(self._mlist, msg, msgdata, start_chain='hold')
         messages = get_queue_messages('virgin', expected_count=2)
@@ -182,7 +183,8 @@ A message body.
         msgdata = dict(moderation_reasons=[
                 '[Message discarded by content filter]'])
         # adds list owner to the roster
-        admin_user = self._user_manager.create_user('admin@example.com', 'Admin')
+        admin_user = self._user_manager.create_user(
+            'admin@example.com', 'Admin')
         self._mlist.subscribe(set_preferred(admin_user), MemberRole.owner)
         process_chain(self._mlist, msg, msgdata, start_chain='hold')
         # Check the reason passed to hold_message().
@@ -281,9 +283,12 @@ MIME-Version: 1.0
 A message body.
 """)
         # Add list owners to both rosters
-        admin1 = self._user_manager.create_user('admin1@example.com', 'Admin 1')
-        self._mlist.subscribe(set_preferred(admin1), MemberRole.owner)
-        admin2 = self._user_manager.create_user('admin2@example.com', 'Admin 2')
+        admin1 = self._user_manager.create_user(
+            'admin1@example.com', 'Admin 1')
+        self._mlist.subscribe(
+            set_preferred(admin1), MemberRole.owner)
+        admin2 = self._user_manager.create_user(
+            'admin2@example.com', 'Admin 2')
         mlist2.subscribe(set_preferred(admin2), MemberRole.owner)
         process_chain(self._mlist, msg, {}, start_chain='hold')
         process_chain(mlist2, msg, {}, start_chain='hold')
@@ -325,7 +330,8 @@ A message body.
         msgdata['rule_hits'] = []
         msgdata['moderation_reasons'] = ['something']
         # Add a list owner to the roster
-        admin_user = self._user_manager.create_user('admin@example.com', 'Admin')
+        admin_user = self._user_manager.create_user(
+            'admin@example.com', 'Admin')
         self._mlist.subscribe(set_preferred(admin_user), MemberRole.owner)
         # We can't use process_chain because it clears rule hits and misses.
         HoldChain()._process(self._mlist, msg, msgdata)

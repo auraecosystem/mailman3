@@ -246,7 +246,7 @@ class HoldChain(TerminalChainBase):
                                         _charset=charset)
                     except UnicodeError:
                         text = MIMEText(expand(template, mlist, substitutions),
-                                        _charset='utf-8')    
+                                        _charset='utf-8')
                     dmsg = MIMEText(wrap(_("""\
 If you reply to this message, keeping the Subject: header intact, Mailman will
 discard the held message.  Do this if the message is spam.  If you reply to
@@ -258,7 +258,7 @@ also appear in the first line of the body of the reply.""")),
                     dmsg['From'] = mlist.request_address
                     dmsg['Date'] = formatdate(localtime=True)
                     dmsg['Message-ID'] = make_msgid()
-                    
+
                     nmsg.attach(text)
                     if mlist.admin_notify_held_with_attachment:
                         nmsg.attach(MIMEMessage(msg))
