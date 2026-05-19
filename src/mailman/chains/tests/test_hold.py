@@ -126,11 +126,14 @@ A message body.
             ('TEST-{}-REASON-{}', 'FORMAT', 3),
             ])
         logfile = LogFileMark('mailman.vette')
+        # adds list owner to the roster
+        admin_user = self._user_manager.create_user('admin@example.com', 'Admin')
+        self._mlist.subscribe(set_preferred(admin_user), MemberRole.owner)
         process_chain(self._mlist, msg, msgdata, start_chain='hold')
         messages = get_queue_messages('virgin', expected_count=2)
         payloads = {}
         for item in messages:
-            if item.msg['to'] == 'test-owner@example.com':
+            if item.msg['to'] == 'admin@example.com':
                 part = item.msg.get_payload(0)
                 payloads['owner'] = part.get_payload().splitlines()
             elif item.msg['To'] == 'anne@example.com':
@@ -178,6 +181,9 @@ A message body.
         # few in the testing french catalog.
         msgdata = dict(moderation_reasons=[
                 '[Message discarded by content filter]'])
+        # adds list owner to the roster
+        admin_user = self._user_manager.create_user('admin@example.com', 'Admin')
+        self._mlist.subscribe(set_preferred(admin_user), MemberRole.owner)
         process_chain(self._mlist, msg, msgdata, start_chain='hold')
         # Check the reason passed to hold_message().
         requests = IListRequests(self._mlist)
@@ -227,8 +233,8 @@ A message body.
         # delivery to the moderators.
         items = get_queue_messages('virgin', expected_count=1)
         msgdata = items[0].msgdata
-        # Should get sent to -owner address.
-        self.assertEqual(msgdata['recipients'], {'test-owner@example.com'})
+        # Should get sent directly to the moderator's address
+        self.assertEqual(msgdata['recipients'], {'bart@example.com'})
         # Ensure that the subject looks correct in the postauth.txt.
         msg = items[0].msg
         value = None
@@ -274,6 +280,11 @@ MIME-Version: 1.0
 
 A message body.
 """)
+        # Add list owners to both rosters
+        admin1 = self._user_manager.create_user('admin1@example.com', 'Admin 1')
+        self._mlist.subscribe(set_preferred(admin1), MemberRole.owner)
+        admin2 = self._user_manager.create_user('admin2@example.com', 'Admin 2')
+        mlist2.subscribe(set_preferred(admin2), MemberRole.owner)
         process_chain(self._mlist, msg, {}, start_chain='hold')
         process_chain(mlist2, msg, {}, start_chain='hold')
         # There are four items in the virgin queue.  Two of them are for the
@@ -289,8 +300,8 @@ A message body.
                 owner_tos.add(item.msg['to'])
         self.assertEqual(anne_froms, set(['test-bounces@example.com',
                                           'test2-bounces@example.com']))
-        self.assertEqual(owner_tos, set(['test-owner@example.com',
-                                         'test2-owner@example.com']))
+        self.assertEqual(owner_tos, set(['admin1@example.com',
+                                         'admin2@example.com']))
         # And the message appears in the store.
         messages = list(getUtility(IMessageStore).messages)
         self.assertEqual(len(messages), 1)
@@ -313,11 +324,14 @@ A message body.
         msgdata = dict(rule_misses=rule_misses)
         msgdata['rule_hits'] = []
         msgdata['moderation_reasons'] = ['something']
+        # Add a list owner to the roster
+        admin_user = self._user_manager.create_user('admin@example.com', 'Admin')
+        self._mlist.subscribe(set_preferred(admin_user), MemberRole.owner)
         # We can't use process_chain because it clears rule hits and misses.
         HoldChain()._process(self._mlist, msg, msgdata)
         messages = get_queue_messages('virgin', expected_count=2)
         for item in messages:
-            if item.msg['to'] == 'test-owner@example.com':
+            if item.msg['to'] == 'admin@example.com':
                 held_message = item.msg.get_payload(1).get_payload(0)
             elif item.msg['To'] == 'anne@example.com':
                 pass
