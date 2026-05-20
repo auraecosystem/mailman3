@@ -235,30 +235,42 @@ class HoldChain(TerminalChainBase):
                     'approval')
                 template = getUtility(ITemplateLoader).get(
                     'list:admin:action:post', mlist)
-                # loop through each member of the administrators roster
-                for admin in mlist.administrators.members:
-                    nmsg = UserNotification(admin.address.email,
-                                            mlist.owner_address,
-                                            subject, lang=language)
+                target_roster = (
+                    mlist.administrators
+                    if mlist.send_owner_emails_to_moderators
+                    else mlist.owners
+                )
+                recips = [
+                    admin.address.email for admin in target_roster.members
+                ]
+                if recips:
+                    nmsg = UserNotification(
+                        recips, mlist.owner_address, subject, lang=language
+                    )
                     nmsg.set_type('multipart/mixed')
                     try:
-                        text = MIMEText(expand(template, mlist, substitutions),
-                                        _charset=charset)
+                        text = MIMEText(
+                            expand(template, mlist, substitutions),
+                            _charset=charset,
+                        )
                     except UnicodeError:
-                        text = MIMEText(expand(template, mlist, substitutions),
-                                        _charset='utf-8')
-                    dmsg = MIMEText(wrap(_("""\
+                        text = MIMEText(
+                            expand(template, mlist, substitutions),
+                            _charset='utf-8',
+                        )
+                    dmsg = MIMEText(
+                        wrap(_("""\
 If you reply to this message, keeping the Subject: header intact, Mailman will
 discard the held message.  Do this if the message is spam.  If you reply to
 this message and include an Approved: header with the list password in it, the
 message will be approved for posting to the list.  The Approved: header can
 also appear in the first line of the body of the reply.""")),
-                                    _charset=language.charset)
+                        _charset=language.charset,
+                    )
                     dmsg['Subject'] = 'confirm ' + token
                     dmsg['From'] = mlist.request_address
                     dmsg['Date'] = formatdate(localtime=True)
                     dmsg['Message-ID'] = make_msgid()
-
                     nmsg.attach(text)
                     if mlist.admin_notify_held_with_attachment:
                         nmsg.attach(MIMEMessage(msg))
