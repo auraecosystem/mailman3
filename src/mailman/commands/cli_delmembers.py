@@ -21,7 +21,7 @@ import sys
 import click
 
 from email.utils import formataddr, parseaddr
-from mailman.app.membership import delete_member
+from mailman.app.membership import delete_member, mass_delete_member
 from mailman.core.i18n import _
 from mailman.database.transaction import transactional
 from mailman.interfaces.command import ICLISubCommand
@@ -34,19 +34,35 @@ from zope.interface import implementer
 
 
 @transactional
-def delete_members(mlists, memb_list, goodbye_msg, admin_notify):
+def delete_members(mlists, memb_list, goodbye_msg, admin_notify, bulk):
     """Delete one or more members from one or more mailing lists."""
     mlists = list(mlists)
     for mlist in mlists:
-        for display_name, email in memb_list:
+        if bulk:
+            if len(memb_list) == 0:
+                emails = []
+            else:
+                # only care about the email address
+                emails = [addr for (displayname, addr) in memb_list]
             try:
-                delete_member(mlist, email, admin_notif=admin_notify,
-                              userack=goodbye_msg)
-            except NotAMemberError:
-                email = formataddr((display_name, email))
-                if len(mlists) == 1:
-                    print(_('Member not subscribed (skipping): ${email}'),
-                          file=sys.stderr)
+                success, fail = mass_delete_member(mlist, emails, admin_notif=admin_notify, userack=goodbye_msg)
+                if len(fail) != 0:
+                    for email in fail:
+                        if len(mlists) == 1:
+                            print(_('Member not subscribed or failed to be unsubscribed (skipping): $email'),
+                                  file=sys.stderr)
+            except:
+                print(_('Bulk delete issues...'), file=sys.stderr)
+        else:
+            for display_name, email in memb_list:
+                try:
+                    delete_member(mlist, email, admin_notif=admin_notify,
+                                  userack=goodbye_msg)
+                except NotAMemberError:
+                    email = formataddr((display_name, email))
+                    if len(mlists) == 1:
+                        print(_('Member not subscribed (skipping): $email'),
+                              file=sys.stderr)
 
 
 @click.command(
@@ -74,6 +90,12 @@ def delete_members(mlists, memb_list, goodbye_msg, admin_notify):
     multiple addresses.
     """))
 @click.option(
+    '--bulk',
+    is_flag=True, default=False,
+    help=_("""\
+    Perform delete operations in bulk.  If specified, no user/admin notify.
+    """))
+@click.option(
     '--all', '-a', '_all',
     is_flag=True, default=False,
     help=_("""\
@@ -99,7 +121,7 @@ def delete_members(mlists, memb_list, goodbye_msg, admin_notify):
     Override the list's setting for admin_notify_mchanges."""))
 @click.pass_context
 def delmembers(ctx, _list, in_fp, member, _all, fromall, goodbye_msg,
-               admin_notify):
+               admin_notify, bulk):
     """Delete members from mailing lists."""
     if fromall:
         if _list is not None or _all:
@@ -120,11 +142,14 @@ def delmembers(ctx, _list, in_fp, member, _all, fromall, goodbye_msg,
     else:
         mlist = list_manager.get(_list)
         if mlist is None:
-            ctx.fail(_('No such list: ${_list}'))
+            ctx.fail(_('No such list: $_list'))
         mlists = [mlist]
     if _all:
-        memb_list = [(address.display_name, address.email) for address in
-                     mlist.members.addresses]
+        if bulk:
+            memb_list = []
+        else:
+            memb_list = [(address.display_name, address.email) for address in
+                         mlist.members.addresses]
     else:
         memb_list = []
         memb_list.extend([parseaddr(x) for x in member])
@@ -134,7 +159,7 @@ def delmembers(ctx, _list, in_fp, member, _all, fromall, goodbye_msg,
                 if line.startswith('#') or len(line.strip()) == 0:
                     continue
                 memb_list.append(parseaddr(line))
-    delete_members(mlists, memb_list, goodbye_msg, admin_notify)
+    delete_members(mlists, memb_list, goodbye_msg, admin_notify, bulk)
 
 
 @public

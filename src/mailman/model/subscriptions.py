@@ -20,7 +20,7 @@
 from mailman.app.membership import delete_member
 from mailman.database.transaction import dbconnection
 from mailman.interfaces.listmanager import IListManager, NoSuchListError
-from mailman.interfaces.member import MemberRole
+from mailman.interfaces.member import MemberRole, UnsubscriptionEvent
 from mailman.interfaces.subscriptions import (
     ISubscriptionService,
     TooManyMembersError,
@@ -29,12 +29,14 @@ from mailman.interfaces.usermanager import IUserManager
 from mailman.model.address import Address
 from mailman.model.member import Member
 from mailman.model.user import User
+from mailman.model.preferences import Preferences
 from mailman.utilities.queries import QuerySequence
 from operator import attrgetter
 from public import public
 from sqlalchemy import or_, select, union_all
 from sqlalchemy.orm import aliased
 from zope.component import getUtility
+from zope.event import notify
 from zope.interface import implementer
 
 
@@ -194,18 +196,58 @@ class SubscriptionService:
         q_member = store.query(Member).filter(
             Member.list_id == list_id,
             Member.role == MemberRole.member)
-        # De-duplicate.
-        for email in set(emails):
-            unsubscribed = False
-            # Join with a queries matching the email address and preferred
-            # address of any subscribed user.
-            q_address = q_member.join(Member._address).filter(
-                Address.email == email)
-            q_user = q_member.join(Member._user).join(
-                User._preferred_address).filter(Address.email == email)
-            members = q_address.union(q_user).all()
-            for member in members:
-                member.unsubscribe()
-                unsubscribed = True
+        # Join addresses to members (and join any user_id.preferred_addresses)
+        q_address = q_member.join(Member._address).with_entities(Member.id,Address.email)
+        q_user = q_member.join(Member._user).join(User._preferred_address).with_entities(Member.id,Address.email)
+        # Union after making cols match
+        q_addruser = q_address.union(q_user)
+        # Are there any members to unsub at this point?
+        if not q_addruser.first():
+            if len(emails) != 0:
+                for email in set(emails):
+                    fail.add(email)
+            return success, fail
+        # Split emails into chunks (i.e., use IN clause and OR clause n times,
+        # produces 2 DELETE statements). Break into n parts and unique-ify.
+        nparts = 999
+        # If empty list of emails passed in then unsub ALL members, otherwise
+        # filter member(s) by address(es) that intersect with emails
+        if len(emails) == 0:
+            members = q_addruser.with_entities(Member.id,Address.email).all()
+            loe = [m_email for (m_id,m_email) in members]
+        else:
+            loe = list(set(emails))
+            loloe = [Address.email.in_(loe[i:i + nparts]) for i in range(0, len(loe), nparts)] 
+            members = q_addruser.filter(or_(*loloe)).with_entities(Member.id,Address.email).all()
+        # Are there still members to unsub?
+        if len(members) == 0:
+            if len(emails) != 0:
+                for email in set(emails):
+                    fail.add(email)
+            return success, fail
+        lom = [m_id for (m_id,m_email) in members]
+        lolom = [Member.id.in_(lom[i:i + nparts]) for i in range(0, len(lom), nparts)]
+        q_memberin = q_member.filter(or_(*lolom))
+        # Grab list preferences too
+        prefs = q_memberin.with_entities(Member.preferences_id).all()
+        lop = [p_id for (p_id,) in prefs]
+        lolop = [Preferences.id.in_(lop[i:i + nparts]) for i in range(0, len(lop), nparts)]
+        q_prefsin = store.query(Preferences).filter(or_(*lolop))
+        # Trigger mass Unsub event before delete
+        loeh = [m_email for (m_id,m_email) in members]
+        for memberemail in loeh:
+            notify(UnsubscriptionEvent(mlist, memberemail))
+        # Delete member(s) and list pref(s) IFF there are any?
+        q_memberin.delete(synchronize_session=False)
+        q_prefsin.delete(synchronize_session=False)
+        # Verify member(s) unsub'd?
+        addrleft = q_member.join(Member._address).with_entities(Address.email).all()
+        loal = [m_email for (m_email,) in addrleft]
+        # Report back results (take into account unsub failures and emails
+        # passed in w/out intersection)
+        for email in loe:
+            unsubscribed = True
+            if email in loal or email not in loeh:
+                unsubscribed = False
             (success if unsubscribed else fail).add(email)
         return success, fail

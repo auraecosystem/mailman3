@@ -17,6 +17,8 @@
 
 """Application support for membership management."""
 
+import logging
+
 from email.utils import formataddr
 from mailman.app.notifications import (
     send_admin_subscription_notice,
@@ -33,7 +35,9 @@ from mailman.interfaces.member import (
     MembershipIsBannedError,
     NotAMemberError,
     SubscriptionEvent,
+    UnsubscriptionEvent,
 )
+from mailman.interfaces.subscriptions import ISubscriptionService
 from mailman.interfaces.template import ITemplateLoader
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
@@ -41,6 +45,7 @@ from mailman.utilities.string import expand
 from public import public
 from zope.component import getUtility
 
+log = logging.getLogger('mailman.subscribe')
 
 @public
 def add_member(mlist, record, role=MemberRole.member):
@@ -156,6 +161,35 @@ def delete_member(mlist, email, admin_notif=None, userack=None):
 
 
 @public
+def mass_delete_member(mlist, emails, admin_notif=None, userack=None):
+    """Delete a list of members right now.
+
+    :param mlist: The mailing list to remove the member(s) from.
+    :type mlist: `IMailingList`
+    :param emails: The email address(es) to unsubscribe.
+    :type emails: list
+    :param admin_notif: Whether the list administrator should be notified that
+        members deleted.
+    :type admin_notif: bool, or None to let the mailing list's
+        `admin_notify_mchange` attribute decide.
+    :return a) list of success unsub emails and b) list of fail unsub emails.
+    """
+    if userack is None:
+        userack = mlist.send_goodbye_message
+    if admin_notif is None:
+        admin_notif = mlist.admin_notify_mchanges
+    # Delete ALL members?
+    if len(emails) == 0:
+        loe = []
+    else:
+        loe = list(emails)
+    success, fail = getUtility(ISubscriptionService).unsubscribe_members(mlist.list_id,loe)
+    return success, fail
+    # XXX figure out how to get preferred_language in bulk and iterate...
+    # ...over success unsub's sending an ack to the user and admin
+
+
+@public
 def handle_SubscriptionEvent(event):
     if not isinstance(event, SubscriptionEvent):
         return
@@ -183,3 +217,14 @@ def handle_SubscriptionEvent(event):
     if ((event.send_welcome_message is None and mlist.send_welcome_message)
             or event.send_welcome_message):
         send_welcome_message(mlist, member, member.preferred_language)
+
+
+@public
+def handle_UnsubscriptionEvent(event):
+    if not isinstance(event, UnsubscriptionEvent):
+        return
+    member = event.member
+    if not isinstance(member, str):
+        log.info('{}: unsubscribe {}'.format(event.mlist.list_id,member.subscriber))
+    else:
+        log.info('{}: mass_unsubscribe {}'.format(event.mlist.list_id,member))
