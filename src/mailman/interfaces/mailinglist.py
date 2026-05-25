@@ -153,10 +153,22 @@ class IMailingList(Interface):
         mailing lists, or in headers, and so forth.  It should be as succinct
         as you can get it, while still identifying what the list is.""")
 
+    dynamic_sublists_enabled = Attribute("""\
+        Flag specifying whether dynamic sublists are enabled for this list.""")
+
     info = Attribute("""\
         A longer description of this mailing list.  This can be any arbitrary
         text, up to a database-specific maximum length.
         """)
+
+    is_sublist = Attribute("""\
+        True if this mailing list has a parent mailing list.""")
+
+    parent = Attribute("""\
+        The parent mailing list for a dynamic sublist, or None.""")
+
+    parent_id = Attribute("""\
+        The database id of this list's parent list, or None.""")
 
     preferred_language = Attribute("""\
         The default language for communications on this mailing list.
@@ -176,6 +188,9 @@ class IMailingList(Interface):
         list's display name.  However, any value can be used, including the
         empty string to prevent Subject header rewriting.
         """)
+
+    sublists = Attribute("""\
+        The dynamic sublists directly below this mailing list.""")
 
     allow_list_posts = Attribute(
         """Flag specifying posts to the list are generally allowed.

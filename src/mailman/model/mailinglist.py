@@ -73,6 +73,7 @@ from mailman.utilities.string import expand
 from public import public
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     Float,
@@ -107,6 +108,13 @@ class MailingList(Model):
 
     id = Column(Integer, primary_key=True)
 
+    __table_args__ = (
+        CheckConstraint(
+            'parent_id IS NULL OR parent_id != id',
+            name='ck_mailinglist_parent_not_self'),
+        )
+    # list can never be its own parent
+
     # XXX denotes attributes that should be part of the public interface but
     # are currently missing.
 
@@ -114,6 +122,15 @@ class MailingList(Model):
     list_name = Column(SAUnicode, index=True)
     mail_host = Column(SAUnicode, index=True)
     _list_id = Column('list_id', SAUnicode, index=True, unique=True)
+    parent_id = Column(
+        Integer,
+        ForeignKey(
+            'mailinglist.id',
+            ondelete='CASCADE',
+            use_alter=True,
+            name='fk_mailinglist_parent_id'),
+        index=True,
+        nullable=True)
     allow_list_posts = Column(Boolean)
     include_rfc2369_headers = Column(Boolean)
     advertised = Column(Boolean)
@@ -178,6 +195,7 @@ class MailingList(Model):
     digest_size_threshold = Column(Float)
     digest_volume_frequency = Column(Enum(DigestFrequency))
     discard_these_nonmembers = Column(MutableList.as_mutable(PickleType))
+    dynamic_sublists_enabled = Column(Boolean)
     emergency = Column(Boolean)
     encode_ascii_prefixes = Column(Boolean)
     first_strip_reply_to = Column(Boolean)
@@ -229,6 +247,16 @@ class MailingList(Model):
         order_by="HeaderMatch._position")
     acceptable_aliases = relationship(
         'AcceptableAlias', back_populates='mailing_list')
+    _parent = relationship(
+        'MailingList',
+        remote_side=[id],
+        back_populates='sublists')
+
+    sublists = relationship(
+        'MailingList',
+        back_populates='_parent',
+        order_by='MailingList._list_id',
+        passive_deletes=True)
 
     def __init__(self, fqdn_listname):
         super().__init__()
@@ -282,6 +310,34 @@ class MailingList(Model):
     def domain(self):
         """See `IMailingList`."""
         return getUtility(IDomainManager)[self.mail_host]
+
+    @property
+    def parent(self):
+        """See `IMailingList`."""
+        return self._parent
+
+    @parent.setter
+    def parent(self, parent):
+        """See `IMailingList`."""
+        if parent is None:
+            self._parent = None
+            return
+        if parent is self:
+            raise ValueError('A mailing list cannot be its own parent')
+        ancestor = parent
+        while ancestor is not None:
+            if ancestor is self:
+                raise ValueError('Mailing list parent cycle detected')
+            if (ancestor.id is not None and self.id is not None and
+                    ancestor.id == self.id):
+                raise ValueError('Mailing list parent cycle detected')
+            ancestor = ancestor.parent
+        self._parent = parent
+
+    @property
+    def is_sublist(self):
+        """See `IMailingList`."""
+        return self.parent is not None
 
     @property
     def data_path(self):
