@@ -235,24 +235,16 @@ class HoldChain(TerminalChainBase):
                     'approval')
                 template = getUtility(ITemplateLoader).get(
                     'list:admin:action:post', mlist)
-                target_roster = (
-                    mlist.administrators
-                    if mlist.send_owner_emails_to_moderators
-                    else mlist.owners
-                )
-                recips = [
-                    admin.address.email for admin in target_roster.members
-                ]
+                recips = [admin.address.email
+                          for admin in mlist.administrators.members]
                 if recips:
                     nmsg = UserNotification(
-                        recips, mlist.owner_address, subject, lang=language
-                    )
+                        recips, mlist.owner_address, subject, lang=language)
                     nmsg.set_type('multipart/mixed')
                     try:
                         text = MIMEText(
                             expand(template, mlist, substitutions),
-                            _charset=charset,
-                        )
+                            _charset=charset)
                     except UnicodeError:
                         text = MIMEText(
                             expand(template, mlist, substitutions),

@@ -221,8 +221,6 @@ A message body.
         self.assertEqual(data.get('_mod_reason'), 'n/a')
 
     def test_hold_chain_charset(self):
-        # Issue #144 - UnicodeEncodeError in the hold chain.
-        # Also, issue # 673 use UTF-8 rather than replace.
         self._mlist.admin_immed_notify = True
         self._mlist.respond_to_post_requests = False
         bart = self._user_manager.create_user('bart@example.com', 'Bart User')
@@ -235,9 +233,9 @@ A message body.
         # delivery to the moderators.
         items = get_queue_messages('virgin', expected_count=1)
         msgdata = items[0].msgdata
-        # Should get sent directly to the moderator's address
+        # sent directly to the moderator's address
         self.assertEqual(msgdata['recipients'], {'bart@example.com'})
-        # Ensure that the subject looks correct in the postauth.txt.
+        # subject looks correct in the postauth.txt.
         msg = items[0].msg
         value = None
         payload = msg.get_payload(0).get_payload(decode=True).decode('utf-8')
@@ -249,6 +247,31 @@ A message body.
         self.assertEqual(
             msg['Subject'],
             'test@example.com post from anne@example.com requires approval')
+
+    def test_admin_immed_notify_ignores_owner_alias_moderator_toggle(self):
+        self._mlist.admin_immed_notify = True
+        self._mlist.respond_to_post_requests = False
+        self._mlist.send_owner_emails_to_moderators = False
+        owner = self._user_manager.create_user(
+            'owner@example.com', 'Owner User')
+        moderator = self._user_manager.create_user(
+            'moderator@example.com', 'Moderator User')
+        self._mlist.subscribe(set_preferred(owner), MemberRole.owner)
+        self._mlist.subscribe(set_preferred(moderator), MemberRole.moderator)
+        msg = mfs("""\
+From: anne@example.com
+To: test@example.com
+Subject: A message
+Message-ID: <ant>
+MIME-Version: 1.0
+
+A message body.
+""")
+        process_chain(self._mlist, msg, {}, start_chain='hold')
+        items = get_queue_messages('virgin', expected_count=1)
+        self.assertEqual(
+            items[0].msgdata['recipients'],
+            {'owner@example.com', 'moderator@example.com'})
 
     def test_hold_chain_charset_user(self):
         # Issue # 673 use UTF-8 rather than replace in user notice.
