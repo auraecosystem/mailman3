@@ -91,6 +91,8 @@ class ListManager:
         """See `IListManager`."""
         fqdn_listname = mlist.fqdn_listname
         notify(ListDeletingEvent(mlist))
+        for sublist in list(mlist.sublists):
+            self.delete(sublist)
         # First delete information associated with the mailing list.
         IAcceptableAliasSet(mlist).clear()
         IListRequests(mlist).clear()

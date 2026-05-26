@@ -85,6 +85,7 @@ RESOURCE = dict(
     dmarc_addresses='',
     dmarc_moderation_notice='Some moderation notice',
     dmarc_wrapped_message_text='some message text',
+    dynamic_sublists_enabled=True,
     emergency=False,
     filter_action='discard',
     filter_extensions=['.exe'],

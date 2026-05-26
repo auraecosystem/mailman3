@@ -212,6 +212,7 @@ ATTRIBUTES = dict(
     dmarc_addresses=GetterSetter(list_of_emails_or_regexp_validator),
     dmarc_moderation_notice=GetterSetter(str),
     dmarc_wrapped_message_text=GetterSetter(str),
+    dynamic_sublists_enabled=GetterSetter(as_boolean),
     emergency=GetterSetter(as_boolean),
     filter_action=GetterSetter(enum_validator(FilterAction)),
     filter_content=GetterSetter(as_boolean),

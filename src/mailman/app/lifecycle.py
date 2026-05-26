@@ -115,6 +115,8 @@ def create_list(fqdn_listname, owners=None, style_name=None):
 @public
 def remove_list(mlist):
     """Remove the list and all associated artifacts and subscriptions."""
+    for sublist in list(mlist.sublists):
+        remove_list(sublist)
     # Remove the list's data directory, if it exists.
     with suppress(FileNotFoundError):
         shutil.rmtree(mlist.data_path)
