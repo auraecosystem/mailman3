@@ -521,15 +521,15 @@ Long story short, as user mailman:
 .. _djb: https://cr.yp.to
 
 
-sendmail
+Sendmail
 ========
 
-sendmail_ is a MTA originally written by `Eric Allman`_.
+Sendmail_ is a MTA originally written by `Eric Allman`_.
 
 Mailman settings
 ----------------
 
-There is not an explicit configuration for sendmail but the one for exim4
+There is not an explicit configuration for Sendmail but the one for exim4
 is close enough. In your ``mailman.cfg`` file, add the following section::
 
     [mta]
@@ -541,14 +541,14 @@ is close enough. In your ``mailman.cfg`` file, add the following section::
     smtp_host: 127.0.0.1
     smtp_port: 25
 
-sendmail configuration
+Sendmail configuration
 ----------------------
 
 The LMTP protocol is normally used to inject mail messages into
-Mailman. While sendmail can deal with LMTP, it can be tricky to get it
+Mailman. While Sendmail can deal with LMTP, it can be tricky to get it
 to work alongside normal local mail delivery.
 
-Here are two different ways to configure sendmail. The first uses the
+Here are two different ways to configure Sendmail. The first uses the
 :ref:`mailertable file<sendmail-mailertable-configuration>`. The second
 uses an
 :ref:`aliases file pipe<sendmail-aliases-file-pipe-configuration>`
@@ -558,7 +558,7 @@ to the mailman script (and so bypasses LMTP):
 .. _sendmail-mailertable-configuration:
 
 
-sendmail mailertable configuration
+Sendmail mailertable configuration
 ----------------------------------
 
 Enable the ``mailertable`` feature by adding this line to
@@ -566,7 +566,7 @@ Enable the ``mailertable`` feature by adding this line to
 
     FEATURE(`mailertable')dnl
 
-Create a LMTP mailer that is used to direct mail received by sendmail
+Create a LMTP mailer that is used to direct mail received by Sendmail
 to Mailman's LMTP runner; add this to the end of ``sendmail.mc``::
 
     MAILER_DEFINITIONS
@@ -588,8 +588,8 @@ Add an line to ``/etc/hosts`` for the list pseudo domain::
 
     127.0.0.25    example.com.private
 
-Otherwise sendmail will fail to resolve the hostname and the message
-will get stuck in the sendmail mail queue.
+Otherwise Sendmail will fail to resolve the hostname and the message
+will get stuck in the Sendmail mail queue.
 
 Finally, use the Postorius web GUI the pseudo domain as an Alias Domain::
 
@@ -597,10 +597,10 @@ Finally, use the Postorius web GUI the pseudo domain as an Alias Domain::
 
 .. _sendmail-aliases-file-pipe-configuration:
 
-sendmail aliases file pipe configuration
+Sendmail aliases file pipe configuration
 ----------------------------------------
 
-Here is a sendmail configuration that leverages
+Here is a Sendmail configuration that leverages
 :ref:`Command line message injection<command-line-message-injection>`.
 With this method, LTMP is not used at all.
 
@@ -621,13 +621,13 @@ Add command pipe alias to the ``aliases`` file::
 
 To be able to pipe to the mailman script you need to add a symlink
 to it in the ``sm.bin`` directory, either ``/usr/libexec/sm.bin`` or
-``/usr/local/libexec/sm.bin`` depending on if you are using sendmail
+``/usr/local/libexec/sm.bin`` depending on if you are using Sendmail
 from the base or ports system::
 
     ln -s /usr/local/bin/mailman /usr/local/libexec/sm.bin
 
 
-Finally, sendmail needs to be able to write in Mailman directories and
+Finally, Sendmail needs to be able to write in Mailman directories and
 write to Mailman files. To do this add group mailnull to user mailman::
 
     mailman:*:91:mailnull
