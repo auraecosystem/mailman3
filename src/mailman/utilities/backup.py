@@ -94,3 +94,20 @@ def export_list_config(mlist):
             config_dict[key] = _coerce_for_json(value)
 
     return config_dict
+
+
+@public
+def export_content_filters(mlist):
+    """Export the content filter configuration of a mailing list.
+
+    :param mlist: The mailing list.
+    :type mlist: `IMailingList`
+    :return: A dictionary of the list's content filter configuration.
+    :rtype: dict
+    """
+    return {
+        'filter_types': list(mlist.filter_types),
+        'pass_types': list(mlist.pass_types),
+        'filter_extensions': list(mlist.filter_extensions),
+        'pass_extensions': list(mlist.pass_extensions),
+    }
