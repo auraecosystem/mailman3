@@ -170,6 +170,9 @@ class IMailingList(Interface):
     parent_id = Attribute("""\
         The database id of this list's parent list, or None.""")
 
+    configuration_id = Attribute("""\
+        The database id of this list's configuration, or None.""")
+
     preferred_language = Attribute("""\
         The default language for communications on this mailing list.
 

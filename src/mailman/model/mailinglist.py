@@ -186,6 +186,7 @@ class MailingList(Model):
     dmarc_moderation_notice = Column(SAUnicodeLarge)
     dmarc_wrapped_message_text = Column(SAUnicodeLarge)
     # Miscellaneous
+    configuration_id = Column(Integer, index=True, nullable=True)
     default_member_action = Column(Enum(Action))
     default_nonmember_action = Column(Enum(Action))
     description = Column(SAUnicode4Byte)
