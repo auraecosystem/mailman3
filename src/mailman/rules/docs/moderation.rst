@@ -80,8 +80,7 @@ postings are held for moderator approval.
     >>> print(nonmember_rule.name)
     nonmember-moderation
 
-Bart, who is not a member of the mailing list, sends a message to the list.
-He has no explicit nonmember moderation action.
+Bart, he has no explicit nonmember moderation action.
 
     >>> from mailman.interfaces.member import MemberRole
     >>> nonmember = subscribe(mlist, 'Bart', MemberRole.nonmember)
@@ -122,63 +121,6 @@ case the rule does not match.
     >>> nonmember.moderation_action = Action.defer
     >>> nonmember_rule.check(mlist, nonmember_msg, {})
     False
-
-
-Unregistered nonmembers
-=======================
-
-The incoming runner ensures that all sender addresses are registered in the
-system, but it is the moderation rule that subscribes nonmember addresses to
-the mailing list if they are not already subscribed.
-::
-
-    >>> from mailman.interfaces.usermanager import IUserManager
-    >>> from zope.component import getUtility
-    >>> address = getUtility(IUserManager).create_address(
-    ...     'cperson@example.com')
-    >>> address
-    <Address: cperson@example.com [not verified] at ...>
-
-    >>> msg = message_from_string("""\
-    ... From: cperson@example.com
-    ... To: test@example.com
-    ... Subject: A posted message
-    ...
-    ... """)
-
-cperson is neither a member, nor a nonmember of the mailing list.
-::
-
-    >>> def memberkey(member):
-    ...     return member.mailing_list, member.address.email, member.role.value
-
-    >>> from mailman.testing.documentation import dump_list
-    >>> dump_list(mlist.members.members, key=memberkey)
-    <Member: Anne Person <aperson@example.com>
-             on test@example.com as MemberRole.member>
-    >>> dump_list(mlist.nonmembers.members, key=memberkey)
-    <Member: Bart Person <bperson@example.com>
-             on test@example.com as MemberRole.nonmember>
-
-However, when the nonmember moderation rule runs, it adds the cperson as a
-nonmember of the list.  The rule also matches.
-
-    >>> msgdata = {}
-    >>> nonmember_rule.check(mlist, msg, msgdata)
-    True
-    >>> dump_msgdata(msgdata)
-    member_moderation_action: hold
-    moderation_reasons      : ['The message is not from a list member']
-    moderation_sender       : cperson@example.com
-
-    >>> dump_list(mlist.members.members, key=memberkey)
-    <Member: Anne Person <aperson@example.com>
-             on test@example.com as MemberRole.member>
-    >>> dump_list(mlist.nonmembers.members, key=memberkey)
-    <Member: Bart Person <bperson@example.com>
-             on test@example.com as MemberRole.nonmember>
-    <Member: cperson@example.com
-             on test@example.com as MemberRole.nonmember>
 
 
 Cross-membership checks

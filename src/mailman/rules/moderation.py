@@ -20,13 +20,10 @@
 import re
 import logging
 
-from contextlib import suppress
 from mailman.core.i18n import _
 from mailman.interfaces.action import Action
-from mailman.interfaces.address import InvalidEmailAddressError
 from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.listmanager import IListManager
-from mailman.interfaces.member import MemberRole
 from mailman.interfaces.rules import IRule
 from mailman.interfaces.usermanager import IUserManager
 from public import public
@@ -132,7 +129,6 @@ class NonmemberModeration:
     def check(self, mlist, msg, msgdata):
         """See `IRule`."""
         ban_manager = IBanManager(mlist)
-        user_manager = getUtility(IUserManager)
         # The NonmemberModeration rule misses unconditionally if any of the
         # senders are banned.
         for sender in msg.senders:
@@ -145,20 +141,6 @@ class NonmemberModeration:
             _record_action(
                 msgdata, mlist.default_nonmember_action, 'No sender', reason)
             return True
-        # Every sender email must be a member or nonmember directly.  If it is
-        # neither, make the email a nonmembers.
-        for sender in msg.senders:
-            if (mlist.members.get_member(sender) is None
-                    and mlist.nonmembers.get_member(sender) is None):   # noqa
-                # The email must already be registered, since this happens in
-                # the incoming runner itself.
-                address = user_manager.get_address(sender)
-                assert address is not None, (
-                    'Posting address is not registered: {}'.format(sender))
-                with suppress(InvalidEmailAddressError):
-                    # This might be a list posting address in Reply-To: or
-                    # some other invalid address.  In any case, ignore it.
-                    mlist.subscribe(address, MemberRole.nonmember)
         # If this message is gated from usenet the rule misses.
         if msgdata.get('fromusenet', False):
             return False
@@ -170,22 +152,18 @@ class NonmemberModeration:
         # Do nonmember moderation check.
         for sender in msg.senders:
             nonmember = mlist.nonmembers.get_member(sender)
-            assert nonmember is not None, (
-                "sender {} didn't get subscribed as a nonmember".format(sender)
-                )
-            action = nonmember.moderation_action
-            if action is not None:
-                # Do this first so a specific nonmember.moderation_action
-                # trumps the legacy settings.
-                return _do_action(msgdata, action, sender)
-            # nonmember has no moderation action so check the
-            # '*_these_nonmembers' properties.  XXX These are
-            # legacy attributes from MM2.1; their database type is 'pickle' and
-            # they should eventually get replaced.
+            if nonmember is not None:
+                action = nonmember.moderation_action
+                if action is not None:
+                    # Do this first so a specific nonmember.moderation_action
+                    # trumps the '*_these_nonmembers' settings.
+                    return _do_action(msgdata, action, sender)
+            # sender does not exists in nonmember list or nonmember has no
+            # moderation action so check the '*_these_nonmembers' properties.
             for action_name in ('accept', 'hold', 'reject', 'discard'):
-                legacy_attribute_name = '{}_these_nonmembers'.format(
+                attribute_name = '{}_these_nonmembers'.format(
                     action_name)
-                checklist = getattr(mlist, legacy_attribute_name)
+                checklist = getattr(mlist, attribute_name)
                 for addr in checklist:
                     try:
                         if (
@@ -215,8 +193,8 @@ class NonmemberModeration:
                                   .format(addr, action_name, mlist.list_id,
                                           error.msg))
                         continue
-            # No nonmember.moderation.action and no legacy hits for this
-            # sender - continue
+            # No nonmember.moderation.action and no '*_these_nonmembers'
+            # hits for this sender - continue
         action = mlist.default_nonmember_action
         return _do_action(msgdata, action, sender)
 
