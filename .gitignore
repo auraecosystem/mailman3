@@ -11,3 +11,4 @@ dist
 .idea
 venv
 *.po~
+/.mailman-database-counter.json

@@ -10,6 +10,11 @@ stages:
     - tags
     - web
 
+  artifacts:
+    paths:
+      - .mailman-database-counter.json
+    expire_in: 1 week
+
 image: ghcr.io/maxking/mailman-ci-runner:latest
 
 variables:
