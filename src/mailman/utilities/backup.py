@@ -97,17 +97,39 @@ def export_list_config(mlist):
 
 
 @public
-def export_content_filters(mlist):
-    """Export the content filter configuration of a mailing list.
+def export_members(mlist):
+    """Export the member rosters of a mailing list.
 
     :param mlist: The mailing list.
     :type mlist: `IMailingList`
-    :return: A dictionary of the list's content filter configuration.
-    :rtype: dict
+    :return: A list of member dictionaries.
+    :rtype: list
     """
-    return {
-        'filter_types': list(mlist.filter_types),
-        'pass_types': list(mlist.pass_types),
-        'filter_extensions': list(mlist.filter_extensions),
-        'pass_extensions': list(mlist.pass_extensions),
-    }
+    members_data = []
+
+    # Map the desired role strings to the corresponding IRoster objects
+    rosters = [
+        ('member', mlist.members),
+        ('owner', mlist.owners),
+        ('moderator', mlist.moderators),
+    ]
+
+    for role_name, roster in rosters:
+        for member in roster.members:
+            # member.address is guaranteed to be an IAddress for a valid subscription
+            verified_on = member.address.verified_on if member.address else None
+            email = member.address.email if member.address else None
+
+            member_dict = {
+                'email': email,
+                'display_name': member.display_name,
+                'verified_on': _coerce_for_json(verified_on),
+                'delivery_mode': _coerce_for_json(member.delivery_mode),
+                'delivery_status': _coerce_for_json(member.delivery_status),
+                'moderation_action': _coerce_for_json(member.moderation_action),
+                'subscription_mode': _coerce_for_json(member.subscription_mode),
+                'role': role_name,
+            }
+            members_data.append(member_dict)
+
+    return members_data
