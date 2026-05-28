@@ -18,6 +18,7 @@
 """Backup routines."""
 
 import datetime
+import json
 
 from enum import Enum
 from mailman.interfaces.mailinglist import IMailingList
@@ -97,6 +98,23 @@ def export_list_config(mlist):
 
 
 @public
+def export_content_filters(mlist):
+    """Export the content filter configuration of a mailing list.
+
+    :param mlist: The mailing list.
+    :type mlist: `IMailingList`
+    :return: A dictionary of the list's content filter configuration.
+    :rtype: dict
+    """
+    return {
+        'filter_types': list(mlist.filter_types),
+        'pass_types': list(mlist.pass_types),
+        'filter_extensions': list(mlist.filter_extensions),
+        'pass_extensions': list(mlist.pass_extensions),
+    }
+
+
+@public
 def export_members(mlist):
     """Export the member rosters of a mailing list.
 
@@ -133,3 +151,25 @@ def export_members(mlist):
             members_data.append(member_dict)
 
     return members_data
+
+
+@public
+def export_list(mlist, output_path):
+    """Export a mailing list to a JSON backup file.
+
+    :param mlist: The mailing list to export.
+    :type mlist: `IMailingList`
+    :param output_path: The path to write the backup JSON file to.
+    :type output_path: str
+    """
+    backup = {
+        'schema_version': '1.0',
+        'fqdn_listname': mlist.fqdn_listname,
+        'exported_at': datetime.datetime.utcnow().isoformat(),
+        'config': export_list_config(mlist),
+        'content_filters': export_content_filters(mlist),
+        'members': export_members(mlist),
+    }
+
+    with open(output_path, 'w', encoding='utf-8') as fp:
+        json.dump(backup, fp, indent=2)
