@@ -177,6 +177,57 @@ class TestMailingList(unittest.TestCase):
         self.assertIn('ant@example.com: nonmember subscribed anne@example.com',
                       mark.read())
 
+    def test_dynamic_sublists_disabled_by_default(self):
+        self.assertFalse(self._mlist.dynamic_sublists_enabled)
+
+    def test_parent_relationship(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        config.db.store.flush()
+        self.assertEqual(child.parent, self._mlist)
+        self.assertEqual(child.parent_id, self._mlist.id)
+        self.assertTrue(child.is_sublist)
+        self.assertFalse(self._mlist.is_sublist)
+        self.assertEqual(list(self._mlist.sublists), [child])
+
+    def test_parent_can_be_cleared(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        self.assertTrue(child.is_sublist)
+        child.parent = None
+        self.assertIsNone(child.parent)
+        self.assertFalse(child.is_sublist)
+
+    def test_sublists_are_ordered_by_list_id(self):
+        bee = create_list('bee@example.com')
+        aardvark = create_list('aardvark@example.com')
+        bee.parent = self._mlist
+        aardvark.parent = self._mlist
+        config.db.store.flush()
+        config.db.store.expire(self._mlist, ['sublists'])
+        self.assertEqual(
+            [sublist.list_id for sublist in self._mlist.sublists],
+            ['aardvark.example.com', 'bee.example.com'])
+
+    def test_cannot_parent_list_to_itself(self):
+        with self.assertRaises(ValueError) as cm:
+            self._mlist.parent = self._mlist
+        self.assertEqual(
+            str(cm.exception),
+            'A mailing list cannot be its own parent')
+
+    def test_cannot_create_parent_cycle(self):
+        child = create_list('bee@example.com')
+        grandchild = create_list('cat@example.com')
+        child.parent = self._mlist
+        grandchild.parent = child
+        with self.assertRaises(ValueError) as cm:
+            self._mlist.parent = grandchild
+        self.assertEqual(
+            str(cm.exception),
+            'Mailing list parent cycle detected')
+        self.assertIsNone(self._mlist.parent)
+
 
 class TestListArchiver(unittest.TestCase):
     layer = ConfigLayer

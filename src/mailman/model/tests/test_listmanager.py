@@ -248,6 +248,18 @@ Message-ID: <argon>
         list_manager.delete(self._bee)
         self.assertEqual(pendingdb.count(), 0)
 
+    def test_sublists_are_deleted_when_mailing_list_is_deleted(self):
+        child = create_list('sub-ant@example.com')
+        grandchild = create_list('leaf-ant@example.com')
+        child.parent = self._ant
+        grandchild.parent = child
+        list_manager = getUtility(IListManager)
+        list_manager.delete(self._ant)
+        self.assertIsNone(list_manager.get('ant@example.com'))
+        self.assertIsNone(list_manager.get('sub-ant@example.com'))
+        self.assertIsNone(list_manager.get('leaf-ant@example.com'))
+        self.assertEqual(list_manager.get('bee@example.com'), self._bee)
+
 
 class TestListCreation(unittest.TestCase):
     layer = ConfigLayer

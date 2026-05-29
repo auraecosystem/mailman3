@@ -122,5 +122,4 @@ def remove_list(mlist):
         shutil.rmtree(mlist.data_path)
     # Delete the mailing list from the database.
     getUtility(IListManager).delete(mlist)
-    # Do the MTA-specific list deletion tasks
     call_name(config.mta.incoming).delete(mlist)

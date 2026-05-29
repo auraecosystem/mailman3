@@ -487,6 +487,53 @@ class TestLists(unittest.TestCase):
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual('Missing Parameter: emails', cm.exception.reason)
 
+    def test_sublist_collection_starts_empty(self):
+        with transaction():
+            create_list('ant@example.com')
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/sublists')
+        self.assertEqual(resource['total_size'], 0)
+        self.assertNotIn('entries', resource)
+
+    def test_create_sublist_requires_enabled_parent(self):
+        with transaction():
+            create_list('ant@example.com')
+        with self.assertRaises(HTTPError) as cm:
+            call_api(
+                'http://localhost:9001/3.0/lists/ant.example.com/sublists',
+                dict(fqdn_listname='topic@example.com'),
+                'POST')
+        self.assertEqual(cm.exception.code, 400)
+        self.assertEqual(
+            cm.exception.reason,
+            'Dynamic sublists are not enabled')
+
+    def test_create_sublist(self):
+        with transaction():
+            mlist = create_list('ant@example.com')
+            mlist.dynamic_sublists_enabled = True
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/sublists',
+            dict(fqdn_listname='topic@example.com'),
+            'POST')
+        self.assertEqual(response.status_code, 201)
+        sublist = getUtility(IListManager).get('topic@example.com')
+        self.assertEqual(sublist.parent.list_id, 'ant.example.com')
+        self.assertTrue(sublist.is_sublist)
+
+    def test_get_sublists(self):
+        with transaction():
+            mlist = create_list('ant@example.com')
+            mlist.dynamic_sublists_enabled = True
+            child = create_list('topic@example.com')
+            child.parent = mlist
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/sublists')
+        self.assertEqual(resource['total_size'], 1)
+        self.assertEqual(
+            resource['entries'][0]['list_id'],
+            'topic.example.com')
+
 
 class TestListStyles(unittest.TestCase):
     """Test /lists/styles."""

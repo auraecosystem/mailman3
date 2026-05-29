@@ -90,7 +90,7 @@ class IListManager(Interface):
     `mylist@example.com`.
     """
 
-    def create(fqdn_listname):
+    def create(fqdn_listname, parent=None):
         """Create a mailing list with the given name.
 
         :param fqdn_listname: The fully qualified name of the mailing list,
@@ -98,6 +98,7 @@ class IListManager(Interface):
         :type fqdn_listname: Unicode
         :return: The newly created `IMailingList`.
         :raise `ListAlreadyExistsError` if the named list already exists.
+        :param parent: The parent IMailingList, if this is a sublist.
         """
 
     def get(list_spec):

@@ -99,3 +99,22 @@ class TestLifecycle(unittest.TestCase):
         shutil.rmtree(mlist.data_path)
         remove_list(mlist)
         self.assertIsNone(getUtility(IListManager).get('ant@example.com'))
+
+    def test_remove_list_removes_sublists(self):
+        parent = create_list('parent@example.com')
+        child = create_list('child@example.com')
+        grandchild = create_list('grandchild@example.com')
+        child.parent = parent
+        grandchild.parent = child
+        data_paths = [
+            parent.data_path,
+            child.data_path,
+            grandchild.data_path,
+            ]
+        remove_list(parent)
+        list_manager = getUtility(IListManager)
+        self.assertIsNone(list_manager.get('parent@example.com'))
+        self.assertIsNone(list_manager.get('child@example.com'))
+        self.assertIsNone(list_manager.get('grandchild@example.com'))
+        for data_path in data_paths:
+            self.assertFalse(os.path.exists(data_path))

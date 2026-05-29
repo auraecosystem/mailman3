@@ -47,7 +47,7 @@ def upgrade():
                               ['parent_id'], unique=False)
         batch_op.create_foreign_key('fk_mailinglist_parent_id', 'mailinglist',
                                     ['parent_id'],
-                                    ['id'], ondelete='CASCADE', use_alter=True)
+                                    ['id'], ondelete='CASCADE')
 
         # Prevent a list from being its own parent
         batch_op.create_check_constraint(
