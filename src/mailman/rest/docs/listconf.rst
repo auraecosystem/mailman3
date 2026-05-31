@@ -33,9 +33,9 @@ All readable attributes for a list are available on a sub-resource.
     autorespond_postings: none
     autorespond_requests: none
     autoresponse_grace_period: 90d
-    autoresponse_owner_text: 
-    autoresponse_postings_text: 
-    autoresponse_request_text: 
+    autoresponse_owner_text:
+    autoresponse_postings_text:
+    autoresponse_request_text:
     bounce_info_stale_after: 7d
     bounce_notify_owner_on_bounce_increment: False
     bounce_notify_owner_on_disable: True
@@ -50,8 +50,8 @@ All readable attributes for a list are available on a sub-resource.
     default_member_action: defer
     default_nonmember_action: hold
     description: 
-    digest_footer_uri: 
-    digest_header_uri: 
+    digest_footer_uri:
+    digest_header_uri:
     digest_last_sent_at: None
     digest_send_periodic: True
     digest_size_threshold: 30.0
@@ -62,8 +62,8 @@ All readable attributes for a list are available on a sub-resource.
     dmarc_addresses: []
     dmarc_mitigate_action: no_mitigation
     dmarc_mitigate_unconditionally: False
-    dmarc_moderation_notice: 
-    dmarc_wrapped_message_text: 
+    dmarc_moderation_notice:
+    dmarc_wrapped_message_text:
     dynamic_sublists_enabled: False
     emergency: False
     filter_action: discard
@@ -76,8 +76,8 @@ All readable attributes for a list are available on a sub-resource.
     fqdn_listname: ant@example.com
     gateway_to_mail: False
     gateway_to_news: False
-    goodbye_message_uri: 
-    header_uri: 
+    goodbye_message_uri:
+    header_uri:
     hold_these_nonmembers: []
     http_etag: "..."
     include_rfc2369_headers: True
@@ -85,7 +85,7 @@ All readable attributes for a list are available on a sub-resource.
     join_address: ant-join@example.com
     last_post_at: None
     leave_address: ant-leave@example.com
-    linked_newsgroup: 
+    linked_newsgroup:
     list_name: ant
     mail_host: example.com
     max_days_to_hold: 0
@@ -119,7 +119,7 @@ All readable attributes for a list are available on a sub-resource.
     unsubscription_policy: confirm
     usenet_watermark: None
     volume: 1
-    welcome_message_uri: 
+    welcome_message_uri:
 
 
 Changing the full configuration
