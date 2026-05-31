@@ -602,7 +602,7 @@ Sendmail aliases file pipe configuration
 
 Here is a Sendmail configuration that leverages
 :ref:`Command line message injection<command-line-message-injection>`.
-With this method, LTMP is not used at all.
+With this method, LMTP is not used at all.
 
 Add list aliases to the ``virtusertable`` file::
 
@@ -618,14 +618,15 @@ Add command pipe alias to the ``aliases`` file::
 
     example-test:                   "|mailman inject test.example.com"
 
-
-To be able to pipe to the mailman script you need to add a symlink
-to it in the ``sm.bin`` directory, either ``/usr/libexec/sm.bin`` or
-``/usr/local/libexec/sm.bin`` depending on if you are using Sendmail
+To be able to pipe to the mailman script Sendmail requires you to
+add a symlink in the smrsh (restricted shell for sendmail) directory,
+usually named ``sm.bin``. Under FreeBSD it is ``/usr/libexec/sm.bin``
+or ``/usr/local/libexec/sm.bin`` depending on if you are using Sendmail
 from the base or ports system::
 
     ln -s /usr/local/bin/mailman /usr/local/libexec/sm.bin
 
+Consult the smrsh(8) man page for more details.
 
 Finally, Sendmail needs to be able to write in Mailman directories and
 write to Mailman files. To do this add group mailnull to user mailman::
