@@ -33,9 +33,9 @@ All readable attributes for a list are available on a sub-resource.
     autorespond_postings: none
     autorespond_requests: none
     autoresponse_grace_period: 90d
-    autoresponse_owner_text:
-    autoresponse_postings_text:
-    autoresponse_request_text:
+    autoresponse_owner_text: 
+    autoresponse_postings_text: 
+    autoresponse_request_text: 
     bounce_info_stale_after: 7d
     bounce_notify_owner_on_bounce_increment: False
     bounce_notify_owner_on_disable: True
@@ -49,9 +49,9 @@ All readable attributes for a list are available on a sub-resource.
     created_at: 20...T...
     default_member_action: defer
     default_nonmember_action: hold
-    description:
-    digest_footer_uri:
-    digest_header_uri:
+    description: 
+    digest_footer_uri: 
+    digest_header_uri: 
     digest_last_sent_at: None
     digest_send_periodic: True
     digest_size_threshold: 30.0
@@ -62,29 +62,30 @@ All readable attributes for a list are available on a sub-resource.
     dmarc_addresses: []
     dmarc_mitigate_action: no_mitigation
     dmarc_mitigate_unconditionally: False
-    dmarc_moderation_notice:
-    dmarc_wrapped_message_text:
+    dmarc_moderation_notice: 
+    dmarc_wrapped_message_text: 
+    dynamic_sublists_enabled: False
     emergency: False
     filter_action: discard
     filter_content: False
     filter_extensions: []
     filter_types: []
     first_strip_reply_to: False
-    footer_uri:
+    footer_uri: 
     forward_unrecognized_bounces_to: administrators
     fqdn_listname: ant@example.com
     gateway_to_mail: False
     gateway_to_news: False
-    goodbye_message_uri:
-    header_uri:
+    goodbye_message_uri: 
+    header_uri: 
     hold_these_nonmembers: []
     http_etag: "..."
     include_rfc2369_headers: True
-    info:
+    info: 
     join_address: ant-join@example.com
     last_post_at: None
     leave_address: ant-leave@example.com
-    linked_newsgroup:
+    linked_newsgroup: 
     list_name: ant
     mail_host: example.com
     max_days_to_hold: 0
@@ -107,7 +108,7 @@ All readable attributes for a list are available on a sub-resource.
     process_bounces: True
     reject_these_nonmembers: []
     reply_goes_to_list: no_munging
-    reply_to_address:
+    reply_to_address: 
     request_address: ant-request@example.com
     require_explicit_destination: True
     respond_to_post_requests: True
@@ -118,7 +119,7 @@ All readable attributes for a list are available on a sub-resource.
     unsubscription_policy: confirm
     usenet_watermark: None
     volume: 1
-    welcome_message_uri:
+    welcome_message_uri: 
 
 
 Changing the full configuration
@@ -176,6 +177,7 @@ When using ``PUT``, all writable attributes must be included.
     ...             dmarc_mitigate_unconditionally=False,
     ...             dmarc_moderation_notice='Some moderation notice',
     ...             dmarc_wrapped_message_text='some message text',
+    ...             dynamic_sublists_enabled=False,
     ...             personalize='none',
     ...             preferred_language='ja',
     ...             posting_pipeline='virgin',
@@ -264,13 +266,14 @@ These values are changed permanently.
     dmarc_mitigate_unconditionally: False
     dmarc_moderation_notice: Some moderation notice
     dmarc_wrapped_message_text: some message text
+    dynamic_sublists_enabled: False
     emergency: False
     filter_action: preserve
     filter_content: True
     filter_extensions: ['.mkv']
     filter_types: ['application/zip']
     first_strip_reply_to: True
-    footer_uri:
+    footer_uri: 
     forward_unrecognized_bounces_to: administrators
     fqdn_listname: ant@example.com
     gateway_to_mail: True
@@ -621,3 +624,22 @@ the top resource.
     http_etag: "..."
     start: 0
     total_size: 0
+
+
+Dynamic Sublists
+----------------
+
+Dynamic sublist creation is controlled by a list configuration flag.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com/config'
+    ...           '/dynamic_sublists_enabled')
+    dynamic_sublists_enabled: False
+    http_etag: "..."
+
+    >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com/config'
+    ...           '/dynamic_sublists_enabled',
+    ...           dict(dynamic_sublists_enabled=True),
+    ...           method='PATCH')
+    date: ...
+    server: ...
+    status: 204

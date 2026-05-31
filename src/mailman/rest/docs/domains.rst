@@ -133,11 +133,15 @@ example.com domain does not contain any mailing lists.
         advertised: True
         description:
         display_name: Test-domains
+        dynamic_sublists_enabled: False
         fqdn_listname: test-domains@example.com
         http_etag: "..."
+        is_sublist: False
         ...
         member_count: 0
+        parent_id: None
         self_link: http://localhost:9001/3.0/lists/test-domains.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 0
