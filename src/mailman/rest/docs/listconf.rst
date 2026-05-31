@@ -71,7 +71,7 @@ All readable attributes for a list are available on a sub-resource.
     filter_extensions: []
     filter_types: []
     first_strip_reply_to: False
-    footer_uri: 
+    footer_uri:
     forward_unrecognized_bounces_to: administrators
     fqdn_listname: ant@example.com
     gateway_to_mail: False
@@ -81,7 +81,7 @@ All readable attributes for a list are available on a sub-resource.
     hold_these_nonmembers: []
     http_etag: "..."
     include_rfc2369_headers: True
-    info: 
+    info:
     join_address: ant-join@example.com
     last_post_at: None
     leave_address: ant-leave@example.com
@@ -108,7 +108,7 @@ All readable attributes for a list are available on a sub-resource.
     process_bounces: True
     reject_these_nonmembers: []
     reply_goes_to_list: no_munging
-    reply_to_address: 
+    reply_to_address:
     request_address: ant-request@example.com
     require_explicit_destination: True
     respond_to_post_requests: True
@@ -273,7 +273,7 @@ These values are changed permanently.
     filter_extensions: ['.mkv']
     filter_types: ['application/zip']
     first_strip_reply_to: True
-    footer_uri: 
+    footer_uri:
     forward_unrecognized_bounces_to: administrators
     fqdn_listname: ant@example.com
     gateway_to_mail: True
