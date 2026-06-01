@@ -584,14 +584,15 @@ Add list aliases to the ``virtusertable`` file::
     test-leave@example.com          test-leave@example.com.private
     test-bounces@example.com        test-bounces@example.com.private
 
-Add an line to ``/etc/hosts`` for the list pseudo domain::
+Add a line to ``/etc/hosts`` for the list pseudo domain::
 
     127.0.0.25    example.com.private
 
 Otherwise Sendmail will fail to resolve the hostname and the message
 will get stuck in the Sendmail mail queue.
 
-Finally, use the Postorius web GUI the pseudo domain as an Alias Domain::
+Finally, use the Postorius web GUI to add the pseudo domain as an Alias
+Domain::
 
     Domains → Edit → Alias Domain
 
