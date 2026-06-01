@@ -536,8 +536,6 @@ is close enough. In your ``mailman.cfg`` file, add the following section::
     configuration: python:mailman.config.exim4
     incoming: mailman.mta.exim4.LMTP
     outgoing: mailman.mta.deliver.deliver
-    lmtp_host: 127.0.0.1
-    lmtp_port: 8024
     smtp_host: 127.0.0.1
     smtp_port: 25
 
@@ -575,6 +573,12 @@ to Mailman's LMTP runner; add this to the end of ``sendmail.mc``::
 
 Important: Replace 2 or more blanks with tabs.
 
+Add these lines to the ``mta`` section::
+
+    [mta]
+    lmtp_host: 127.0.0.1
+    lmtp_port: 8024
+
 Add list aliases to the ``virtusertable`` file::
 
     test@example.com                test@example.com.private
@@ -604,6 +608,11 @@ Sendmail aliases file pipe configuration
 Here is a Sendmail configuration that leverages
 :ref:`Command line message injection<command-line-message-injection>`.
 With this method, LMTP is not used at all.
+
+Add a section to disable the LMTP runner::
+
+    [runner.lmtp]
+    start: no
 
 Add list aliases to the ``virtusertable`` file::
 
