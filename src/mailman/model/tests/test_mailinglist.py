@@ -22,13 +22,16 @@ import unittest
 from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
+from mailman.interfaces.action import Action
 from mailman.interfaces.address import InvalidEmailAddressError
+from mailman.interfaces.archiver import ArchivePolicy
 from mailman.interfaces.bans import IBanManager
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.mailinglist import (
     IAcceptableAliasSet,
     IHeaderMatchList,
     IListArchiverSet,
+    SubscriptionPolicy,
 )
 from mailman.interfaces.member import (
     AlreadySubscribedError,
@@ -177,6 +180,11 @@ class TestMailingList(unittest.TestCase):
         self.assertIn('ant@example.com: nonmember subscribed anne@example.com',
                       mark.read())
 
+    def test_configuration_row_created_for_new_list(self):
+        config.db.store.flush()
+        self.assertIsNotNone(self._mlist.configuration)
+        self.assertIsNotNone(self._mlist.configuration_id)
+
     def test_dynamic_sublists_disabled_by_default(self):
         self.assertFalse(self._mlist.dynamic_sublists_enabled)
 
@@ -227,6 +235,123 @@ class TestMailingList(unittest.TestCase):
             str(cm.exception),
             'Mailing list parent cycle detected')
         self.assertIsNone(self._mlist.parent)
+
+    def test_child_inherits_archive_policy_from_parent(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        child.clear_configuration()
+        self._mlist.archive_policy = ArchivePolicy.private
+        self.assertEqual(child.archive_policy, ArchivePolicy.private)
+
+    def test_child_local_archive_policy_overrides_parent(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        child.clear_configuration()
+        self._mlist.archive_policy = ArchivePolicy.private
+        child.archive_policy = ArchivePolicy.never
+        self.assertEqual(child.archive_policy, ArchivePolicy.never)
+
+    def test_clearing_child_archive_policy_restores_parent_lookup(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        child.clear_configuration()
+        self._mlist.archive_policy = ArchivePolicy.private
+        child.archive_policy = ArchivePolicy.never
+        child.clear_configuration('archive_policy')
+        self.assertEqual(child.archive_policy, ArchivePolicy.private)
+
+    def test_grandchild_inherits_from_root(self):
+        child = create_list('bee@example.com')
+        grandchild = create_list('cat@example.com')
+        child.parent = self._mlist
+        grandchild.parent = child
+        child.clear_configuration()
+        grandchild.clear_configuration()
+        self._mlist.subscription_policy = SubscriptionPolicy.open
+        self.assertEqual(
+            grandchild.subscription_policy,
+            SubscriptionPolicy.open)
+
+    def test_grandchild_uses_nearest_parent_override(self):
+        child = create_list('bee@example.com')
+        grandchild = create_list('cat@example.com')
+        child.parent = self._mlist
+        grandchild.parent = child
+        child.clear_configuration()
+        grandchild.clear_configuration()
+        self._mlist.subscription_policy = SubscriptionPolicy.open
+        child.subscription_policy = SubscriptionPolicy.moderate
+        self.assertEqual(
+            grandchild.subscription_policy,
+            SubscriptionPolicy.moderate)
+
+    def test_inherits_moderation_defaults(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        child.clear_configuration()
+        self._mlist.default_member_action = Action.hold
+        self._mlist.default_nonmember_action = Action.discard
+        self.assertEqual(child.default_member_action, Action.hold)
+        self.assertEqual(child.default_nonmember_action, Action.discard)
+
+    def test_parent_cycle_with_flushed_ids(self):
+        child = create_list('bee@example.com')
+        grandchild = create_list('cat@example.com')
+        child.parent = self._mlist
+        grandchild.parent = child
+        # Flush to ensure IDs are populated in the database
+        config.db.store.flush()
+        with self.assertRaises(ValueError) as cm:
+            self._mlist.parent = grandchild
+        self.assertEqual(str(cm.exception),
+                         'Mailing list parent cycle detected')
+
+    def test_configuration_chain_cycle_fails_safely(self):
+        child = create_list('bee@example.com')
+        child.parent = self._mlist
+        config.db.store.flush()
+        # Bypass the python setter to force a corrupt state
+        child._parent = child
+        with self.assertRaises(ValueError) as cm:
+            list(child._configuration_chain())
+        self.assertEqual(str(cm.exception),
+                         'Mailing list parent cycle detected')
+
+    def test_lookup_configuration_invalid_attribute(self):
+        with self.assertRaises(ValueError) as cm:
+            self._mlist._lookup_configuration('bogus_attribute')
+        self.assertEqual(
+            str(cm.exception),
+            'Not an inherited configuration attribute: bogus_attribute')
+
+    def test_set_configuration_invalid_attribute(self):
+        with self.assertRaises(ValueError) as cm:
+            self._mlist._set_configuration('bogus_attribute', True)
+        self.assertEqual(
+            str(cm.exception),
+            'Not an inherited configuration attribute: bogus_attribute')
+
+    def test_clear_configuration_invalid_attribute(self):
+        with self.assertRaises(ValueError) as cm:
+            self._mlist.clear_configuration('bogus_attribute')
+        self.assertEqual(
+            str(cm.exception),
+            'Not an inherited configuration attribute: bogus_attribute')
+
+    def test_set_configuration_when_none(self):
+        # Forcefully remove the configuration to trigger the safety branch
+        self._mlist.configuration = None
+        self._mlist._set_configuration('archive_policy', ArchivePolicy.never)
+        self.assertIsNotNone(self._mlist.configuration)
+        self.assertEqual(
+            self._mlist.configuration.archive_policy, ArchivePolicy.never)
+
+    def test_clear_configuration_when_none(self):
+        # Forcefully remove the configuration to trigger the safety branch
+        self._mlist.configuration = None
+        self._mlist.clear_configuration('archive_policy')
+        self.assertIsNotNone(self._mlist.configuration)
+        self.assertIsNone(self._mlist.configuration.archive_policy)
 
 
 class TestListArchiver(unittest.TestCase):

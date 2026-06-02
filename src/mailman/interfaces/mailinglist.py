@@ -170,6 +170,9 @@ class IMailingList(Interface):
     parent_id = Attribute("""\
         The database id of this list's parent list, or None.""")
 
+    configuration = Attribute("""\
+        The local nullable configuration row for this mailing list.""")
+
     configuration_id = Attribute("""\
         The database id of this list's configuration, or None.""")
 
@@ -218,6 +221,12 @@ class IMailingList(Interface):
     advertised = Attribute(
         """Advertise this mailing list when people ask for an overview of the
         available mailing lists.""")
+
+    def clear_configuration(attribute=None):
+        """Clear a local inherited configuration override.
+
+        If `attribute` is None, clear all inherited local configuration values.
+        """
 
     # Contact addresses
 

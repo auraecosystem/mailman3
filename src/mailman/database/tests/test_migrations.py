@@ -189,6 +189,9 @@ class TestMigrations(unittest.TestCase):
         self.assertEqual(results[5]['type'], '"registration"')
 
     def test_70af5a4e5790_digests(self):
+        # downgrade first
+        with transaction():
+            alembic.command.downgrade(alembic_cfg, '70af5a4e5790')
         IDS_TO_DIGESTABLE = [
             (1, True),
             (2, False),
@@ -246,6 +249,9 @@ class TestMigrations(unittest.TestCase):
             ant = create_list('ant@example.com')
             default_member_action = ant.default_member_action
             default_nonmember_action = ant.default_nonmember_action
+            # Sync explicitly to the old columns
+            ant._default_member_action = default_member_action
+            ant._default_nonmember_action = default_nonmember_action
         sa.sql.table(
             'mailinglist',
             sa.sql.column('id', sa.Integer),
@@ -512,3 +518,38 @@ class TestMigrations(unittest.TestCase):
         # Test that if the database already has member_roster_visibility filed,
         # then make sure that we can ugprade.
         alembic.command.upgrade(alembic_cfg, '15401063d4e3')
+
+    def test_a35696aacd41_dynamic_sublists_structure(self):
+        with transaction():
+            alembic.command.downgrade(alembic_cfg, 'bf4cf66cf589')
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglist', 'parent_id'))
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglist', 'configuration_id'))
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglist',
+                'dynamic_sublists_enabled'))
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglistconfiguration', 'id'))
+        with transaction():
+            alembic.command.upgrade(alembic_cfg, 'a35696aacd41')
+            self.assertTrue(exists_in_db(
+                config.db.engine, 'mailinglist', 'parent_id'))
+            self.assertTrue(exists_in_db(
+                config.db.engine, 'mailinglist', 'configuration_id'))
+            self.assertTrue(exists_in_db(
+                config.db.engine, 'mailinglist',
+                'dynamic_sublists_enabled'))
+            self.assertTrue(exists_in_db(
+                config.db.engine, 'mailinglistconfiguration', 'id'))
+        with transaction():
+            alembic.command.downgrade(alembic_cfg, 'bf4cf66cf589')
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglist', 'parent_id'))
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglist', 'configuration_id'))
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglist',
+                'dynamic_sublists_enabled'))
+            self.assertFalse(exists_in_db(
+                config.db.engine, 'mailinglistconfiguration', 'id'))

@@ -384,6 +384,7 @@ class Sublists(_ListBase):
             bad_request(response, reason.encode('utf-8'))
         else:
             sublist.parent = self._mlist
+            sublist.clear_configuration()
             location = self.api.path_to('lists/{0}'.format(sublist.list_id))
             created(response, location)
 

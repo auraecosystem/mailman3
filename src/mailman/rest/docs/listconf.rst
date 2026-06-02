@@ -627,7 +627,7 @@ the top resource.
 
 
 Dynamic Sublists
-----------------
+================
 
 Dynamic sublist creation is controlled by a list configuration flag.
 
@@ -639,7 +639,59 @@ Dynamic sublist creation is controlled by a list configuration flag.
     >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com/config'
     ...           '/dynamic_sublists_enabled',
     ...           dict(dynamic_sublists_enabled=True),
-    ...           method='PATCH')
+    ...           'PATCH')
     date: ...
     server: ...
     status: 204
+
+Inherited Dynamic Sublist Configuration
+=======================================
+
+Dynamic sublists keep local nullable configuration values.  If a local value
+is absent, Mailman resolves it from the parent chain.
+
+    >>> from mailman.interfaces.archiver import ArchivePolicy 
+    >>> parent = create_list('parent@example.com')
+    >>> parent.dynamic_sublists_enabled = True
+    >>> parent.archive_policy = ArchivePolicy.private
+    >>> child = create_list('topic@example.com')
+    >>> child.parent = parent
+    >>> child.clear_configuration()
+    >>> transaction.commit()
+
+The child has no local archive policy, so it reports the inherited value.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy')
+    archive_policy: private
+    http_etag: "..."
+
+The child can override the setting locally.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy',
+    ...           dict(archive_policy='never'),
+    ...           'PATCH')
+    date: ...
+    server: ...
+    status: 204
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy')
+    archive_policy: never
+    http_etag: "..."
+
+The local override can be cleared by setting the value to ``inherit``.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy',
+    ...           dict(archive_policy='inherit'),
+    ...           'PATCH')
+    date: ...
+    server: ...
+    status: 204
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy')
+    archive_policy: private
+    http_etag: "..."

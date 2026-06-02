@@ -131,6 +131,31 @@ class URIAttributeMapper(GetterSetter):
 # Additional validators for converting from web request strings to internal
 # data types.  See below for details.
 
+INHERIT = object()
+
+
+def inherit_or(decoder):
+    """Allow REST clients to clear a local inherited override."""
+    def inner(value):
+        if value == 'inherit':
+            return INHERIT
+        return decoder(value)
+    return inner
+
+
+class InheritedGetterSetter(GetterSetter):
+    """Getter/setter for inherited list configuration attributes."""
+
+    def get(self, mlist, attribute):
+        return getattr(mlist, attribute)
+
+    def put(self, mlist, attribute, value):
+        if value is INHERIT:
+            mlist.clear_configuration(attribute)
+            return
+        setattr(mlist, attribute, value)
+
+
 def pipeline_validator(pipeline_name):
     """Convert the pipeline name to a string, but only if it's known."""
     if pipeline_name in config.pipelines:
@@ -152,15 +177,14 @@ def no_newlines_validator(value):
 
 
 # This is the list of IMailingList attributes that are exposed through the
-# REST API.  The values of the keys are the GetterSetter instance holding the
-# decoder used to convert the web request string to an internally valid value.
-# The instance also contains the get() and put() methods used to retrieve and
-# set the attribute values.  Its .decoder attribute will be None for read-only
-# attributes.
+# REST API.  The values of the keys are GetterSetter or InheritedGetterSetter
+# instances holding the decoder used to convert the web request string to an
+# internally valid value.  The instance also contains the get() and put()
+# methods used to retrieve and set the attribute values.  Its .decoder
+# attribute will be None for read-only attributes.
 #
 # The decoder must either return the internal value or raise a ValueError if
 # the conversion failed (e.g. trying to turn 'Nope' into a boolean).
-#
 # Many internal value types can be automatically JSON encoded, but see
 # mailman.rest.helpers.ExtendedEncoder for specializations of certain types
 # (e.g. datetimes, timedeltas, enums).
@@ -169,15 +193,18 @@ ATTRIBUTES = dict(
     acceptable_aliases=AcceptableAliases(list_of_strings_validator),
     accept_these_nonmembers=GetterSetter(
         list_of_emails_or_regexp_or_atlist_validator),
-    admin_immed_notify=GetterSetter(as_boolean),
-    admin_notify_mchanges=GetterSetter(as_boolean),
-    admin_notify_held_with_attachment=GetterSetter(as_boolean),
-    administrivia=GetterSetter(as_boolean),
+    admin_immed_notify=InheritedGetterSetter(inherit_or(as_boolean)),
+    admin_notify_mchanges=InheritedGetterSetter(inherit_or(as_boolean)),
+    admin_notify_held_with_attachment=InheritedGetterSetter(
+        inherit_or(as_boolean)),
+    administrivia=InheritedGetterSetter(inherit_or(as_boolean)),
     advertised=GetterSetter(as_boolean),
     allow_list_posts=GetterSetter(as_boolean),
     anonymous_list=GetterSetter(as_boolean),
-    archive_policy=GetterSetter(enum_validator(ArchivePolicy)),
-    archive_rendering_mode=GetterSetter(enum_validator(ArchiveRenderingMode)),
+    archive_policy=InheritedGetterSetter(
+        inherit_or(enum_validator(ArchivePolicy))),
+    archive_rendering_mode=InheritedGetterSetter(
+        inherit_or(enum_validator(ArchiveRenderingMode))),
     autorespond_owner=GetterSetter(enum_validator(ResponseAction)),
     autorespond_postings=GetterSetter(enum_validator(ResponseAction)),
     autorespond_requests=GetterSetter(enum_validator(ResponseAction)),
@@ -197,8 +224,10 @@ ATTRIBUTES = dict(
     collapse_alternatives=GetterSetter(as_boolean),
     convert_html_to_plaintext=GetterSetter(as_boolean),
     created_at=GetterSetter(None),
-    default_member_action=GetterSetter(enum_validator(Action)),
-    default_nonmember_action=GetterSetter(enum_validator(Action)),
+    default_member_action=InheritedGetterSetter(
+        inherit_or(enum_validator(Action))),
+    default_nonmember_action=InheritedGetterSetter(
+        inherit_or(enum_validator(Action))),
     description=GetterSetter(no_newlines_validator),
     digest_last_sent_at=GetterSetter(None),
     digest_send_periodic=GetterSetter(as_boolean),
@@ -236,7 +265,8 @@ ATTRIBUTES = dict(
     max_message_size=GetterSetter(integer_ge_zero_validator),
     max_num_recipients=GetterSetter(integer_ge_zero_validator),
     max_days_to_hold=GetterSetter(integer_ge_zero_validator),
-    member_roster_visibility=GetterSetter(enum_validator(RosterVisibility)),
+    member_roster_visibility=InheritedGetterSetter(
+        inherit_or(enum_validator(RosterVisibility))),
     moderator_password=GetterSetter(password_bytes_validator),
     newsgroup_moderation=GetterSetter(enum_validator(NewsgroupModeration)),
     next_digest_number=GetterSetter(None),
@@ -257,11 +287,13 @@ ATTRIBUTES = dict(
     request_address=GetterSetter(None),
     require_explicit_destination=GetterSetter(as_boolean),
     respond_to_post_requests=GetterSetter(as_boolean),
-    send_goodbye_message=GetterSetter(as_boolean),
-    send_welcome_message=GetterSetter(as_boolean),
+    send_goodbye_message=InheritedGetterSetter(inherit_or(as_boolean)),
+    send_welcome_message=InheritedGetterSetter(inherit_or(as_boolean)),
     subject_prefix=GetterSetter(str),
-    subscription_policy=GetterSetter(enum_validator(SubscriptionPolicy)),
-    unsubscription_policy=GetterSetter(enum_validator(SubscriptionPolicy)),
+    subscription_policy=InheritedGetterSetter(
+        inherit_or(enum_validator(SubscriptionPolicy))),
+    unsubscription_policy=InheritedGetterSetter(
+        inherit_or(enum_validator(SubscriptionPolicy))),
     usenet_watermark=GetterSetter(None),
     volume=GetterSetter(None)
     )

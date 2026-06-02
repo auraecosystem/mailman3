@@ -593,3 +593,7 @@ The parent must explicitly allow dynamic sublist creation.
     http_etag: "..."
     start: 0
     total_size: 1
+
+When a dynamic sublist is created via the API, its local configuration
+is automatically cleared (set to null) so that it seamlessly inherits
+settings from its parent.

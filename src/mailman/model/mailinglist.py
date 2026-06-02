@@ -65,6 +65,10 @@ from mailman.interfaces.nntp import NewsgroupModeration
 from mailman.interfaces.user import IUser
 from mailman.model import roster
 from mailman.model.digests import OneLastDigest
+from mailman.model.listconfiguration import (
+    INHERITED_CONFIGURATION_ATTRIBUTES,
+    MailingListConfiguration,
+)
 from mailman.model.member import Member
 from mailman.model.mime import ContentFilter
 from mailman.model.preferences import Preferences
@@ -99,6 +103,17 @@ UNDERSCORE = '_'
 slog = logging.getLogger('mailman.subscribe')
 
 
+def inherited_configuration_property(attribute):
+    """Create an inherited configuration property."""
+    def getter(self):
+        return self._lookup_configuration(attribute)
+
+    def setter(self, value):
+        self._set_configuration(attribute, value)
+
+    return property(getter, setter)
+
+
 @public
 @implementer(IMailingList)
 class MailingList(Model):
@@ -113,7 +128,6 @@ class MailingList(Model):
             'parent_id IS NULL OR parent_id != id',
             name='ck_mailinglist_parent_not_self'),
         )
-    # list can never be its own parent
 
     # XXX denotes attributes that should be part of the public interface but
     # are currently missing.
@@ -149,11 +163,12 @@ class MailingList(Model):
     # complicated attributes are currently stored as pickles, though that
     # will change as the schema and implementation is developed.
     accept_these_nonmembers = Column(MutableList.as_mutable(PickleType))  # XXX
-    admin_immed_notify = Column(Boolean)
-    admin_notify_held_with_attachment = Column(Boolean)
-    admin_notify_mchanges = Column(Boolean)
-    administrivia = Column(Boolean)
-    archive_policy = Column(Enum(ArchivePolicy))
+    _admin_immed_notify = Column('admin_immed_notify', Boolean)
+    _admin_notify_held_with_attachment = Column(
+        'admin_notify_held_with_attachment', Boolean)
+    _admin_notify_mchanges = Column('admin_notify_mchanges', Boolean)
+    _administrivia = Column('administrivia', Boolean)
+    _archive_policy = Column('archive_policy', Enum(ArchivePolicy))
     # Automatic responses.
     autoresponse_grace_period = Column(Interval)
     autorespond_owner = Column(Enum(ResponseAction))
@@ -186,9 +201,17 @@ class MailingList(Model):
     dmarc_moderation_notice = Column(SAUnicodeLarge)
     dmarc_wrapped_message_text = Column(SAUnicodeLarge)
     # Miscellaneous
-    configuration_id = Column(Integer, index=True, nullable=True)
-    default_member_action = Column(Enum(Action))
-    default_nonmember_action = Column(Enum(Action))
+    configuration_id = Column(
+        Integer,
+        ForeignKey(
+            'mailinglistconfiguration.id',
+            ondelete='CASCADE',
+            name='fk_mailinglist_configuration_id'),
+        index=True,
+        nullable=False)
+    _default_member_action = Column('default_member_action', Enum(Action))
+    _default_nonmember_action = Column('default_nonmember_action',
+                                       Enum(Action))
     description = Column(SAUnicode4Byte)
     digests_enabled = Column(Boolean)
     digest_is_default = Column(Boolean)
@@ -229,18 +252,22 @@ class MailingList(Model):
     reply_to_address = Column(SAUnicode)
     require_explicit_destination = Column(Boolean)
     respond_to_post_requests = Column(Boolean)
-    member_roster_visibility = Column(Enum(roster.RosterVisibility))
+    _member_roster_visibility = Column(
+        'member_roster_visibility', Enum(roster.RosterVisibility))
     scrub_nondigest = Column(Boolean)
-    send_goodbye_message = Column(Boolean)
-    send_welcome_message = Column(Boolean)
+    _send_goodbye_message = Column('send_goodbye_message', Boolean)
+    _send_welcome_message = Column('send_welcome_message', Boolean)
     subject_prefix = Column(SAUnicode4Byte)
-    subscription_policy = Column(Enum(SubscriptionPolicy))
+    _subscription_policy = Column('subscription_policy',
+                                  Enum(SubscriptionPolicy))
     topics = Column(PickleType)
     topics_bodylines_limit = Column(Integer)
     topics_enabled = Column(Boolean)
-    unsubscription_policy = Column(Enum(SubscriptionPolicy))
+    _unsubscription_policy = Column('unsubscription_policy',
+                                    Enum(SubscriptionPolicy))
     usenet_watermark = Column(Integer)
-    archive_rendering_mode = Column(Enum(ArchiveRenderingMode))
+    _archive_rendering_mode = Column('archive_rendering_mode',
+                                     Enum(ArchiveRenderingMode))
     # ORM relationships.
     header_matches = relationship(
         'HeaderMatch', back_populates='mailing_list',
@@ -248,6 +275,11 @@ class MailingList(Model):
         order_by="HeaderMatch._position")
     acceptable_aliases = relationship(
         'AcceptableAlias', back_populates='mailing_list')
+    configuration = relationship(
+        'MailingListConfiguration',
+        cascade='all, delete-orphan',
+        single_parent=True,
+        lazy='joined')
     _parent = relationship(
         'MailingList',
         remote_side=[id],
@@ -266,6 +298,8 @@ class MailingList(Model):
         self.list_name = listname
         self.mail_host = hostname
         self._list_id = '{0}.{1}'.format(listname, hostname)
+        if self.configuration is None:
+            self.configuration = MailingListConfiguration()
         # For the pending database
         self.next_request_id = 1
         # We need to set up the rosters.  Normally, this method will get called
@@ -339,6 +373,72 @@ class MailingList(Model):
     def is_sublist(self):
         """See `IMailingList`."""
         return self.parent is not None
+
+    def _configuration_chain(self):
+        """Yield this list's configuration, then ancestor configurations."""
+        seen_ids = set()
+        mlist = self
+        while mlist is not None:
+            if mlist.id is not None:
+                if mlist.id in seen_ids:
+                    raise ValueError('Mailing list parent cycle detected')
+                seen_ids.add(mlist.id)
+            if mlist.configuration is not None:
+                yield mlist.configuration
+            mlist = mlist.parent
+
+    def _lookup_configuration(self, attribute):
+        """Look up an inherited configuration attribute."""
+        if attribute not in INHERITED_CONFIGURATION_ATTRIBUTES:
+            raise ValueError(
+                'Not an inherited configuration attribute: {}'.format(
+                    attribute))
+        for configuration in self._configuration_chain():
+            value = getattr(configuration, attribute)
+            if value is not None:
+                return value
+        return getattr(self, '_{}'.format(attribute))
+
+    def _set_configuration(self, attribute, value):
+        """Set a local inherited configuration attribute."""
+        if attribute not in INHERITED_CONFIGURATION_ATTRIBUTES:
+            raise ValueError(
+                'Not an inherited configuration attribute: {}'.format(
+                    attribute))
+        if self.configuration is None:
+            self.configuration = MailingListConfiguration()
+        setattr(self.configuration, attribute, value)
+
+    def clear_configuration(self, attribute=None):
+        """See `IMailingList`."""
+        if self.configuration is None:
+            self.configuration = MailingListConfiguration()
+        self.configuration.clear(attribute)
+
+    admin_immed_notify = inherited_configuration_property(
+        'admin_immed_notify')
+    admin_notify_held_with_attachment = inherited_configuration_property(
+        'admin_notify_held_with_attachment')
+    admin_notify_mchanges = inherited_configuration_property(
+        'admin_notify_mchanges')
+    administrivia = inherited_configuration_property('administrivia')
+    archive_policy = inherited_configuration_property('archive_policy')
+    archive_rendering_mode = inherited_configuration_property(
+        'archive_rendering_mode')
+    default_member_action = inherited_configuration_property(
+        'default_member_action')
+    default_nonmember_action = inherited_configuration_property(
+        'default_nonmember_action')
+    member_roster_visibility = inherited_configuration_property(
+        'member_roster_visibility')
+    send_goodbye_message = inherited_configuration_property(
+        'send_goodbye_message')
+    send_welcome_message = inherited_configuration_property(
+        'send_welcome_message')
+    subscription_policy = inherited_configuration_property(
+        'subscription_policy')
+    unsubscription_policy = inherited_configuration_property(
+        'unsubscription_policy')
 
     @property
     def data_path(self):
