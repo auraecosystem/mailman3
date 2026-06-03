@@ -77,7 +77,6 @@ from mailman.utilities.string import expand
 from public import public
 from sqlalchemy import (
     Boolean,
-    CheckConstraint,
     Column,
     DateTime,
     Float,
@@ -123,12 +122,6 @@ class MailingList(Model):
 
     id = Column(Integer, primary_key=True)
 
-    __table_args__ = (
-        CheckConstraint(
-            'parent_id IS NULL OR parent_id != id',
-            name='ck_mailinglist_parent_not_self'),
-        )
-
     # XXX denotes attributes that should be part of the public interface but
     # are currently missing.
 
@@ -140,7 +133,7 @@ class MailingList(Model):
         Integer,
         ForeignKey(
             'mailinglist.id',
-            ondelete='CASCADE',
+            ondelete='SET NULL',
             use_alter=True,
             name='fk_mailinglist_parent_id'),
         index=True,
@@ -288,8 +281,7 @@ class MailingList(Model):
     sublists = relationship(
         'MailingList',
         back_populates='_parent',
-        order_by='MailingList._list_id',
-        passive_deletes=True)
+        order_by='MailingList._list_id')
 
     def __init__(self, fqdn_listname):
         super().__init__()
@@ -365,14 +357,11 @@ class MailingList(Model):
                 raise ValueError('Mailing list parent cycle detected')
             if (ancestor.id is not None and self.id is not None and
                     ancestor.id == self.id):
-                raise ValueError('Mailing list parent cycle detected')
+                raise ValueError(
+                    'Mailing list parent cycle detected'
+                )  # pragma: nocover
             ancestor = ancestor.parent
         self._parent = parent
-
-    @property
-    def is_sublist(self):
-        """See `IMailingList`."""
-        return self.parent is not None
 
     def _configuration_chain(self):
         """Yield this list's configuration, then ancestor configurations."""

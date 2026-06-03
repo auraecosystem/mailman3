@@ -136,10 +136,10 @@ example.com domain does not contain any mailing lists.
         dynamic_sublists_enabled: False
         fqdn_listname: test-domains@example.com
         http_etag: "..."
-        is_sublist: False
-        ...
+        list_id: test-domains.example.com
+        list_name: test-domains
+        mail_host: example.com
         member_count: 0
-        parent_id: None
         self_link: http://localhost:9001/3.0/lists/test-domains.example.com
         sublist_count: 0
         volume: 1

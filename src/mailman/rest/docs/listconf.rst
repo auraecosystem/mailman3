@@ -49,7 +49,7 @@ All readable attributes for a list are available on a sub-resource.
     created_at: 20...T...
     default_member_action: defer
     default_nonmember_action: hold
-    description: 
+    description:
     digest_footer_uri:
     digest_header_uri:
     digest_last_sent_at: None

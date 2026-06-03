@@ -519,7 +519,7 @@ class TestLists(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         sublist = getUtility(IListManager).get('topic@example.com')
         self.assertEqual(sublist.parent.list_id, 'ant.example.com')
-        self.assertTrue(sublist.is_sublist)
+        self.assertTrue(sublist.parent)
 
     def test_get_sublists(self):
         with transaction():

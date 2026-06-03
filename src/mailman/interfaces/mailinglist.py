@@ -161,14 +161,8 @@ class IMailingList(Interface):
         text, up to a database-specific maximum length.
         """)
 
-    is_sublist = Attribute("""\
-        True if this mailing list has a parent mailing list.""")
-
     parent = Attribute("""\
         The parent mailing list for a dynamic sublist, or None.""")
-
-    parent_id = Attribute("""\
-        The database id of this list's parent list, or None.""")
 
     configuration = Attribute("""\
         The local nullable configuration row for this mailing list.""")

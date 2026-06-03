@@ -29,12 +29,10 @@ Create a mailing list in a domain and it's accessible via the API.
         dynamic_sublists_enabled: False
         fqdn_listname: ant@example.com
         http_etag: "..."
-        is_sublist: False
         list_id: ant.example.com
         list_name: ant
         mail_host: example.com
         member_count: 0
-        parent_id: None
         self_link: http://localhost:9001/3.0/lists/ant.example.com
         sublist_count: 0
         volume: 1
@@ -52,12 +50,10 @@ You can also query for lists from a particular domain.
         dynamic_sublists_enabled: False
         fqdn_listname: ant@example.com
         http_etag: "..."
-        is_sublist: False
         list_id: ant.example.com
         list_name: ant
         mail_host: example.com
         member_count: 0
-        parent_id: None
         self_link: http://localhost:9001/3.0/lists/ant.example.com
         sublist_count: 0
         volume: 1
@@ -120,12 +116,10 @@ example, we can search for all related lists of a particular address.::
         dynamic_sublists_enabled: False
         fqdn_listname: elk@example.com
         http_etag: "..."
-        is_sublist: False
         list_id: elk.example.com
         list_name: elk
         mail_host: example.com
         member_count: 1
-        parent_id: None
         self_link: http://localhost:9001/3.1/lists/elk.example.com
         sublist_count: 0
         volume: 1
@@ -150,12 +144,10 @@ You can filter lists based on specific roles of a subscriber too.::
         dynamic_sublists_enabled: False
         fqdn_listname: elk@example.com
         http_etag: "..."
-        is_sublist: False
         list_id: elk.example.com
         list_name: elk
         mail_host: example.com
         member_count: 1
-        parent_id: None
         self_link: http://localhost:9001/3.1/lists/elk.example.com
         sublist_count: 0
         volume: 1
@@ -182,12 +174,10 @@ page.
         dynamic_sublists_enabled: False
         fqdn_listname: ant@example.com
         http_etag: "..."
-        is_sublist: False
         list_id: ant.example.com
         list_name: ant
         mail_host: example.com
         member_count: 0
-        parent_id: None
         self_link: http://localhost:9001/3.0/lists/ant.example.com
         sublist_count: 0
         volume: 1
@@ -204,12 +194,10 @@ page.
         dynamic_sublists_enabled: False
         fqdn_listname: elk@example.com
         http_etag: "..."
-        is_sublist: False
         list_id: elk.example.com
         list_name: elk
         mail_host: example.com
         member_count: 1
-        parent_id: None
         self_link: http://localhost:9001/3.0/lists/elk.example.com
         sublist_count: 0
         volume: 1
@@ -261,12 +249,10 @@ It is also available in the REST API via the location given in the response.
     dynamic_sublists_enabled: False
     fqdn_listname: bee@example.com
     http_etag: "..."
-    is_sublist: False
     list_id: bee.example.com
     list_name: bee
     mail_host: example.com
     member_count: 0
-    parent_id: None
     self_link: http://localhost:9001/3.0/lists/bee.example.com
     sublist_count: 0
     volume: 1
@@ -283,12 +269,10 @@ the posting address is not).
     dynamic_sublists_enabled: False
     fqdn_listname: bee@example.com
     http_etag: "..."
-    is_sublist: False
     list_id: bee.example.com
     list_name: bee
     mail_host: example.com
     member_count: 0
-    parent_id: None
     self_link: http://localhost:9001/3.0/lists/bee.example.com
     sublist_count: 0
     volume: 1
@@ -581,12 +565,10 @@ The parent must explicitly allow dynamic sublist creation.
         dynamic_sublists_enabled: False
         fqdn_listname: topic@example.com
         http_etag: "..."
-        is_sublist: True
         list_id: topic.example.com
         list_name: topic
         mail_host: example.com
         member_count: 0
-        parent_id: parent.example.com
         self_link: http://localhost:9001/3.0/lists/topic.example.com
         sublist_count: 0
         volume: 1

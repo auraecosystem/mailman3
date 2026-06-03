@@ -193,18 +193,13 @@ class TestMailingList(unittest.TestCase):
         child.parent = self._mlist
         config.db.store.flush()
         self.assertEqual(child.parent, self._mlist)
-        self.assertEqual(child.parent_id, self._mlist.id)
-        self.assertTrue(child.is_sublist)
-        self.assertFalse(self._mlist.is_sublist)
         self.assertEqual(list(self._mlist.sublists), [child])
 
     def test_parent_can_be_cleared(self):
         child = create_list('bee@example.com')
         child.parent = self._mlist
-        self.assertTrue(child.is_sublist)
         child.parent = None
         self.assertIsNone(child.parent)
-        self.assertFalse(child.is_sublist)
 
     def test_sublists_are_ordered_by_list_id(self):
         bee = create_list('bee@example.com')

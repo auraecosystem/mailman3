@@ -138,6 +138,32 @@ def sublists_matcher(segments):
     return (), {}, ()
 
 
+def _create_list_from_request(
+        request, response):
+    """Helper to parse request and create a list with
+    standard error handling."""
+    try:
+        validator = Validator(fqdn_listname=str,
+                              style_name=str,
+                              _optional=('style_name',))
+        values = validator(request)
+        return create_list(**values)
+    except ValueError as error:
+        bad_request(response, str(error))
+    except ListAlreadyExistsError:
+        bad_request(response, b'Mailing list exists')
+    except BadDomainSpecificationError as error:
+        reason = 'Domain does not exist: {}'.format(error.domain)
+        bad_request(response, reason.encode('utf-8'))
+    except InvalidListNameError as error:
+        reason = 'Invalid list name: {}'.format(error.listname)
+        bad_request(response, reason.encode('utf-8'))
+    except InvalidEmailAddressError as error:
+        reason = 'Invalid list posting address: {}'.format(error.email)
+        bad_request(response, reason.encode('utf-8'))
+    return None
+
+
 class _ListBase(CollectionMixin):
     """Shared base class for mailing list representations."""
 
@@ -147,8 +173,6 @@ class _ListBase(CollectionMixin):
             advertised=mlist.advertised,
             display_name=mlist.display_name,
             dynamic_sublists_enabled=mlist.dynamic_sublists_enabled,
-            is_sublist=mlist.is_sublist,
-            parent_id=(None if mlist.parent is None else mlist.parent.list_id),
             sublist_count=len(mlist.sublists),
             fqdn_listname=mlist.fqdn_listname,
             list_id=mlist.list_id,
@@ -363,26 +387,8 @@ class Sublists(_ListBase):
         if not self._mlist.dynamic_sublists_enabled:
             bad_request(response, 'Dynamic sublists are not enabled')
             return
-        try:
-            validator = Validator(fqdn_listname=str,
-                                  style_name=str,
-                                  _optional=('style_name',))
-            values = validator(request)
-            sublist = create_list(**values)
-        except ValueError as error:
-            bad_request(response, str(error))
-        except ListAlreadyExistsError:
-            bad_request(response, b'Mailing list exists')
-        except BadDomainSpecificationError as error:
-            reason = 'Domain does not exist: {}'.format(error.domain)
-            bad_request(response, reason.encode('utf-8'))
-        except InvalidListNameError as error:
-            reason = 'Invalid list name: {}'.format(error.listname)
-            bad_request(response, reason.encode('utf-8'))
-        except InvalidEmailAddressError as error:
-            reason = 'Invalid list posting address: {}'.format(error.email)
-            bad_request(response, reason.encode('utf-8'))
-        else:
+        sublist = _create_list_from_request(request, response)
+        if sublist is not None:
             sublist.parent = self._mlist
             sublist.clear_configuration()
             location = self.api.path_to('lists/{0}'.format(sublist.list_id))
@@ -400,25 +406,8 @@ class AllLists(_ListBase):
 
     def on_post(self, request, response):
         """Create a new mailing list."""
-        try:
-            validator = Validator(fqdn_listname=str,
-                                  style_name=str,
-                                  _optional=('style_name',))
-            mlist = create_list(**validator(request))
-        except ValueError as error:
-            bad_request(response, str(error))
-        except ListAlreadyExistsError:
-            bad_request(response, b'Mailing list exists')
-        except BadDomainSpecificationError as error:
-            reason = 'Domain does not exist: {}'.format(error.domain)
-            bad_request(response, reason.encode('utf-8'))
-        except InvalidListNameError as error:
-            reason = 'Invalid list name: {}'.format(error.listname)
-            bad_request(response, reason.encode('utf-8'))
-        except InvalidEmailAddressError as error:
-            reason = 'Invalid list posting address: {}'.format(error.email)
-            bad_request(response, reason.encode('utf-8'))
-        else:
+        mlist = _create_list_from_request(request, response)
+        if mlist is not None:
             location = self.api.path_to('lists/{0}'.format(mlist.list_id))
             created(response, location)
 
