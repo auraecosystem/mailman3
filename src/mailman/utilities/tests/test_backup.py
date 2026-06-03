@@ -17,19 +17,20 @@
 
 """Tests for the backup and export utilities."""
 
-import os
 import json
+import os
 import tempfile
 import unittest
-
-from zope.component import getUtility
 
 from mailman.app.lifecycle import create_list
 from mailman.interfaces.archiver import ArchivePolicy
 from mailman.interfaces.member import DeliveryMode, MemberRole
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.layers import ConfigLayer
-from mailman.utilities.backup import export_list
+from mailman.utilities.backup import (
+    _coerce_for_json, export_list, export_list_config)
+from unittest.mock import PropertyMock, patch
+from zope.component import getUtility
 
 
 class TestListExport(unittest.TestCase):
@@ -170,3 +171,28 @@ class TestListExport(unittest.TestCase):
             member_record['delivery_mode'], 'mime_digests')
         self.assertEqual(
             member_record['role'], 'member')
+
+    def test_coerce_bytes(self):
+        """bytes values are decoded to UTF-8 strings."""
+        self.assertEqual(
+            _coerce_for_json(b'hello'), 'hello')
+
+    def test_export_config_skips_failing_attrs(self):
+        """Attributes that raise on access are skipped."""
+        with patch.object(
+            type(self.mlist), 'display_name',
+            new_callable=PropertyMock,
+            side_effect=RuntimeError('boom')
+        ):
+            config = export_list_config(self.mlist)
+        self.assertNotIn('display_name', config)
+
+    def test_export_config_skips_callables(self):
+        """Callable attributes are excluded from config."""
+        with patch.object(
+            type(self.mlist), 'display_name',
+            new_callable=PropertyMock,
+            return_value=lambda: 'test'
+        ):
+            config = export_list_config(self.mlist)
+        self.assertNotIn('display_name', config)
