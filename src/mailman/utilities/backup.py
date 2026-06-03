@@ -17,8 +17,8 @@
 
 """Backup routines."""
 
-import datetime
 import json
+import datetime
 
 from enum import Enum
 from mailman.interfaces.languages import ILanguage

@@ -17,8 +17,8 @@
 
 """Tests for the backup and export utilities."""
 
-import json
 import os
+import json
 import tempfile
 import unittest
 
@@ -28,8 +28,11 @@ from mailman.interfaces.member import DeliveryMode, MemberRole
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.layers import ConfigLayer
 from mailman.utilities.backup import (
-    _coerce_for_json, export_list, export_list_config)
-from unittest.mock import PropertyMock, patch
+    _coerce_for_json,
+    export_list,
+    export_list_config,
+)
+from unittest.mock import patch, PropertyMock
 from zope.component import getUtility
 
 
