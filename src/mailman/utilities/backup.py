@@ -165,10 +165,14 @@ def export_list(mlist, output_path):
     backup = {
         'schema_version': '1.0',
         'fqdn_listname': mlist.fqdn_listname,
-        'exported_at': datetime.datetime.utcnow().isoformat(),
+        'exported_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'config': export_list_config(mlist),
         'content_filters': export_content_filters(mlist),
         'members': export_members(mlist),
+        '_warnings': [
+            'moderator_password was not exported for security reasons. '
+            'Reset it manually after restore.'
+        ],
     }
 
     with open(output_path, 'w', encoding='utf-8') as fp:
