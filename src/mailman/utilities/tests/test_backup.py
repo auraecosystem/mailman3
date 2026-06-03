@@ -85,44 +85,61 @@ class TestListExport(unittest.TestCase):
         os.remove(self.backup_path)
 
     def test_top_level_structure(self):
-        self.assertEqual(self._backup['schema_version'], '1.0')
-        self.assertEqual(self._backup['fqdn_listname'], 'testlist@example.com')
-        
+        self.assertEqual(
+            self._backup['schema_version'], '1.0')
+        self.assertEqual(
+            self._backup['fqdn_listname'],
+            'testlist@example.com')
+
         self.assertIn('exported_at', self._backup)
-        self.assertTrue(isinstance(self._backup['exported_at'], str))
-        self.assertGreater(len(self._backup['exported_at']), 0)
-        
+        self.assertTrue(
+            isinstance(self._backup['exported_at'], str))
+        self.assertGreater(
+            len(self._backup['exported_at']), 0)
+
         self.assertIn('_warnings', self._backup)
-        self.assertTrue(isinstance(self._backup['_warnings'], list))
-        self.assertGreater(len(self._backup['_warnings']), 0)
-        
-        self.assertNotIn('moderator_password', self._backup['config'])
+        self.assertTrue(
+            isinstance(self._backup['_warnings'], list))
+        self.assertGreater(
+            len(self._backup['_warnings']), 0)
+
+        self.assertNotIn(
+            'moderator_password', self._backup['config'])
 
     def test_config_section(self):
         self.assertIn('config', self._backup)
         config = self._backup['config']
         self.assertTrue(isinstance(config, dict))
-        
+
         # Check non-default scalar values
-        self.assertEqual(config['display_name'], 'Test List Display Name')
-        self.assertEqual(config['description'], 'A test list for backups.')
-        self.assertEqual(config['archive_policy'], 'private')
+        self.assertEqual(
+            config['display_name'],
+            'Test List Display Name')
+        self.assertEqual(
+            config['description'],
+            'A test list for backups.')
+        self.assertEqual(
+            config['archive_policy'], 'private')
         self.assertEqual(config['advertised'], False)
 
     def test_content_filters_section(self):
         self.assertIn('content_filters', self._backup)
         cf = self._backup['content_filters']
         self.assertTrue(isinstance(cf, dict))
-        
+
         self.assertIn('filter_types', cf)
         self.assertIn('pass_types', cf)
         self.assertIn('filter_extensions', cf)
         self.assertIn('pass_extensions', cf)
-        
-        self.assertTrue(isinstance(cf['filter_types'], list))
-        self.assertTrue(isinstance(cf['pass_types'], list))
-        self.assertTrue(isinstance(cf['filter_extensions'], list))
-        self.assertTrue(isinstance(cf['pass_extensions'], list))
+
+        self.assertTrue(
+            isinstance(cf['filter_types'], list))
+        self.assertTrue(
+            isinstance(cf['pass_types'], list))
+        self.assertTrue(
+            isinstance(cf['filter_extensions'], list))
+        self.assertTrue(
+            isinstance(cf['pass_extensions'], list))
 
     def test_members_section(self):
         self.assertIn('members', self._backup)
@@ -136,15 +153,20 @@ class TestListExport(unittest.TestCase):
         self.assertIn('moderator@example.com', emails)
 
         # Find the specific member to verify enum coercion
-        member_record = next(m for m in members if m['email'] == 'member@example.com')
-        
+        member_record = next(
+            m for m in members
+            if m['email'] == 'member@example.com')
+
         expected_keys = {
-            'email', 'display_name', 'role', 'delivery_mode', 
-            'delivery_status', 'moderation_action', 'subscription_mode', 
+            'email', 'display_name', 'role',
+            'delivery_mode', 'delivery_status',
+            'moderation_action', 'subscription_mode',
             'verified_on'
         }
         for key in expected_keys:
             self.assertIn(key, member_record)
 
-        self.assertEqual(member_record['delivery_mode'], 'mime_digests')
-        self.assertEqual(member_record['role'], 'member')
+        self.assertEqual(
+            member_record['delivery_mode'], 'mime_digests')
+        self.assertEqual(
+            member_record['role'], 'member')

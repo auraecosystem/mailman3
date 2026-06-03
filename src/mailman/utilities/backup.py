@@ -21,6 +21,7 @@ import datetime
 import json
 
 from enum import Enum
+from mailman.interfaces.languages import ILanguage
 from mailman.interfaces.mailinglist import IMailingList
 from public import public
 
@@ -51,6 +52,8 @@ EXCLUDES = {
 
 def _coerce_for_json(value):
     """Coerce a value to a JSON-serializable type."""
+    if ILanguage.providedBy(value):
+        return value.code
     if isinstance(value, Enum):
         return value.name
     if isinstance(value, datetime.timedelta):
@@ -80,17 +83,21 @@ def export_list_config(mlist):
         try:
             value = getattr(mlist, key, None)
         except Exception:
-            # Gracefully skip fields that might be defined in the interface
-            # but fail to load or don't exist in this specific runtime version.
+            # Gracefully skip fields that might be defined in the
+            # interface but fail to load or don't exist in this
+            # specific runtime version.
             continue
 
-        # Skip callables (interface methods like get_roster, subscribe, etc.)
+        # Skip callables (interface methods like subscribe, etc.)
         if callable(value):
             continue
 
-        # Certain lists of strings are stored natively, coerce inner items if needed
+        # Certain lists of strings are stored natively,
+        # coerce inner items if needed.
         if isinstance(value, (list, tuple)):
-            config_dict[key] = [_coerce_for_json(item) for item in value]
+            config_dict[key] = [
+                _coerce_for_json(item) for item in value
+            ]
         else:
             config_dict[key] = _coerce_for_json(value)
 
@@ -125,7 +132,8 @@ def export_members(mlist):
     """
     members_data = []
 
-    # Map the desired role strings to the corresponding IRoster objects
+    # Map the desired role strings to the corresponding
+    # IRoster objects.
     rosters = [
         ('member', mlist.members),
         ('owner', mlist.owners),
@@ -134,18 +142,29 @@ def export_members(mlist):
 
     for role_name, roster in rosters:
         for member in roster.members:
-            # member.address is guaranteed to be an IAddress for a valid subscription
-            verified_on = member.address.verified_on if member.address else None
-            email = member.address.email if member.address else None
+            # member.address is guaranteed to be an IAddress
+            # for a valid subscription.
+            verified_on = (
+                member.address.verified_on
+                if member.address else None
+            )
+            email = (
+                member.address.email
+                if member.address else None
+            )
 
             member_dict = {
                 'email': email,
                 'display_name': member.display_name,
                 'verified_on': _coerce_for_json(verified_on),
-                'delivery_mode': _coerce_for_json(member.delivery_mode),
-                'delivery_status': _coerce_for_json(member.delivery_status),
-                'moderation_action': _coerce_for_json(member.moderation_action),
-                'subscription_mode': _coerce_for_json(member.subscription_mode),
+                'delivery_mode': _coerce_for_json(
+                    member.delivery_mode),
+                'delivery_status': _coerce_for_json(
+                    member.delivery_status),
+                'moderation_action': _coerce_for_json(
+                    member.moderation_action),
+                'subscription_mode': _coerce_for_json(
+                    member.subscription_mode),
                 'role': role_name,
             }
             members_data.append(member_dict)
@@ -162,16 +181,18 @@ def export_list(mlist, output_path):
     :param output_path: The path to write the backup JSON file to.
     :type output_path: str
     """
+    exported_at = datetime.datetime.now(
+        datetime.timezone.utc).isoformat()
     backup = {
         'schema_version': '1.0',
         'fqdn_listname': mlist.fqdn_listname,
-        'exported_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        'exported_at': exported_at,
         'config': export_list_config(mlist),
         'content_filters': export_content_filters(mlist),
         'members': export_members(mlist),
         '_warnings': [
-            'moderator_password was not exported for security reasons. '
-            'Reset it manually after restore.'
+            'moderator_password was not exported for security'
+            ' reasons. Reset it manually after restore.'
         ],
     }
 
