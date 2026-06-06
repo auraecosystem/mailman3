@@ -228,7 +228,33 @@ list.  ``unsubscribe`` is an alias for ``leave``.
     >>> print(leave.description)
     Leave this mailing list.
     <BLANKLINE>
+    You can use the 'address' option to request unsubscription
+    of an address other than the sender of the command. 
     You may be asked to confirm your request.
+
+If an invalid argument is provided to the leave command, an error occurs.
+::
+
+    >>> temp_results = Results()
+    >>> print(leave.process(mlist, msg, {}, ('badarg',), temp_results))
+    ContinueProcessing.no
+    >>> print(temp_results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    leave bad argument: badarg
+    <BLANKLINE>
+
+If no address is provided and the message lacks a sender, an error also occurs.
+::
+
+    >>> temp_results = Results()
+    >>> print(leave.process(mlist, Message(), {}, (), temp_results))
+    ContinueProcessing.no
+    >>> print(temp_results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    leave: No valid email address found to unsubscribe
+    <BLANKLINE>
 
 Anne is a member of the ``baker@example.com`` mailing list, when she decides
 to leave it.  Because the mailing list allows for *open* unsubscriptions
@@ -362,3 +388,181 @@ Now Bart is now a member of the mailing list.
     >>> print(mlist.members.get_member('bart@example.com'))
     <Member: Bart Person <bart@example.com>
              on alpha@example.com as MemberRole.member>
+
+Users can also unsubscribe an address that contains an equals sign (like VERP addresses), ensuring the parser splits the argument correctly.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-leave@example.com
+    ... Subject: leave address=localpart=adomain.net@bdomain.com
+    ...
+    ... """)
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=localpart=adomain.net@bdomain.com',), 
+    ...                     results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    No registered user for email address: localpart=adomain.net@bdomain.com
+    <BLANKLINE>
+
+Similarly, users can unsubscribe using exceptionally long plus-addresses.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-leave@example.com
+    ... Subject: leave address=localpart+0123456789abcdef0123456789abcdef01234567@domain.com
+    ...
+    ... """)
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=localpart+0123456789abcdef0123456789abcdef01234567@domain.com',), 
+    ...                     results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    No registered user for email address: localpart+0123456789abcdef0123456789abcdef01234567@domain.com
+    <BLANKLINE>
+
+Unsubscribing a different address
+=================================
+
+Bart can specify a different email address to unsubscribe by passing the
+``address=`` argument. This is particularly useful for users managing
+plus-addressing or forwarded accounts.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-leave@example.com
+    ... Subject: leave address=different-target@example.com
+    ...
+    ... """)
+
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=different-target@example.com',), 
+    ...                     results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    No registered user for email address: different-target@example.com
+    <BLANKLINE>
+
+Once Bart registers and verifies this alternative address, he can use the
+``address=`` argument to unsubscribe it, even while emailing from his
+primary account. First, let's link, verify, and subscribe that address.
+::
+
+    >>> bart = getUtility(IUserManager).get_user('bart@example.com')
+    >>> alt_address = bart.register('different-target@example.com')
+    >>> alt_address.verified_on = now()
+    >>> _ = mlist.subscribe(alt_address)
+
+Now Bart sends the exact same leave command as before.
+::
+
+    >>> results = Results()
+    >>> print(leave.process(mlist, msg, {}, 
+    ...                     ('address=different-target@example.com',), 
+    ...                     results))
+    ContinueProcessing.yes
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    Bart Person <different-target@example.com> left alpha@example.com
+    <BLANKLINE>
+
+The alternative address has been successfully removed from the mailing list, 
+while his primary address remains untouched.
+::
+
+    >>> print(mlist.members.get_member('different-target@example.com'))
+    None
+    >>> print(mlist.members.get_member('bart@example.com'))
+    <Member: Bart Person <bart@example.com>
+             on alpha@example.com as MemberRole.member>
+
+Joining a different address
+===========================
+
+Similar to leaving, a user can request to subscribe a different email
+address using the ``address=`` argument. To prevent malicious subscriptions,
+Mailman will send the confirmation email to the target address, not
+the sender.
+
+Bart wants to invite his friend Lisa to the list.
+::
+
+    >>> msg = message_from_string("""\
+    ... From: bart@example.com
+    ... To: alpha-join@example.com
+    ... Subject: join address=crispin@example.com
+    ...
+    ... """)
+
+    >>> results = Results()
+    >>> print(join.process(mlist, msg, {}, 
+    ...                    ('address=crispin@example.com',), 
+    ...                    results))
+    ContinueProcessing.yes
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    Confirmation email sent to crispin@example.com
+    <BLANKLINE>
+
+Crispin is not a member yet, as he needs to confirm the request himself.
+::
+
+    >>> print(mlist.members.get_member('crispin@example.com'))
+    None
+
+We can verify that the confirmation message was generated and addressed 
+directly to Crispin.
+::
+
+    >>> items = get_queue_messages('virgin')
+    >>> len(items)
+    2
+    >>> print(items[1].msg['to'])
+    crispin@example.com
+
+Crispin receives the email, extracts the token, and replies to confirm his
+new subscription.
+::
+
+    >>> token = extract_token(items[1].msg)
+    >>> msg = message_from_string("""\
+    ... From: crispin@example.com
+    ... To: alpha-confirm+{token}@example.com
+    ... Subject: Re: confirm {token}
+    ...
+    ... """.format(token=token))
+
+    >>> results = Results()
+    >>> print(confirm.process(mlist, msg, {}, (token,), results))
+    ContinueProcessing.no
+
+    >>> print(results)
+    The results of your email command are provided below.
+    <BLANKLINE>
+    Confirmed
+    <BLANKLINE>
+
+Now Crispin is a fully subscribed member of the mailing list.
+::
+
+    >>> print(mlist.members.get_member('crispin@example.com'))
+    <Member: crispin@example.com on alpha@example.com as MemberRole.member>
