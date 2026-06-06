@@ -663,15 +663,18 @@ def main(config_file, restartable, force, runners, verbose):
     # Lock's constructor doesn't support a timeout.
     lock = acquire_lock(force)
     try:
-        with open(config.PID_FILE, 'w') as fp:
-            print(os.getpid(), file=fp)
         loop = Loop(lock, restartable, config.filename)
         loop.install_signal_handlers()
         try:
             loop.start_runners(runners)
+            # sjt: I would like to notify systemd here with pid = main PID.
+            # But that doesn't work, so move PID file creation here
+            with open(config.PID_FILE, 'w') as fp:
+                print(os.getpid(), file=fp)
             loop.loop()
         finally:
             loop.cleanup()
-            os.remove(config.PID_FILE)
+            if os.path.exists(config.PID_FILE):
+                os.remove(config.PID_FILE)
     finally:
         lock.unlock()

@@ -19,6 +19,7 @@
 
 import os
 import sys
+import time
 import click
 import errno
 import signal
@@ -30,6 +31,7 @@ from mailman.core.i18n import _
 from mailman.interfaces.command import ICLISubCommand
 from mailman.utilities.modules import call_name
 from mailman.utilities.options import I18nCommand
+from mailman.utilities.sd_notify import sd_notify
 from public import public
 from zope.interface import implementer
 
@@ -107,7 +109,20 @@ def start(ctx, force, generate_alias_file, run_as_user, quiet):
             if not quiet:
                 print(_("Generating MTA alias maps"))
             call_name(config.mta.incoming).regenerate()
+        # Notify systemd once the PID file exists.
+        # Besides READY=1, the STATUS parameter may be useful.  See
+        # www.freedesktop.org/software/systemd/man/latest/sd_notify.html.
+        if config.opsys.notify == 'sd_notify':
+            delay = 1
+            for __ in range(5):
+                # Use exponential backoff (so far 1s is plenty).
+                time.sleep(delay)
+                delay *= 2
+                if os.path.exists(config.PID_FILE):
+                    sd_notify("READY=1")
+                    break
         return
+
     # child: Create a new session and become the session leader, but since we
     # won't be opening any terminal devices, don't do the ultra-paranoid
     # suggestion of doing a second fork after the setsid() call.
