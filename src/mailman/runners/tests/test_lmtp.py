@@ -26,12 +26,14 @@ from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
+from mailman.runners.lmtp import LMTPHandler
 from mailman.testing.helpers import (
     get_lmtp_client,
     get_queue_messages,
     LogFileMark,
 )
 from mailman.testing.layers import LMTPLayer
+from types import SimpleNamespace
 from zope.component import getUtility
 
 
@@ -165,6 +167,79 @@ Body
                          b'[MissingHeaderBodySeparatorDefect()]')
         self.assertRegex(mark.read(), 'Message <ant> rejected with defects\n'
                          '.*[MissingHeaderBodySeparatorDefect()]')
+
+    def test_defective_message_multiple_recipients_returns_per_recipient_501(
+            self):
+        with transaction():
+            create_list('test2@example.com')
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            mail_from='anne@example.com',
+            rcpt_tos=['test@example.com', 'test2@example.com'],
+            rcpt_options=[],
+            content=b"""\
+From: anne@example.com
+To: test@example.com, test2@example.com
+Subject: This is a defective message
+Message-ID: <multi-defect>
+Body line with no separator
+
+Body
+""",
+        )
+        response = handler._handle_DATA(None, None, envelope)
+        error_line = (
+            '501 Message has defects: [MissingHeaderBodySeparatorDefect()]'
+        )
+        self.assertEqual(response, '\r\n'.join([error_line, error_line]))
+
+    def test_defective_message_mixed_rcpt_only_accepted_get_data_response(
+            self):
+        with transaction():
+            create_list('test2@example.com')
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            rcpt_tos=[],
+            rcpt_options=[],
+            mail_from='anne@example.com',
+            content=b"""\
+From: anne@example.com
+To: test@example.com, notalist@example.com
+Subject: This is a defective message
+Message-ID: <mixed-defect>
+Body line with no separator
+
+Body
+""",
+        )
+        accepted = handler._handle_RCPT(
+            None, None, envelope, 'test@example.com', [])
+        rejected = handler._handle_RCPT(
+            None, None, envelope, 'notalist@example.com', [])
+        self.assertEqual(accepted, '250 Ok')
+        self.assertEqual(
+            rejected,
+            '550 Requested action not taken: mailbox unavailable',
+        )
+        self.assertEqual(envelope.rcpt_tos, ['test@example.com'])
+        response = handler._handle_DATA(None, None, envelope)
+        self.assertEqual(
+            response,
+            '501 Message has defects: [MissingHeaderBodySeparatorDefect()]',
+        )
+
+    def test_parse_error_multiple_recipients_returns_per_recipient_451(self):
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            mail_from='anne@example.com',
+            rcpt_tos=['test@example.com', 'test2@example.com'],
+            rcpt_options=[],
+            # Trigger parser failure to exercise the 451 error path.
+            content=None,
+        )
+        response = handler._handle_DATA(None, None, envelope)
+        error_line = '451 Requested action aborted: error in processing'
+        self.assertEqual(response, '\r\n'.join([error_line, error_line]))
 
     def test_queue_directory(self):
         # The LMTP runner is not queue runner, so it should not have a
