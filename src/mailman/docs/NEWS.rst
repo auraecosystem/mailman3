@@ -86,6 +86,9 @@ Bugs fixed
 * Switchboard queue processing on macOS no longer crashes with an 
   ``AttributeError`` it now correctly falls back to ``os.fsync`` 
   when ``os.fdatasync`` is unavailable. (:issue:`1281`)
+* Messages with an ``Approved`` header containing an invalid password are now
+  rejected instead of being treated as if no ``Approved`` header was present.
+  (:issue:`1276`)
 
 New Features
 ------------
