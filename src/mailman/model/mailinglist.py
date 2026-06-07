@@ -179,7 +179,6 @@ class MailingList(Model):
     digest_volume_frequency = Column(Enum(DigestFrequency))
     discard_these_nonmembers = Column(MutableList.as_mutable(PickleType))
     emergency = Column(Boolean)
-    encode_ascii_prefixes = Column(Boolean)
     first_strip_reply_to = Column(Boolean)
     forward_auto_discards = Column(Boolean)
     gateway_to_mail = Column(Boolean)

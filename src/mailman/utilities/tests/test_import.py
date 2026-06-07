@@ -479,12 +479,6 @@ nothing to repeat at position 1"""
         else:
             self.fail('Import21Error was not raised')
 
-    def test_encode_ascii_prefixes(self):
-        self._pckdict['encode_ascii_prefixes'] = 2
-        self.assertEqual(self._mlist.encode_ascii_prefixes, False)
-        self._import()
-        self.assertEqual(self._mlist.encode_ascii_prefixes, True)
-
     def test_subscription_policy_open(self):
         self._mlist.subscription_policy = SubscriptionPolicy.confirm
         self._pckdict['subscribe_policy'] = 0
