@@ -252,9 +252,8 @@ Anne is no longer a member of the mailing list.
     >>> print(mlist_2.members.get_member('anne@example.com'))
     None
 
-Anne does not need to leave a mailing list with the same email address she's
-subscribe with.  Any of her registered, linked, and validated email addresses
-will do.
+Anne can send leave requests from a registered, linked, and validated
+address, but the sender address must itself be subscribed.
 ::
 
     >>> from mailman.interfaces.usermanager import IUserManager
@@ -290,8 +289,9 @@ to unsubscribe Anne from the alpha mailing list.
     <Member: Anne Person <anne@example.com>
              on alpha@example.com as MemberRole.member>
 
-Once Anne has verified her alternative address though, it can be used to
-unsubscribe her from the list.
+Once Anne has verified her alternative address, Mailman accepts it as a valid
+sender.  Since that address is not subscribed to the list, the leave request
+is rejected.
 ::
 
     >>> from mailman.utilities.datetime import now
@@ -299,16 +299,17 @@ unsubscribe her from the list.
 
     >>> results = Results()
     >>> print(leave.process(mlist, msg, {}, (), results))
-    ContinueProcessing.yes
+    ContinueProcessing.no
 
     >>> print(results)
     The results of your email command are provided below.
     <BLANKLINE>
-    Anne Person <anne.person@example.org> left alpha@example.com
+    leave: anne.person@example.org is not a member of alpha@example.com
     <BLANKLINE>
 
     >>> print(mlist.members.get_member('anne@example.com'))
-    None
+    <Member: Anne Person <anne@example.com>
+             on alpha@example.com as MemberRole.member>
 
 
 Confirmations

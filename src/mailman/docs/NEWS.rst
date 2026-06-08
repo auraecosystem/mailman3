@@ -57,6 +57,9 @@ Bugs fixed
   ``OverflowError``. (:issue:`1275`)
 * Unfold address containing headers before parsing in implicit_dest.
   (:issue:`1229`)
+* The ``leave`` email command now acts on the sender address only, so a leave
+  request no longer unsubscribes a different subscribed address for the same
+  user.  (:issue:`1259`)
 * User-facing ``UserNotification`` messages now use the list owner address in
   the visible ``From`` header.
   (:issue:`1260`)

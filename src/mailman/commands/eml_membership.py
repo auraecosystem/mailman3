@@ -203,29 +203,24 @@ You may be asked to confirm your request.""")
                   file=results)
             results.send_response = True
             return ContinueProcessing.no
+        sender_address = user_manager.get_address(email)
         # The address that the -leave command was sent from, must be verified.
         # Otherwise you could link a bogus address to anyone's account, and
         # then send a leave command from that address.
-        if user_manager.get_address(email).verified_on is None:
+        if sender_address.verified_on is None:
             print(_('Invalid or unverified email address: ${email}'),
                   file=results)
             results.send_response = True
             return ContinueProcessing.no
         already_left = msgdata.setdefault('leaves', set())
-        for user_address in user.addresses:
-            # Only recognize verified addresses.
-            if user_address.verified_on is None:
-                continue
-            member = mlist.members.get_member(user_address.email)
-            if member is not None:
-                break
-        else:
-            # There are two possible situations.  Either none of the user's
-            # addresses are subscribed to this mailing list, or this command
-            # email *already* unsubscribed the user from the mailing list.
-            # E.g. if a message was sent to the -leave address and it
-            # contained the 'leave' command.  Don't send a bogus response in
-            # this case, just ignore subsequent leaves of the same address.
+        member = mlist.members.get_member(sender_address.email)
+        if member is None:
+            # There are two possible situations.  Either this address is not
+            # subscribed to this mailing list, or this command email *already*
+            # unsubscribed this address from the mailing list.  E.g. if a
+            # message was sent to the -leave address and it contained the
+            # 'leave' command.  Don't send a bogus response in this case, just
+            # ignore subsequent leaves of the same address.
             if email not in already_left:
                 print(_('${self.name}: ${email} is not a member of '
                         '${mlist.fqdn_listname}'), file=results)
@@ -235,7 +230,7 @@ You may be asked to confirm your request.""")
         # Ignore any subsequent 'leave' commands.
         already_left.add(email)
         manager = ISubscriptionManager(mlist)
-        token, token_owner, member = manager.unregister(user_address)
+        token, token_owner, member = manager.unregister(sender_address)
         person = formataddr((user.display_name, email))   # noqa: F841
         if member is None:
             print(_('${person} left ${mlist.fqdn_listname}'), file=results)
