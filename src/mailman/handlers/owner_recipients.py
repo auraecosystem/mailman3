@@ -41,8 +41,16 @@ class OwnerRecipients:
             return
         # -owner messages go to both the owners and moderators, which is most
         # conveniently accessed via the administrators roster.
+        # Check if the list is configured to send -owner emails to moderators.
+        if mlist.send_owner_emails_to_moderators:
+            # Send to both owners and moderators (the administrators roster).
+            target_roster = mlist.administrators.members
+        else:
+            # Send ONLY to the explicit owners.
+            target_roster = mlist.owners.members
+
         recipients = set(admin.address.email
-                         for admin in mlist.administrators.members
+                         for admin in target_roster
                          if admin.delivery_status == DeliveryStatus.enabled)
         # To prevent -owner messages from going into a black hole, if there
         # are no administrators available, the message goes to the site owner.

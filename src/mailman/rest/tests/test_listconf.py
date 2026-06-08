@@ -119,6 +119,7 @@ RESOURCE = dict(
     require_explicit_destination=True,
     member_roster_visibility='public',
     send_goodbye_message=False,
+    send_owner_emails_to_moderators=True,
     send_welcome_message=False,
     subject_prefix='[ant]',
     subscription_policy='confirm_then_moderate',
@@ -585,3 +586,14 @@ class TestConfiguration(unittest.TestCase):
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Attribute cannot be DELETEd: administrivia')
+
+    def test_patch_send_owner_emails_to_moderators(self):
+        with transaction():
+            self._mlist.send_owner_emails_to_moderators = False
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/config'
+            '/send_owner_emails_to_moderators',
+            dict(send_owner_emails_to_moderators=True),
+            'PATCH')
+        self.assertEqual(response.status_code, 204)
+        self.assertTrue(self._mlist.send_owner_emails_to_moderators)

@@ -233,35 +233,41 @@ class HoldChain(TerminalChainBase):
                 subject = _(
                     '${mlist.fqdn_listname} post from ${msg.sender} requires '
                     'approval')
-                nmsg = UserNotification(mlist.owner_address,
-                                        mlist.owner_address,
-                                        subject, lang=language)
-                nmsg.set_type('multipart/mixed')
                 template = getUtility(ITemplateLoader).get(
                     'list:admin:action:post', mlist)
-                try:
-                    text = MIMEText(expand(template, mlist, substitutions),
-                                    _charset=charset)
-                except UnicodeError:
-                    # Fall back to utf-8 if necessary.
-                    text = MIMEText(expand(template, mlist, substitutions),
-                                    _charset='utf-8')
-                dmsg = MIMEText(wrap(_("""\
+                recips = [admin.address.email
+                          for admin in mlist.administrators.members]
+                if recips:
+                    nmsg = UserNotification(
+                        recips, mlist.owner_address, subject, lang=language)
+                    nmsg.set_type('multipart/mixed')
+                    try:
+                        text = MIMEText(
+                            expand(template, mlist, substitutions),
+                            _charset=charset)
+                    except UnicodeError:
+                        text = MIMEText(
+                            expand(template, mlist, substitutions),
+                            _charset='utf-8',
+                        )
+                    dmsg = MIMEText(
+                        wrap(_("""\
 If you reply to this message, keeping the Subject: header intact, Mailman will
 discard the held message.  Do this if the message is spam.  If you reply to
 this message and include an Approved: header with the list password in it, the
 message will be approved for posting to the list.  The Approved: header can
 also appear in the first line of the body of the reply.""")),
-                                _charset=language.charset)
-                dmsg['Subject'] = 'confirm ' + token
-                dmsg['From'] = mlist.request_address
-                dmsg['Date'] = formatdate(localtime=True)
-                dmsg['Message-ID'] = make_msgid()
-                nmsg.attach(text)
-                if mlist.admin_notify_held_with_attachment:
-                    nmsg.attach(MIMEMessage(msg))
-                nmsg.attach(MIMEMessage(dmsg))
-                nmsg.send(mlist)
+                        _charset=language.charset,
+                    )
+                    dmsg['Subject'] = 'confirm ' + token
+                    dmsg['From'] = mlist.request_address
+                    dmsg['Date'] = formatdate(localtime=True)
+                    dmsg['Message-ID'] = make_msgid()
+                    nmsg.attach(text)
+                    if mlist.admin_notify_held_with_attachment:
+                        nmsg.attach(MIMEMessage(msg))
+                    nmsg.attach(MIMEMessage(dmsg))
+                    nmsg.send(mlist)
         # Log the held message.  Log messages are not translated, so recast
         # the reasons in the English.
         with _.using('en'):

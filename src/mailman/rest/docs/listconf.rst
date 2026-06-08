@@ -49,7 +49,7 @@ All readable attributes for a list are available on a sub-resource.
     created_at: 20...T...
     default_member_action: defer
     default_nonmember_action: hold
-    description:
+    description: 
     digest_footer_uri:
     digest_header_uri:
     digest_last_sent_at: None
@@ -80,7 +80,7 @@ All readable attributes for a list are available on a sub-resource.
     hold_these_nonmembers: []
     http_etag: "..."
     include_rfc2369_headers: True
-    info:
+    info: 
     join_address: ant-join@example.com
     last_post_at: None
     leave_address: ant-leave@example.com
@@ -112,6 +112,7 @@ All readable attributes for a list are available on a sub-resource.
     require_explicit_destination: True
     respond_to_post_requests: True
     send_goodbye_message: True
+    send_owner_emails_to_moderators: True
     send_welcome_message: True
     subject_prefix: [Ant]
     subscription_policy: confirm
@@ -194,6 +195,7 @@ When using ``PUT``, all writable attributes must be included.
     ...             reply_to_address='bee@example.com',
     ...             require_explicit_destination=False,
     ...             member_roster_visibility='members',
+    ...             send_owner_emails_to_moderators=True,
     ...             send_goodbye_message=False,
     ...             send_welcome_message=False,
     ...             subject_prefix='[ant]',
@@ -299,6 +301,7 @@ These values are changed permanently.
     require_explicit_destination: False
     respond_to_post_requests: True
     send_goodbye_message: False
+    send_owner_emails_to_moderators: True
     send_welcome_message: False
     subject_prefix: [ant]
     subscription_policy: moderate
