@@ -106,6 +106,11 @@ class _MemberBase(CollectionMixin):
             'display_name': attrgetter('display_name'),
             'self_link': self._get_self_link,
             'member_id': self._get_member_id,
+            # Resolved preference convenience fields (read-only).
+            'acknowledge_posts': attrgetter('acknowledge_posts'),
+            'preferred_language': self._get_preferred_language,
+            'receive_list_copy': attrgetter('receive_list_copy'),
+            'receive_own_postings': attrgetter('receive_own_postings'),
             }
 
     def _get_member_id(self, member):
@@ -130,6 +135,17 @@ class _MemberBase(CollectionMixin):
         """Get self_link to member resource."""
         member_id = self.api.from_uuid(member.member_id)
         return self.api.path_to('members/{}'.format(member_id))
+
+    def _get_preferred_language(self, member):
+        """Get the resolved preferred language code for a member.
+
+        member.preferred_language walks the member -> address -> user ->
+        system_default chain and falls back to the list's preferred language,
+        so this will virtually always return a code string.  The None guard
+        is kept for defensive safety.
+        """
+        lang = member.preferred_language
+        return lang.code if lang is not None else None
 
     def _resource_as_dict(self, member, fields=None):
         """See `CollectionMixin`."""

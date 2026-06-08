@@ -701,6 +701,38 @@ class TestMembership(unittest.TestCase):
         self.assertEqual(member.delivery_mode, DeliveryMode.plaintext_digests)
         self.assertEqual(member.delivery_status, DeliveryStatus.by_user)
 
+    def test_member_resource_includes_preference_fields(self):
+        """GET /members/{id} includes resolved preference fields."""
+        with transaction():
+            anne = self._usermanager.create_user('anne@example.com')
+            set_preferred(anne)
+            self._mlist.subscribe(anne)
+        members_json, _ = call_api('http://localhost:9001/3.1/members')
+        member_url = members_json['entries'][0]['self_link']
+        resource, response = call_api(member_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('acknowledge_posts', resource)
+        self.assertIn('preferred_language', resource)
+        self.assertIn('receive_list_copy', resource)
+        self.assertIn('receive_own_postings', resource)
+        # preferred_language must be serialized as string code, not an object.
+        self.assertIsInstance(resource['preferred_language'], str)
+        self.assertEqual(resource['preferred_language'], 'en')
+
+    def test_member_resource_preferred_language_list_fallback(self):
+        """preferred_language falls back to list language when unset."""
+        with transaction():
+            anne_addr = self._usermanager.create_address('anne@example.com')
+            self._mlist.subscribe(anne_addr)
+        members_json, _ = call_api('http://localhost:9001/3.1/members')
+        member_url = members_json['entries'][0]['self_link']
+        resource, response = call_api(member_url)
+        self.assertEqual(response.status_code, 200)
+        # No preference set at any level — falls back to list language ('en').
+        # Key must be present, not absent, and must not raise AttributeError.
+        self.assertIn('preferred_language', resource)
+        self.assertEqual(resource['preferred_language'], 'en')
+
 
 class CustomLayer(ConfigLayer):
     """Custom layer which starts both the REST and LMTP servers."""
