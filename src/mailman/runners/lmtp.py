@@ -35,12 +35,14 @@ so that the peer mail server can provide better diagnostics.
 """
 
 import re
+import ssl
 import email
 import logging
 
 from aiosmtpd.controller import Controller
 from aiosmtpd.lmtp import LMTP
 from email.utils import parseaddr
+from lazr.config import as_boolean
 from mailman.config import config
 from mailman.core.runner import Runner
 from mailman.database.transaction import transactional
@@ -54,7 +56,7 @@ from zope.component import getUtility
 
 
 elog = logging.getLogger('mailman.error')
-qlog = logging.getLogger('mailman.runner')
+qlog = logging.getLogger('mailman')
 slog = logging.getLogger('mailman.smtp')
 
 
@@ -89,6 +91,10 @@ ERR_451 = '451 Requested action aborted: error in processing'
 ERR_501 = '501 Message has defects'
 ERR_502 = '502 Error: command HELO not implemented'
 ERR_550 = '550 Requested action not taken: mailbox unavailable'
+
+
+def _per_recipient_response(envelope, status_line):
+    return CRLF.join(status_line for _ in envelope.rcpt_tos)
 
 
 def split_recipient(address):
@@ -189,7 +195,7 @@ class LMTPHandler:
         except Exception:
             elog.exception('LMTP message parsing')
             config.db.abort()
-            return CRLF.join(ERR_451 for to in envelope.rcpt_tos)
+            return _per_recipient_response(envelope, ERR_451)
         # Do basic post-processing of the message, checking it for defects or
         # other missing information.
         message_id = msg.get('message-id')
@@ -209,7 +215,10 @@ class LMTPHandler:
             slog.info('Message %s rejected with defects\n%s',
                       msg['message-id'],
                       msg.defects)
-            return ERR_501 + f': {msg.defects}'
+            return _per_recipient_response(
+                envelope,
+                ERR_501 + f': {msg.defects}',
+            )
         msg.original_size = len(envelope.content)
         add_message_hash(msg)
         msg['X-MailFrom'] = envelope.mail_from
@@ -282,11 +291,33 @@ class LMTPHandler:
 
 class LMTPController(Controller):
     def factory(self):
-        server = LMTP(
-            self.handler,
-            ident='GNU Mailman LMTP runner 2.0',
+        lmtp_args = dict(
             data_size_limit=int(config.mta.lmtp_max_size),
         )
+        tls_context = None
+        require_starttls = False
+
+        certificate = config.mta.lmtp_certificate
+        if certificate:
+            tls_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+            try:
+                tls_context.load_cert_chain(certificate)
+            except Exception:
+                qlog.exception(
+                    'Unable to load LMTP TLS certificate: %s',
+                    certificate,
+                )
+                raise
+            require_starttls = as_boolean(config.mta.lmtp_tls_required)
+            lmtp_args.update(
+                tls_context=tls_context,
+                require_starttls=require_starttls,
+            )
+        server = LMTP(
+            self.handler,
+            **lmtp_args,
+        )
+        server.__ident__ = 'GNU Mailman LMTP runner 2.0'
         return server
 
 

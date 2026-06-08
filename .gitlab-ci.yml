@@ -72,6 +72,7 @@ test-mysql:
   stage: test
   needs: []
   extends: .only-default
+  timeout: 2h
   variables:
     MAILMAN_EXTRA_TESTING_CFG: "/home/runner/configs/mysql.cfg"
     MYSQL_DATABASE: "test_mailman"

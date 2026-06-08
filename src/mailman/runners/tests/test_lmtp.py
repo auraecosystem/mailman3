@@ -26,12 +26,15 @@ from mailman.app.lifecycle import create_list
 from mailman.config import config
 from mailman.database.transaction import transaction
 from mailman.interfaces.domain import IDomainManager
+from mailman.runners.lmtp import LMTPHandler
 from mailman.testing.helpers import (
     get_lmtp_client,
     get_queue_messages,
     LogFileMark,
 )
 from mailman.testing.layers import LMTPLayer
+from types import SimpleNamespace
+from unittest import mock
 from zope.component import getUtility
 
 
@@ -165,6 +168,79 @@ Body
                          b'[MissingHeaderBodySeparatorDefect()]')
         self.assertRegex(mark.read(), 'Message <ant> rejected with defects\n'
                          '.*[MissingHeaderBodySeparatorDefect()]')
+
+    def test_defective_message_multiple_recipients_returns_per_recipient_501(
+            self):
+        with transaction():
+            create_list('test2@example.com')
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            mail_from='anne@example.com',
+            rcpt_tos=['test@example.com', 'test2@example.com'],
+            rcpt_options=[],
+            content=b"""\
+From: anne@example.com
+To: test@example.com, test2@example.com
+Subject: This is a defective message
+Message-ID: <multi-defect>
+Body line with no separator
+
+Body
+""",
+        )
+        response = handler._handle_DATA(None, None, envelope)
+        error_line = (
+            '501 Message has defects: [MissingHeaderBodySeparatorDefect()]'
+        )
+        self.assertEqual(response, '\r\n'.join([error_line, error_line]))
+
+    def test_defective_message_mixed_rcpt_only_accepted_get_data_response(
+            self):
+        with transaction():
+            create_list('test2@example.com')
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            rcpt_tos=[],
+            rcpt_options=[],
+            mail_from='anne@example.com',
+            content=b"""\
+From: anne@example.com
+To: test@example.com, notalist@example.com
+Subject: This is a defective message
+Message-ID: <mixed-defect>
+Body line with no separator
+
+Body
+""",
+        )
+        accepted = handler._handle_RCPT(
+            None, None, envelope, 'test@example.com', [])
+        rejected = handler._handle_RCPT(
+            None, None, envelope, 'notalist@example.com', [])
+        self.assertEqual(accepted, '250 Ok')
+        self.assertEqual(
+            rejected,
+            '550 Requested action not taken: mailbox unavailable',
+        )
+        self.assertEqual(envelope.rcpt_tos, ['test@example.com'])
+        response = handler._handle_DATA(None, None, envelope)
+        self.assertEqual(
+            response,
+            '501 Message has defects: [MissingHeaderBodySeparatorDefect()]',
+        )
+
+    def test_parse_error_multiple_recipients_returns_per_recipient_451(self):
+        handler = LMTPHandler()
+        envelope = SimpleNamespace(
+            mail_from='anne@example.com',
+            rcpt_tos=['test@example.com', 'test2@example.com'],
+            rcpt_options=[],
+            # Trigger parser failure to exercise the 451 error path.
+            content=None,
+        )
+        response = handler._handle_DATA(None, None, envelope)
+        error_line = '451 Requested action aborted: error in processing'
+        self.assertEqual(response, '\r\n'.join([error_line, error_line]))
 
     def test_queue_directory(self):
         # The LMTP runner is not queue runner, so it should not have a
@@ -409,3 +485,96 @@ Message-ID: <alpha>
         items = get_queue_messages('command', expected_count=1)
         self.assertEqual(items[0].msgdata['listid'],
                          'longer_than_15_bytes.example.com')
+
+
+class TestLMTPTLSFactory(unittest.TestCase):
+    """Test LMTP TLS setup in LMTP controller factory."""
+
+    @mock.patch('mailman.runners.lmtp.LMTP')
+    def test_lmtp_no_certificate_disables_tls(self, lmtp_mock):
+        server = mock.Mock()
+        lmtp_mock.return_value = server
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_certificate='',
+                    lmtp_tls_required='no',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            controller.factory()
+        kwargs = lmtp_mock.call_args.kwargs
+        self.assertEqual(kwargs['data_size_limit'], 33554432)
+        self.assertNotIn('tls_context', kwargs)
+        self.assertNotIn('require_starttls', kwargs)
+        self.assertEqual(server.__ident__, 'GNU Mailman LMTP runner 2.0')
+
+    @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
+    @mock.patch('mailman.runners.lmtp.LMTP')
+    def test_lmtp_certificate_enables_tls_and_starttls_options(
+            self, lmtp_mock, create_context_mock):
+        tls_context = mock.Mock()
+        server = mock.Mock()
+        lmtp_mock.return_value = server
+        create_context_mock.return_value = tls_context
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_certificate='/tmp/lmtp-cert.pem',
+                    lmtp_tls_required='yes',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            controller.factory()
+        tls_context.load_cert_chain.assert_called_once_with(
+            '/tmp/lmtp-cert.pem',
+        )
+        kwargs = lmtp_mock.call_args.kwargs
+        self.assertEqual(kwargs['data_size_limit'], 33554432)
+        self.assertIs(kwargs['tls_context'], tls_context)
+        self.assertTrue(kwargs['require_starttls'])
+        self.assertEqual(server.__ident__, 'GNU Mailman LMTP runner 2.0')
+
+    @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
+    @mock.patch('mailman.runners.lmtp.LMTP')
+    def test_lmtp_tls_required_ignored_without_certificate(
+            self, lmtp_mock, create_context_mock):
+        server = mock.Mock()
+        lmtp_mock.return_value = server
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_certificate='',
+                    lmtp_tls_required='yes',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            controller.factory()
+        create_context_mock.assert_not_called()
+        kwargs = lmtp_mock.call_args.kwargs
+        self.assertNotIn('tls_context', kwargs)
+        self.assertNotIn('require_starttls', kwargs)
+
+    @mock.patch('mailman.runners.lmtp.ssl.create_default_context')
+    def test_lmtp_invalid_certificate_raises(self, create_context_mock):
+        tls_context = mock.Mock()
+        tls_context.load_cert_chain.side_effect = OSError('bad certificate')
+        create_context_mock.return_value = tls_context
+        with mock.patch(
+                'mailman.runners.lmtp.config.mta',
+                new=SimpleNamespace(
+                    lmtp_max_size='33554432',
+                    lmtp_certificate='/does/not/exist.pem',
+                    lmtp_tls_required='no',
+                ),
+                create=True):
+            from mailman.runners.lmtp import LMTPController
+            controller = LMTPController(LMTPHandler())
+            with self.assertRaises(OSError):
+                controller.factory()
