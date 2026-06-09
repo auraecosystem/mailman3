@@ -20,8 +20,10 @@
 from contextlib import suppress
 from email.errors import MessageError
 from email.header import decode_header, make_header
+from email.utils import getaddresses
 from mailman.app.moderator import handle_message
 from mailman.interfaces.action import Action
+from mailman.interfaces.address import IEmailValidator
 from mailman.interfaces.messages import IMessageStore
 from mailman.interfaces.requests import IListRequests, RequestType
 from mailman.rest.helpers import (
@@ -116,6 +118,13 @@ This held message has been lost.
         return resource
 
 
+def _forward_validator(forward):
+    if (isinstance(forward, str) and
+            not getUtility(IEmailValidator).is_valid(forward)):
+        forward = [address for _, address in getaddresses([forward])]
+    return list_of_emails_validator(forward)
+
+
 @public
 class HeldMessage(_HeldMessageBase):
     """Resource for moderating a held message."""
@@ -141,7 +150,7 @@ class HeldMessage(_HeldMessageBase):
             validator = Validator(
                 action=enum_validator(Action),
                 comment=str,
-                forward=list_of_emails_validator,
+                forward=_forward_validator,
                 _optional=('comment', 'forward'))
             arguments = validator(request)
         except ValueError as error:
