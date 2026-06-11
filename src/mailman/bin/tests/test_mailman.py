@@ -45,17 +45,17 @@ class TestMailmanCommand(unittest.TestCase):
 
     def test_mailman_command_config(self):
         with path('mailman.testing', 'testing.cfg') as config_path:
-            with patch('mailman.bin.mailman.initialize') as init:
+            with patch('mailman.bin.mailman.initialize_1') as init:
                 self._command.invoke(main, ('-C', str(config_path), 'info'))
             init.assert_called_once_with(str(config_path))
 
     def test_mailman_command_no_config(self):
-        with patch('mailman.bin.mailman.initialize') as init:
+        with patch('mailman.bin.mailman.initialize_1') as init:
             self._command.invoke(main, ('info',))
         init.assert_called_once_with(None)
 
     @patch('mailman.bin.mailman.os')
-    @patch('mailman.bin.mailman.initialize')
+    @patch('mailman.bin.mailman.initialize_1')
     def test_mailman_command_without_subcommand_prints_help(
             self, mock_os, mock):
         mock_os.geteuid.return_value = 1000
@@ -76,7 +76,7 @@ class TestMailmanCommand(unittest.TestCase):
             )
         self.assertEqual(sorted(commands), help_commands)
 
-    @patch('mailman.bin.mailman.initialize')
+    @patch('mailman.bin.mailman.initialize_1')
     def test_mailman_command_with_bad_subcommand_prints_help(self, mock):
         # Issue #137: Running `mailman` without a subcommand raises an
         # AttributeError.
@@ -88,7 +88,7 @@ class TestMailmanCommand(unittest.TestCase):
         self.assertEqual(lines[0], 'Usage: main [OPTIONS] COMMAND [ARGS]...')
 
     @patch('mailman.bin.mailman.os')
-    @patch('mailman.bin.mailman.initialize')
+    @patch('mailman.bin.mailman.initialize_1')
     def test_transaction_commit_after_successful_subcommand(
             self, mock_os, mock):
         mock_os.geteuid.return_value = 0
@@ -105,7 +105,7 @@ class TestMailmanCommand(unittest.TestCase):
         self.assertEqual(mlist.volume, 6)
         self.assertEqual(mlist.next_digest_number, 1)
 
-    @patch('mailman.bin.mailman.initialize')
+    @patch('mailman.bin.mailman.initialize_1')
     @patch('mailman.commands.cli_digests.maybe_send_digest_now',
            side_effect=RuntimeError)
     def test_transaction_abort_after_failing_subcommand(self, mock1, mock2):
@@ -122,7 +122,7 @@ class TestMailmanCommand(unittest.TestCase):
         self.assertEqual(mlist.volume, 5)
         self.assertEqual(mlist.next_digest_number, 3)
 
-    @patch('mailman.bin.mailman.initialize')
+    @patch('mailman.bin.mailman.initialize_1')
     @patch('os.geteuid', mock_euid)
     def test_wont_run_as_root(self, mock):
         result = self._command.invoke(main)
@@ -132,7 +132,7 @@ class TestMailmanCommand(unittest.TestCase):
             result.output)
         self.assertNotEqual(result.exit_code, 0)
 
-    @patch('mailman.bin.mailman.initialize')
+    @patch('mailman.bin.mailman.initialize_1')
     @patch('os.geteuid', mock_euid)
     def test_will_run_as_root_with_option(self, mock):
         result = self._command.invoke(main, ('--run-as-root'))
