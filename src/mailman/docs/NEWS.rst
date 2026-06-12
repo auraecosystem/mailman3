@@ -118,6 +118,9 @@ New Features
   including details about the shunt and bad queues. (:issue:`813`)
 * The ``config.mta.verp_owner_notifications`` setting can disable VERP delivery
   for owner notifications.  (:issue:`1261`)
+* The mass removal REST API now accepts an optional ``send_goodbye_message``
+  boolean parameter to override the list's default goodbye message setting 
+  when unsubscribing members in bulk. (:mr:`1439`)
 
 Other
 -----

@@ -35,6 +35,7 @@ from mailman.testing.helpers import (
     call_api,
     get_queue_messages,
     make_testable_runner,
+    set_preferred,
     specialized_message_from_string as mfs,
 )
 from mailman.testing.layers import RESTLayer
@@ -486,6 +487,145 @@ class TestLists(unittest.TestCase):
                      None, 'DELETE')
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual('Missing Parameter: emails', cm.exception.reason)
+
+    def test_list_mass_unsubscribe_with_send_goodbye_message_true(self):
+        # When send_goodbye_message=True is passed via REST, a goodbye
+        # message is sent even if the list's send_goodbye_message is False.
+        with transaction():
+            self._mlist.send_goodbye_message = False
+            self._mlist.send_welcome_message = False
+            self._mlist.admin_notify_mchanges = False
+            aperson = self._usermanager.create_user('aperson@example.com')
+            set_preferred(aperson)
+            self._mlist.subscribe(aperson)
+        # Clear any queued messages from subscription.
+        get_queue_messages('virgin')
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/test.example.com'
+            '/roster/member', {
+                'emails': ['aperson@example.com'],
+                'send_goodbye_message': True,
+                },
+            'DELETE')
+        self.assertEqual(response.status_code, 200)
+        json.pop('http_etag')
+        self.assertEqual(json, {
+            'aperson@example.com': True,
+            })
+        # A goodbye message should have been sent.
+        items = get_queue_messages('virgin', expected_count=1)
+        self.assertIn('unsubscrib', str(items[0].msg['subject']).lower())
+
+    def test_list_mass_unsubscribe_with_send_goodbye_message_false(self):
+        # When send_goodbye_message=False is passed via REST, no goodbye
+        # message is sent even if the list's send_goodbye_message is True.
+        with transaction():
+            self._mlist.send_goodbye_message = True
+            self._mlist.send_welcome_message = False
+            self._mlist.admin_notify_mchanges = False
+            aperson = self._usermanager.create_user('aperson@example.com')
+            set_preferred(aperson)
+            self._mlist.subscribe(aperson)
+        # Clear any queued messages from subscription.
+        get_queue_messages('virgin')
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/test.example.com'
+            '/roster/member', {
+                'emails': ['aperson@example.com'],
+                'send_goodbye_message': False,
+                },
+            'DELETE')
+        self.assertEqual(response.status_code, 200)
+        json.pop('http_etag')
+        self.assertEqual(json, {
+            'aperson@example.com': True,
+            })
+        # No goodbye message should have been sent.
+        get_queue_messages('virgin', expected_count=0)
+
+    def test_list_mass_unsubscribe_without_send_goodbye_message(self):
+        # When send_goodbye_message is not passed, the list's own
+        # send_goodbye_message setting is used (default behavior).
+        with transaction():
+            self._mlist.send_goodbye_message = False
+            self._mlist.send_welcome_message = False
+            self._mlist.admin_notify_mchanges = False
+            aperson = self._usermanager.create_user('aperson@example.com')
+            set_preferred(aperson)
+            self._mlist.subscribe(aperson)
+        # Clear any queued messages from subscription.
+        get_queue_messages('virgin')
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/test.example.com'
+            '/roster/member', {
+                'emails': ['aperson@example.com'],
+                },
+            'DELETE')
+        self.assertEqual(response.status_code, 200)
+        json.pop('http_etag')
+        self.assertEqual(json, {
+            'aperson@example.com': True,
+            })
+        # No goodbye message because the list setting is False.
+        get_queue_messages('virgin', expected_count=0)
+
+    def test_list_mass_unsubscribe_default_sends_goodbye(self):
+        # When send_goodbye_message is not passed and the list's
+        # send_goodbye_message is True, a goodbye message is sent.
+        with transaction():
+            self._mlist.send_goodbye_message = True
+            self._mlist.send_welcome_message = False
+            self._mlist.admin_notify_mchanges = False
+            aperson = self._usermanager.create_user('aperson@example.com')
+            set_preferred(aperson)
+            self._mlist.subscribe(aperson)
+        # Clear any queued messages from subscription.
+        get_queue_messages('virgin')
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/test.example.com'
+            '/roster/member', {
+                'emails': ['aperson@example.com'],
+                },
+            'DELETE')
+        self.assertEqual(response.status_code, 200)
+        json.pop('http_etag')
+        self.assertEqual(json, {
+            'aperson@example.com': True,
+            })
+        # Goodbye message sent because the list setting is True.
+        items = get_queue_messages('virgin', expected_count=1)
+        self.assertIn('unsubscrib', str(items[0].msg['subject']).lower())
+
+    def test_list_mass_unsubscribe_goodbye_multiple_members(self):
+        # send_goodbye_message=True sends goodbye to all unsubscribed members.
+        with transaction():
+            self._mlist.send_goodbye_message = False
+            self._mlist.send_welcome_message = False
+            self._mlist.admin_notify_mchanges = False
+            aperson = self._usermanager.create_user('aperson@example.com')
+            set_preferred(aperson)
+            bperson = self._usermanager.create_user('bperson@example.com')
+            set_preferred(bperson)
+            self._mlist.subscribe(aperson)
+            self._mlist.subscribe(bperson)
+        # Clear any queued messages from subscription.
+        get_queue_messages('virgin')
+        json, response = call_api(
+            'http://localhost:9001/3.0/lists/test.example.com'
+            '/roster/member', {
+                'emails': ['aperson@example.com',
+                           'bperson@example.com'],
+                'send_goodbye_message': True,
+                },
+            'DELETE')
+        self.assertEqual(response.status_code, 200)
+        json.pop('http_etag')
+        self.assertEqual(json, {
+            'aperson@example.com': True,
+            'bperson@example.com': True,
+            })
+        # One goodbye message per unsubscribed member.
+        get_queue_messages('virgin', expected_count=2)
 
 
 class TestListStyles(unittest.TestCase):

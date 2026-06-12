@@ -183,7 +183,9 @@ class SubscriptionService:
         delete_member(mlist, email, False, False)
 
     @dbconnection
-    def unsubscribe_members(self, store, list_id, emails):
+    def unsubscribe_members(
+            self, store, list_id, emails,
+            send_goodbye_message=None):
         """See 'ISubscriptionService'."""
         success = set()
         fail = set()
@@ -205,7 +207,10 @@ class SubscriptionService:
                 User._preferred_address).filter(Address.email == email)
             members = q_address.union(q_user).all()
             for member in members:
-                member.unsubscribe()
+                delete_member(
+                    mlist, member.address.email,
+                    False, send_goodbye_message)
+                success.add(email)
                 unsubscribed = True
             (success if unsubscribed else fail).add(email)
         return success, fail

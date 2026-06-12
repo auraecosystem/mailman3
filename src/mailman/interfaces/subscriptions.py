@@ -204,7 +204,7 @@ class ISubscriptionService(Interface):
             mailing list.
         """
 
-    def unsubscribe_members(list_id, emails):
+    def unsubscribe_members(list_id, emails, send_goodbye_message=None):
         """Unsubscribe a batch of members from a mailing list.
 
         :param list_id: The list id to operate on.
@@ -213,6 +213,9 @@ class ISubscriptionService(Interface):
             unsubscribed.  Only list members with a role of `member` can be
             unsubscribed via this interface.
         :type emails: list of strings
+        :param send_goodbye_message: Whether to send a goodbye message to each
+            unsubscribed member.
+        :type send_goodbye_message: bool
         :return: A two item tuple whose first item is a set of all the
             successfully unsubscribed email addresses and second item is
             a set of all unsuccessful email addresses.
