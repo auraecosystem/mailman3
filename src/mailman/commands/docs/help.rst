@@ -61,7 +61,7 @@ Some commands have even more detailed help.
     >>> print(results)
     The results of your email command are provided below.
     <BLANKLINE>
-    join [digest=<no|mime|plain>] [address=user@example.com]
+    join [digest=<no|mime|plain>] [address=user@example.com|"User Name <user@example.com>"]
     Join this mailing list.
     <BLANKLINE>
     You will be asked to confirm your subscription request and you may be

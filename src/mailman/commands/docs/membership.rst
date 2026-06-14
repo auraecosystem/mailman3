@@ -28,7 +28,7 @@ The mail command ``join`` subscribes an email address to the mailing list.
     request subscription of an address other than the sender of the command.
 
     >>> print(join.argument_description)
-    [digest=<no|mime|plain>] [address=user@example.com]
+    [digest=<no|mime|plain>] [address=user@example.com|"User Name <user@example.com>"]
 
 
 No address to join

@@ -167,6 +167,18 @@ class TestJoin(unittest.TestCase):
         self.assertIn('Confirmation email sent to bob@example.com',
                       str(results))
 
+    def test_join_named_other(self):
+        # Subscribe a different address with name via join.
+        msg = Message()
+        msg['From'] = 'anne@example.com'
+        results = Results()
+        self._command.process(self._mlist, msg, {},
+                              ('address="Bob Dylan <bob@example.com>"',),
+                              results)
+        self.assertIn(
+            'Confirmation email sent to Bob Dylan <bob@example.com>',
+            str(results))
+
     def test_join_other_bogus(self):
         # Try to subscribe a bogus different address via join.
         msg = Message()
