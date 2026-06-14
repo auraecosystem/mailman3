@@ -326,6 +326,32 @@ A message body.
         self.assertEqual(held_message['x-mailman-rule-misses'],
                          SEMISPACE.join(rule_misses))
 
+    def test_supplemental_rule_hits_recorded_after_member_moderation(self):
+        # When a message arrives at the hold chain via an early jump such
+        # as member-moderation, the defer-block rules never ran in the
+        # normal chain.  _process() should run them and record any hits in
+        # rule_hits.  Use a message with no Subject so that the
+        # 'no-subject' rule will hit during the supplemental check.
+        anne = subscribe(self._mlist, 'Anne', email='anne@example.com')
+        from mailman.interfaces.action import Action
+        anne.moderation_action = Action.hold
+        msg = mfs("""\
+From: anne@example.com
+To: test@example.com
+Message-ID: <no-subject-test>
+MIME-Version: 1.0
+
+A message body with no subject header.
+""")
+        msgdata = {}
+        process_chain(self._mlist, msg, msgdata,
+                      start_chain='default-posting-chain')
+        # member-moderation jumped straight to hold, so 'no-subject' was
+        # not evaluated during normal chain processing.  The supplemental
+        # check in _process() should have caught it and added it to
+        # rule_hits.
+        self.assertIn('no-subject', msgdata['rule_hits'])
+
     def test_hold_without_attachment(self):
         # Ensure attachment is not added if
         # admin_notify_held_with_attachment = False

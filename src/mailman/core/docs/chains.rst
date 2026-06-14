@@ -140,6 +140,7 @@ This one is addressed to the list moderators.
     The message is being held because:
     <BLANKLINE>
         N/A
+    <BLANKLINE>
     At your convenience, visit your dashboard to approve or deny the
     request.
     <BLANKLINE>
