@@ -602,6 +602,9 @@ class TestPreferredAddress(unittest.TestCase):
         self.user_manager = getUtility(IUserManager)
         with transaction():
             self.mlist = create_list('test@example.com')
+            self.mlist.send_welcome_message = False
+            self.mlist.send_goodbye_message = False
+            self.mlist.admin_notify_mchanges = False
             self.anne = self.user_manager.create_user(
                 'anne@example.com', 'Anne Person')
 
@@ -713,3 +716,114 @@ class TestPreferredAddress(unittest.TestCase):
                 'http://localhost:9001/3.1/users'
                 '/anne@example.com/preferred_address')
         self.assertEqual(cm.exception.code, 404)
+
+    def test_delete_preferred_address_unsubscribes_members(self):
+        # Deleting a user's preferred address via REST must also unsubscribe
+        # any memberships that were subscribed via preferred address.
+        # Without the fix, the membership record is orphaned (invisible to
+        # roster queries due to an INNER JOIN on preferred_address), but
+        # setting a new preferred address "resurrects" the orphan.
+        with transaction():
+            addr = self.anne.addresses[0]
+            addr.verified_on = now()
+            self.anne.preferred_address = addr
+            self.mlist.subscribe(self.anne)
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 1)
+        # Delete the preferred address.
+        json, response = call_api(
+            'http://localhost:9001/3.1/users'
+            '/anne@example.com/preferred_address', method='DELETE')
+        self.assertEqual(response.status_code, 204)
+        # Link a new address and set it as preferred.
+        with transaction():
+            new_addr = self.user_manager.create_address('anne2@example.com')
+            new_addr.verified_on = now()
+            self.anne.link(new_addr)
+        call_api(
+            'http://localhost:9001/3.1/users'
+            '/anne@example.com/preferred_address',
+            dict(email='anne2@example.com'))
+        # Without the fix the orphaned membership would be visible again
+        # (total_size == 1).  With the fix it was properly unsubscribed.
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 0)
+
+    def test_unlink_preferred_address_unsubscribes_members(self):
+        # Unlinking an address from a user when it is the user's preferred
+        # address must also unsubscribe preferred-address memberships.
+        # Without the fix, the orphaned membership is resurrected when a
+        # new preferred address is set.
+        with transaction():
+            addr = self.anne.addresses[0]
+            addr.verified_on = now()
+            self.anne.preferred_address = addr
+            # Link a second address so we can still access the user after
+            # unlinking the first one.
+            new_addr = self.user_manager.create_address('anne2@example.com')
+            new_addr.verified_on = now()
+            self.anne.link(new_addr)
+            self.mlist.subscribe(self.anne)
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 1)
+        # Unlink the preferred address from the user via REST.
+        json, response = call_api(
+            'http://localhost:9001/3.1/addresses'
+            '/anne@example.com/user', method='DELETE')
+        self.assertEqual(response.status_code, 204)
+        # Set the second address as the new preferred address.
+        call_api(
+            'http://localhost:9001/3.1/users'
+            '/anne2@example.com/preferred_address',
+            dict(email='anne2@example.com'))
+        # Without the fix the orphaned membership would be visible again
+        # (total_size == 1).  With the fix it was properly unsubscribed.
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 0)
+
+    def test_replace_user_on_preferred_address_unsubscribes_members(self):
+        # Replacing the user linked to a preferred address via PUT must
+        # unsubscribe the old user's preferred-address memberships.
+        # Without the fix, the orphaned membership is resurrected when a
+        # new preferred address is set on the old user.
+        with transaction():
+            addr = self.anne.addresses[0]
+            addr.verified_on = now()
+            self.anne.preferred_address = addr
+            bart = self.user_manager.create_user('bart@example.com')
+            self.mlist.subscribe(self.anne)
+            anne_uid = self.anne.user_id.hex
+            bart_uid = bart.user_id.hex
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 1)
+        # Replace the address's user from anne to bart via PUT.
+        call_api(
+            'http://localhost:9001/3.1/addresses'
+            '/anne@example.com/user',
+            dict(user_id=bart_uid), method='PUT')
+        # Link a new address to anne and set it as preferred to resurrect
+        # any orphaned membership.
+        with transaction():
+            new_addr = self.user_manager.create_address('anne2@example.com')
+            new_addr.verified_on = now()
+            self.anne.link(new_addr)
+        call_api(
+            'http://localhost:9001/3.1/users'
+            '/{}/preferred_address'.format(anne_uid),
+            dict(email='anne2@example.com'))
+        # Without the fix the orphaned membership would be visible again
+        # (total_size == 1).  With the fix it was properly unsubscribed.
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '/test@example.com/roster/member')
+        self.assertEqual(json['total_size'], 0)

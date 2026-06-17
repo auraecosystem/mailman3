@@ -221,6 +221,35 @@ class TestUser(unittest.TestCase):
         self.assertEqual(self._manager.get_user('bart@example.com'),
                          self._anne)
 
+    def test_absorb_inherits_preferred_address(self):
+        # When the absorbing user has no preferred address but the absorbed
+        # user does, the preferred address should be inherited so that
+        # preferred-address memberships remain valid.
+        self._mlist.send_welcome_message = False
+        self._mlist.admin_notify_mchanges = False
+        with transaction():
+            bart = self._manager.create_user(
+                'bart@example.com', 'Bart Person')
+            set_preferred(bart)
+        self._mlist.subscribe(bart)
+        members = list(self._mlist.members.members)
+        self.assertEqual(len(members), 1)
+        # Create a user with no preferred address to absorb bart.
+        with transaction():
+            cris = self._manager.create_user()
+            cris_addr = self._manager.create_address('cris@example.com')
+            cris.link(cris_addr)
+        self.assertIsNone(cris.preferred_address)
+        cris.absorb(bart)
+        # Cris should now have inherited bart's preferred address.
+        self.assertIsNotNone(cris.preferred_address)
+        self.assertEqual(cris.preferred_address.email, 'bart@example.com')
+        # The preferred-address membership is still valid and resolvable.
+        members = list(cris.memberships.members)
+        self.assertEqual(len(members), 1)
+        self.assertIsNotNone(members[0].address)
+        self.assertEqual(members[0].address.email, 'bart@example.com')
+
     def test_absorb_duplicates(self):
         # Duplicate memberships, where the list-id and role match, are
         # ignored.  Here we subscribe Anne to the test list as a member, and

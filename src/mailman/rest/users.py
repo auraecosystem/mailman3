@@ -24,6 +24,7 @@ from mailman.interfaces.address import (
     ExistingAddressError,
     InvalidEmailAddressError,
 )
+from mailman.interfaces.member import SubscriptionMode
 from mailman.interfaces.usermanager import IUserManager
 from mailman.rest.addresses import PreferredAddress, UserAddresses
 from mailman.rest.helpers import (
@@ -365,10 +366,15 @@ class AddressUser(_UserBase):
             okay(response, self._resource_as_json(self._user))
 
     def on_delete(self, request, response):
-        """Delete the named user, all her memberships, and addresses."""
+        """Unlink the address from its user."""
         if self._user is None:
             not_found(response)
             return
+        if (self._user.preferred_address is not None
+                and self._user.preferred_address.id == self._address.id):
+            for member in list(self._user.memberships.members):
+                if member.subscription_mode == SubscriptionMode.as_user:
+                    member.unsubscribe()
         self._user.unlink(self._address)
         no_content(response)
 
@@ -417,6 +423,13 @@ class AddressUser(_UserBase):
     def on_put(self, request, response):
         """Set or replace the addresses's user."""
         if self._user:
+            if (self._user.preferred_address is not None
+                    and self._user.preferred_address.id
+                    == self._address.id):
+                for member in list(self._user.memberships.members):
+                    if member.subscription_mode \
+                            == SubscriptionMode.as_user:
+                        member.unsubscribe()
             self._user.unlink(self._address)
         # Process post data and check for an existing user.
         fields = CREATION_FIELDS.copy()
