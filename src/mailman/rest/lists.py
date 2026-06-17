@@ -35,7 +35,9 @@ from mailman.interfaces.mailinglist import IListArchiverSet
 from mailman.interfaces.member import MemberRole
 from mailman.interfaces.styles import IStyleManager
 from mailman.interfaces.subscriptions import ISubscriptionService
+from mailman.model.mailinglist import MailingList
 from mailman.rest.bans import BannedEmails
+from mailman.rest.filtering import build_filters
 from mailman.rest.header_matches import HeaderMatches
 from mailman.rest.helpers import (
     accepted,
@@ -62,7 +64,9 @@ from mailman.rest.validator import (
     subscriber_validator,
     Validator,
 )
+from mailman.utilities.queries import QuerySequence
 from public import public
+from sqlalchemy import select
 from zope.component import getUtility
 
 
@@ -155,10 +159,25 @@ class _ListBase(CollectionMixin):
 
     def _filter_lists(self, request, **kw):
         """Filter a collection using query parameters."""
-        advertised = request.get_param_as_bool('advertised')
-        if advertised:
-            kw['advertised'] = True
-        return getUtility(IListManager).find(**kw)
+        query_params = request.params or {}
+        # Backward compatibility: plain `?advertised=true` keeps old behavior.
+        advertised_value = query_params.get('advertised')
+        if (advertised_value is not None and
+                isinstance(advertised_value, str) and
+                ':' not in advertised_value):
+            advertised = request.get_param_as_bool('advertised')
+            if advertised:
+                kw['advertised'] = True
+        query = select(MailingList).filter_by(**kw)
+        filters = build_filters(
+            MailingList,
+            query_params,
+            ignored_fields=('page', 'count') + tuple(kw.keys()),
+            field_aliases={'list_id': '_list_id'})
+        if filters:
+            query = query.filter(*filters)
+        query = query.order_by(MailingList._list_id)
+        return QuerySequence(config.db.store, query)
 
 
 class _ListOfLists(_ListBase):
@@ -359,7 +378,11 @@ class AllLists(_ListBase):
 
     def on_get(self, request, response):
         """/lists"""
-        resource = self._make_collection(request)
+        try:
+            resource = self._make_collection(request)
+        except ValueError as error:
+            bad_request(response, str(error))
+            return
         okay(response, etag(resource))
 
 
@@ -408,7 +431,11 @@ class ListsForDomain(_ListBase):
 
     def on_get(self, request, response):
         """/domains/<domain>/lists"""
-        resource = self._make_collection(request)
+        try:
+            resource = self._make_collection(request)
+        except ValueError as error:
+            bad_request(response, str(error))
+            return
         okay(response, etag(resource))
 
     def _get_collection(self, request):

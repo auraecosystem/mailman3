@@ -671,6 +671,81 @@ class TestListPagination(unittest.TestCase):
         self.assertNotIn('entries', json)
 
 
+class TestListFiltering(unittest.TestCase):
+    """Test generic list filtering functionality."""
+
+    layer = RESTLayer
+
+    def setUp(self):
+        with transaction():
+            self._nasa_news = create_list('nasa-news@example.com')
+            self._nasa_news.advertised = True
+            self._nasa_dev = create_list('nasa-dev@example.com')
+            self._nasa_dev.advertised = False
+            self._gnu = create_list('gnu@example.com')
+            self._gnu.advertised = True
+
+    def test_eq_filter(self):
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists?list_name=eq:gnu')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['total_size'], 1)
+        self.assertEqual(json['entries'][0]['list_id'], 'gnu.example.com')
+
+    def test_ne_filter(self):
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists?list_name=ne:gnu')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['total_size'], 2)
+        self.assertEqual(
+            [entry['list_id'] for entry in json['entries']],
+            ['nasa-dev.example.com', 'nasa-news.example.com'])
+
+    def test_like_filter(self):
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists?list_id=like:nasa')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['total_size'], 2)
+        self.assertEqual(
+            [entry['list_id'] for entry in json['entries']],
+            ['nasa-dev.example.com', 'nasa-news.example.com'])
+
+    def test_in_filter(self):
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists?list_name=in:nasa-news,gnu')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['total_size'], 2)
+        self.assertEqual(
+            [entry['list_id'] for entry in json['entries']],
+            ['gnu.example.com', 'nasa-news.example.com'])
+
+    def test_invalid_operator(self):
+        with self.assertRaises(HTTPError) as cm:
+            call_api('http://localhost:9001/3.1/lists?list_name=gt:nasa-news')
+        self.assertEqual(cm.exception.code, 400)
+        self.assertEqual(
+            cm.exception.reason,
+            'Invalid filter operator for list_name: gt')
+
+    def test_invalid_field(self):
+        with self.assertRaises(HTTPError) as cm:
+            call_api('http://localhost:9001/3.1/lists?moderator=eq:anne')
+        self.assertEqual(cm.exception.code, 400)
+        self.assertEqual(
+            cm.exception.reason,
+            'Invalid filter field: moderator')
+
+    def test_combination_filters(self):
+        json, response = call_api(
+            'http://localhost:9001/3.1/lists'
+            '?list_id=like:nasa&advertised=eq:True')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json['total_size'], 1)
+        self.assertEqual(
+            json['entries'][0]['list_id'],
+            'nasa-news.example.com')
+
+
 class TestListDigests(unittest.TestCase):
     """Test /lists/<list-id>/digest"""
 
