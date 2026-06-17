@@ -9,6 +9,17 @@ Here is a history of user visible changes to Mailman.
 
 .. _news-3.3.11:
 
+3.3.12
+======
+
+(2025-xx-xx)
+
+Bugs fixed
+----------
+* Domain deletion now triggers MTA transport map cleanup via remove_list(),
+  ensuring Postfix transport files are updated correctly when a domain is
+  deleted (MR !1458, issue #388).
+
 3.3.11
 ======
 

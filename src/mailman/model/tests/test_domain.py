@@ -17,6 +17,9 @@
 
 """Test domains."""
 
+import os
+import shutil
+import tempfile
 import unittest
 
 from mailman.app.lifecycle import create_list
@@ -31,6 +34,7 @@ from mailman.interfaces.domain import (
 from mailman.interfaces.listmanager import IListManager
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.domain import Domain
+from mailman.mta.postfix import LMTP
 from mailman.testing.helpers import event_subscribers
 from mailman.testing.layers import ConfigLayer
 from sqlalchemy.exc import IntegrityError
@@ -231,3 +235,43 @@ class TestDomainLifecycleEvents(unittest.TestCase):
         self.assertEqual(listmanager.get('dog@example.org'), None)
         self.assertEqual(listmanager.get('ewe@example.com'), ewe)
         self.assertEqual(listmanager.get('fly@example.com'), fly)
+
+    def test_domain_deletion_updates_postfix_transport_maps(self):
+        # Domain deletion triggers remove_list() which runs MTA lifecycle
+        # hooks. Verify Postfix transport maps are updated, removing entries
+        # for the deleted domain's lists (issue #388).
+        tempdir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tempdir)
+        postfix = LMTP()
+
+        # Create domain and lists
+        self._domainmanager.add('test.example.net')
+        create_list('ant@test.example.net')
+        create_list('bee@test.example.net')
+
+        # Regenerate: files should have entries for test.example.net
+        postfix.regenerate(tempdir)
+        lmtp_path = os.path.join(tempdir, 'postfix_lmtp')
+        domains_path = os.path.join(tempdir, 'postfix_domains')
+
+        with open(lmtp_path) as fp:
+            lmtp_before = fp.read()
+        with open(domains_path) as fp:
+            domains_before = fp.read()
+
+        self.assertIn('test.example.net', lmtp_before)
+        self.assertIn('test.example.net', domains_before)
+
+        # Delete domain -> triggers remove_list() -> MTA cleanup
+        self._domainmanager.remove('test.example.net')
+
+        # Regenerate again: test.example.net entries must be gone
+        postfix.regenerate(tempdir)
+
+        with open(lmtp_path) as fp:
+            lmtp_after = fp.read()
+        with open(domains_path) as fp:
+            domains_after = fp.read()
+
+        self.assertNotIn('test.example.net', lmtp_after)
+        self.assertNotIn('test.example.net', domains_after)
