@@ -165,10 +165,9 @@ class IMailingList(Interface):
         The parent mailing list for a dynamic sublist, or None.""")
 
     configuration = Attribute("""\
-        The local nullable configuration row for this mailing list.""")
-
-    configuration_id = Attribute("""\
-        The database id of this list's configuration, or None.""")
+        Configuration attributes that dynamic sublists may
+        inherit from the parent.
+        """)
 
     preferred_language = Attribute("""\
         The default language for communications on this mailing list.
@@ -216,10 +215,11 @@ class IMailingList(Interface):
         """Advertise this mailing list when people ask for an overview of the
         available mailing lists.""")
 
-    def clear_configuration(attribute=None):
-        """Clear a local inherited configuration override.
+    def clear_configuration(*attributes):
+        """Clear local inheritable configuration overrides.
 
-        If `attribute` is None, clear all inherited local configuration values.
+        If no attributes are passed, clear all
+        inheritable local configuration values.
         """
 
     # Contact addresses

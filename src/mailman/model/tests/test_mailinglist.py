@@ -183,10 +183,7 @@ class TestMailingList(unittest.TestCase):
     def test_configuration_row_created_for_new_list(self):
         config.db.store.flush()
         self.assertIsNotNone(self._mlist.configuration)
-        self.assertIsNotNone(self._mlist.configuration_id)
-
-    def test_dynamic_sublists_disabled_by_default(self):
-        self.assertFalse(self._mlist.dynamic_sublists_enabled)
+        self.assertIsNotNone(self._mlist.configuration.id)
 
     def test_parent_relationship(self):
         child = create_list('bee@example.com')
@@ -194,6 +191,7 @@ class TestMailingList(unittest.TestCase):
         config.db.store.flush()
         self.assertEqual(child.parent, self._mlist)
         self.assertEqual(list(self._mlist.sublists), [child])
+        self.assertIsNone(self._mlist.parent)
 
     def test_parent_can_be_cleared(self):
         child = create_list('bee@example.com')
@@ -229,7 +227,6 @@ class TestMailingList(unittest.TestCase):
         self.assertEqual(
             str(cm.exception),
             'Mailing list parent cycle detected')
-        self.assertIsNone(self._mlist.parent)
 
     def test_child_inherits_archive_policy_from_parent(self):
         child = create_list('bee@example.com')
@@ -317,21 +314,21 @@ class TestMailingList(unittest.TestCase):
             self._mlist._lookup_configuration('bogus_attribute')
         self.assertEqual(
             str(cm.exception),
-            'Not an inherited configuration attribute: bogus_attribute')
+            'Not an inheritable configuration attribute: bogus_attribute')
 
     def test_set_configuration_invalid_attribute(self):
         with self.assertRaises(ValueError) as cm:
             self._mlist._set_configuration('bogus_attribute', True)
         self.assertEqual(
             str(cm.exception),
-            'Not an inherited configuration attribute: bogus_attribute')
+            'Not an inheritable configuration attribute: bogus_attribute')
 
     def test_clear_configuration_invalid_attribute(self):
         with self.assertRaises(ValueError) as cm:
             self._mlist.clear_configuration('bogus_attribute')
         self.assertEqual(
             str(cm.exception),
-            'Not an inherited configuration attribute: bogus_attribute')
+            'Not an inheritable configuration attribute: bogus_attribute')
 
     def test_set_configuration_when_none(self):
         # Forcefully remove the configuration to trigger the safety branch
@@ -347,6 +344,10 @@ class TestMailingList(unittest.TestCase):
         self._mlist.clear_configuration('archive_policy')
         self.assertIsNotNone(self._mlist.configuration)
         self.assertIsNone(self._mlist.configuration.archive_policy)
+
+    def test_lookup_configuration_default_fallback(self):
+        self._mlist.configuration = None
+        self.assertFalse(self._mlist.administrivia)
 
 
 class TestListArchiver(unittest.TestCase):

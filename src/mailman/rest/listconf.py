@@ -134,8 +134,8 @@ class URIAttributeMapper(GetterSetter):
 INHERIT = object()
 
 
-def inherit_or(decoder):
-    """Allow REST clients to clear a local inherited override."""
+def inherit_or_decode(decoder):
+    """Allow REST clients to clear a local inheritable override."""
     def inner(value):
         if value == 'inherit':
             return INHERIT
@@ -143,8 +143,11 @@ def inherit_or(decoder):
     return inner
 
 
-class InheritedGetterSetter(GetterSetter):
-    """Getter/setter for inherited list configuration attributes."""
+class InheritableGetterSetter(GetterSetter):
+    """Getter/setter for inheritable list configuration attributes."""
+
+    def __init__(self, decoder):
+        super().__init__(inherit_or_decode(decoder))
 
     def get(self, mlist, attribute):
         return getattr(mlist, attribute)
@@ -177,7 +180,7 @@ def no_newlines_validator(value):
 
 
 # This is the list of IMailingList attributes that are exposed through the
-# REST API.  The values of the keys are GetterSetter or InheritedGetterSetter
+# REST API.  The values of the keys are GetterSetter or InheritableGetterSetter
 # instances holding the decoder used to convert the web request string to an
 # internally valid value.  The instance also contains the get() and put()
 # methods used to retrieve and set the attribute values.  Its .decoder
@@ -193,18 +196,16 @@ ATTRIBUTES = dict(
     acceptable_aliases=AcceptableAliases(list_of_strings_validator),
     accept_these_nonmembers=GetterSetter(
         list_of_emails_or_regexp_or_atlist_validator),
-    admin_immed_notify=InheritedGetterSetter(inherit_or(as_boolean)),
-    admin_notify_mchanges=InheritedGetterSetter(inherit_or(as_boolean)),
-    admin_notify_held_with_attachment=InheritedGetterSetter(
-        inherit_or(as_boolean)),
-    administrivia=InheritedGetterSetter(inherit_or(as_boolean)),
+    admin_immed_notify=InheritableGetterSetter(as_boolean),
+    admin_notify_held_with_attachment=InheritableGetterSetter(as_boolean),
+    admin_notify_mchanges=InheritableGetterSetter(as_boolean),
+    administrivia=InheritableGetterSetter(as_boolean),
     advertised=GetterSetter(as_boolean),
     allow_list_posts=GetterSetter(as_boolean),
     anonymous_list=GetterSetter(as_boolean),
-    archive_policy=InheritedGetterSetter(
-        inherit_or(enum_validator(ArchivePolicy))),
-    archive_rendering_mode=InheritedGetterSetter(
-        inherit_or(enum_validator(ArchiveRenderingMode))),
+    archive_policy=InheritableGetterSetter(enum_validator(ArchivePolicy)),
+    archive_rendering_mode=InheritableGetterSetter(
+        enum_validator(ArchiveRenderingMode)),
     autorespond_owner=GetterSetter(enum_validator(ResponseAction)),
     autorespond_postings=GetterSetter(enum_validator(ResponseAction)),
     autorespond_requests=GetterSetter(enum_validator(ResponseAction)),
@@ -224,10 +225,8 @@ ATTRIBUTES = dict(
     collapse_alternatives=GetterSetter(as_boolean),
     convert_html_to_plaintext=GetterSetter(as_boolean),
     created_at=GetterSetter(None),
-    default_member_action=InheritedGetterSetter(
-        inherit_or(enum_validator(Action))),
-    default_nonmember_action=InheritedGetterSetter(
-        inherit_or(enum_validator(Action))),
+    default_member_action=InheritableGetterSetter(enum_validator(Action)),
+    default_nonmember_action=InheritableGetterSetter(enum_validator(Action)),
     description=GetterSetter(no_newlines_validator),
     digest_last_sent_at=GetterSetter(None),
     digest_send_periodic=GetterSetter(as_boolean),
@@ -265,8 +264,8 @@ ATTRIBUTES = dict(
     max_message_size=GetterSetter(integer_ge_zero_validator),
     max_num_recipients=GetterSetter(integer_ge_zero_validator),
     max_days_to_hold=GetterSetter(integer_ge_zero_validator),
-    member_roster_visibility=InheritedGetterSetter(
-        inherit_or(enum_validator(RosterVisibility))),
+    member_roster_visibility=InheritableGetterSetter(
+        enum_validator(RosterVisibility)),
     moderator_password=GetterSetter(password_bytes_validator),
     newsgroup_moderation=GetterSetter(enum_validator(NewsgroupModeration)),
     next_digest_number=GetterSetter(None),
@@ -287,13 +286,13 @@ ATTRIBUTES = dict(
     request_address=GetterSetter(None),
     require_explicit_destination=GetterSetter(as_boolean),
     respond_to_post_requests=GetterSetter(as_boolean),
-    send_goodbye_message=InheritedGetterSetter(inherit_or(as_boolean)),
-    send_welcome_message=InheritedGetterSetter(inherit_or(as_boolean)),
+    send_goodbye_message=InheritableGetterSetter(as_boolean),
+    send_welcome_message=InheritableGetterSetter(as_boolean),
     subject_prefix=GetterSetter(str),
-    subscription_policy=InheritedGetterSetter(
-        inherit_or(enum_validator(SubscriptionPolicy))),
-    unsubscription_policy=InheritedGetterSetter(
-        inherit_or(enum_validator(SubscriptionPolicy))),
+    subscription_policy=InheritableGetterSetter(
+        enum_validator(SubscriptionPolicy)),
+    unsubscription_policy=InheritableGetterSetter(
+        enum_validator(SubscriptionPolicy)),
     usenet_watermark=GetterSetter(None),
     volume=GetterSetter(None)
     )

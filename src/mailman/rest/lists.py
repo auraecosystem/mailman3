@@ -138,10 +138,8 @@ def sublists_matcher(segments):
     return (), {}, ()
 
 
-def _create_list_from_request(
-        request, response):
-    """Helper to parse request and create a list with
-    standard error handling."""
+def _validate_request_and_create_list(request, response):
+    """Parse request and create a list with standard error handling."""
     try:
         validator = Validator(fqdn_listname=str,
                               style_name=str,
@@ -387,7 +385,7 @@ class Sublists(_ListBase):
         if not self._mlist.dynamic_sublists_enabled:
             bad_request(response, 'Dynamic sublists are not enabled')
             return
-        sublist = _create_list_from_request(request, response)
+        sublist = _validate_request_and_create_list(request, response)
         if sublist is not None:
             sublist.parent = self._mlist
             sublist.clear_configuration()
@@ -406,7 +404,7 @@ class AllLists(_ListBase):
 
     def on_post(self, request, response):
         """Create a new mailing list."""
-        mlist = _create_list_from_request(request, response)
+        mlist = _validate_request_and_create_list(request, response)
         if mlist is not None:
             location = self.api.path_to('lists/{0}'.format(mlist.list_id))
             created(response, location)

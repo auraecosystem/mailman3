@@ -614,3 +614,6 @@ class TestConfiguration(unittest.TestCase):
             'PUT')
         self.assertEqual(response.status_code, 204)
         self.assertTrue(self._mlist.dynamic_sublists_enabled)
+
+    def test_dynamic_sublists_disabled_by_default(self):
+        self.assertFalse(self._mlist.dynamic_sublists_enabled)

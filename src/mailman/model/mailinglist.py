@@ -66,7 +66,7 @@ from mailman.interfaces.user import IUser
 from mailman.model import roster
 from mailman.model.digests import OneLastDigest
 from mailman.model.listconfiguration import (
-    INHERITED_CONFIGURATION_ATTRIBUTES,
+    INHERITABLE_CONFIGURATION_ATTRIBUTES,
     MailingListConfiguration,
 )
 from mailman.model.member import Member
@@ -102,8 +102,8 @@ UNDERSCORE = '_'
 slog = logging.getLogger('mailman.subscribe')
 
 
-def inherited_configuration_property(attribute):
-    """Create an inherited configuration property."""
+def inheritable_configuration_property(attribute):
+    """Create an inheritable configuration property."""
     def getter(self):
         return self._lookup_configuration(attribute)
 
@@ -377,10 +377,10 @@ class MailingList(Model):
             mlist = mlist.parent
 
     def _lookup_configuration(self, attribute):
-        """Look up an inherited configuration attribute."""
-        if attribute not in INHERITED_CONFIGURATION_ATTRIBUTES:
+        """Look up an inheritable configuration attribute."""
+        if attribute not in INHERITABLE_CONFIGURATION_ATTRIBUTES:
             raise ValueError(
-                'Not an inherited configuration attribute: {}'.format(
+                'Not an inheritable configuration attribute: {}'.format(
                     attribute))
         for configuration in self._configuration_chain():
             value = getattr(configuration, attribute)
@@ -389,44 +389,44 @@ class MailingList(Model):
         return getattr(self, '_{}'.format(attribute))
 
     def _set_configuration(self, attribute, value):
-        """Set a local inherited configuration attribute."""
-        if attribute not in INHERITED_CONFIGURATION_ATTRIBUTES:
+        """Set a local inheritable configuration attribute."""
+        if attribute not in INHERITABLE_CONFIGURATION_ATTRIBUTES:
             raise ValueError(
-                'Not an inherited configuration attribute: {}'.format(
+                'Not an inheritable configuration attribute: {}'.format(
                     attribute))
         if self.configuration is None:
             self.configuration = MailingListConfiguration()
         setattr(self.configuration, attribute, value)
 
-    def clear_configuration(self, attribute=None):
+    def clear_configuration(self, *attributes):
         """See `IMailingList`."""
         if self.configuration is None:
             self.configuration = MailingListConfiguration()
-        self.configuration.clear(attribute)
+        self.configuration.clear(*attributes)
 
-    admin_immed_notify = inherited_configuration_property(
+    admin_immed_notify = inheritable_configuration_property(
         'admin_immed_notify')
-    admin_notify_held_with_attachment = inherited_configuration_property(
+    admin_notify_held_with_attachment = inheritable_configuration_property(
         'admin_notify_held_with_attachment')
-    admin_notify_mchanges = inherited_configuration_property(
+    admin_notify_mchanges = inheritable_configuration_property(
         'admin_notify_mchanges')
-    administrivia = inherited_configuration_property('administrivia')
-    archive_policy = inherited_configuration_property('archive_policy')
-    archive_rendering_mode = inherited_configuration_property(
+    administrivia = inheritable_configuration_property('administrivia')
+    archive_policy = inheritable_configuration_property('archive_policy')
+    archive_rendering_mode = inheritable_configuration_property(
         'archive_rendering_mode')
-    default_member_action = inherited_configuration_property(
+    default_member_action = inheritable_configuration_property(
         'default_member_action')
-    default_nonmember_action = inherited_configuration_property(
+    default_nonmember_action = inheritable_configuration_property(
         'default_nonmember_action')
-    member_roster_visibility = inherited_configuration_property(
+    member_roster_visibility = inheritable_configuration_property(
         'member_roster_visibility')
-    send_goodbye_message = inherited_configuration_property(
+    send_goodbye_message = inheritable_configuration_property(
         'send_goodbye_message')
-    send_welcome_message = inherited_configuration_property(
+    send_welcome_message = inheritable_configuration_property(
         'send_welcome_message')
-    subscription_policy = inherited_configuration_property(
+    subscription_policy = inheritable_configuration_property(
         'subscription_policy')
-    unsubscription_policy = inherited_configuration_property(
+    unsubscription_policy = inheritable_configuration_property(
         'unsubscription_policy')
 
     @property

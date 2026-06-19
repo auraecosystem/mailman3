@@ -30,7 +30,7 @@ from public import public
 from sqlalchemy import Boolean, Column, Integer
 
 
-INHERITED_CONFIGURATION_ATTRIBUTES = (
+INHERITABLE_CONFIGURATION_ATTRIBUTES = (
     'admin_immed_notify',
     'admin_notify_held_with_attachment',
     'admin_notify_mchanges',
@@ -49,7 +49,8 @@ INHERITED_CONFIGURATION_ATTRIBUTES = (
 
 @public
 class MailingListConfiguration(Model):
-    """Nullable configuration values inherited by dynamic sublists."""
+    """Configuration attributes that dynamic sublists may inherit
+    from the parent."""
 
     __tablename__ = 'mailinglistconfiguration'
 
@@ -68,14 +69,15 @@ class MailingListConfiguration(Model):
     subscription_policy = Column(Enum(SubscriptionPolicy))
     unsubscription_policy = Column(Enum(SubscriptionPolicy))
 
-    def clear(self, attribute=None):
-        """Clear one or all local inherited configuration values."""
-        if attribute is None:
-            for name in INHERITED_CONFIGURATION_ATTRIBUTES:
+    def clear(self, *attributes):
+        """Clear one or all local inheritable configuration values."""
+        if not attributes:
+            for name in INHERITABLE_CONFIGURATION_ATTRIBUTES:
                 setattr(self, name, None)
             return
-        if attribute not in INHERITED_CONFIGURATION_ATTRIBUTES:
-            raise ValueError(
-                'Not an inherited configuration attribute: {}'.format(
-                    attribute))
-        setattr(self, attribute, None)
+        for attribute in attributes:
+            if attribute not in INHERITABLE_CONFIGURATION_ATTRIBUTES:
+                raise ValueError(
+                    'Not an inheritable configuration attribute: {}'.format(
+                        attribute))
+            setattr(self, attribute, None)
