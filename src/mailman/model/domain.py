@@ -32,6 +32,7 @@ from mailman.interfaces.domain import (
 from mailman.interfaces.user import IUser
 from mailman.interfaces.usermanager import IUserManager
 from mailman.model.mailinglist import MailingList
+from mailman.model.template import Template
 from public import public
 from sqlalchemy import Column, func, Integer, select
 from sqlalchemy.orm import relationship
@@ -152,6 +153,7 @@ class DomainManager:
     def remove(self, store, mail_host):
         domain = self[mail_host]
         notify(DomainDeletingEvent(domain))
+        store.query(Template).filter_by(context=mail_host).delete()
         store.delete(domain)
         notify(DomainDeletedEvent(mail_host))
         return domain
