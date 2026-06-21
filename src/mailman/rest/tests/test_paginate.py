@@ -125,3 +125,28 @@ class TestPaginateHelper(unittest.TestCase):
         resource = self._get_resource()
         self.assertRaises(HTTPInvalidParam, resource._make_collection,
                           _FakeRequest(-1, -1))
+
+    def test_count_as_zero(self):
+        # ?count=0&page=1 returns just the total size with no entries.
+        resource = self._get_resource()
+        page = resource._make_collection(_FakeRequest(0, 1))
+        self.assertEqual(page['total_size'], 5)
+        self.assertNotIn('entries', page)
+
+    def test_page_as_zero(self):
+        # ?count=1&page=0
+        resource = self._get_resource()
+        self.assertRaises(HTTPInvalidParam, resource._make_collection,
+                          _FakeRequest(1, 0))
+
+    def test_only_count_without_page(self):
+        # ?count=2 without page should raise an error.
+        resource = self._get_resource()
+        self.assertRaises(HTTPInvalidParam, resource._make_collection,
+                          _FakeRequest(count=2))
+
+    def test_only_page_without_count(self):
+        # ?page=1 without count should raise an error.
+        resource = self._get_resource()
+        self.assertRaises(HTTPInvalidParam, resource._make_collection,
+                          _FakeRequest(page=1))
