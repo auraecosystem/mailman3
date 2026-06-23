@@ -157,7 +157,10 @@ class HeldMessage(_HeldMessageBase):
         if results is None:
             not_found(response)
         else:
-            handle_message(self._mlist, request_id, **arguments)
+            try:
+                handle_message(self._mlist, request_id, **arguments)
+            except KeyError:
+                not_found(response)
             no_content(response)
 
 
