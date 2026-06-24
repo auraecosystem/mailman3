@@ -23,7 +23,6 @@ import logging
 import dns.resolver
 
 from dns.exception import DNSException
-from email.utils import parseaddr
 from importlib.resources import read_binary
 from lazr.config import as_timedelta
 from mailman.config import config
@@ -320,7 +319,29 @@ class DMARCMitigation:
         if mlist.dmarc_mitigate_action is DMARCMitigateAction.no_mitigation:
             # Don't bother to check if we're not going to do anything.
             return False
-        display_name, address = parseaddr(str(msg.get('from', '')))
+        from_addresses = [addr.lower() for disp,
+                          addr in msg.get_addresses('from', []) if addr]
+
+        if len(from_addresses) > 1:
+            msgdata['dmarc'] = True
+            listowner = mlist.owner_address       # noqa F841
+            with _.defer_translation():
+                reason = _(
+                    'Messages with multiple addresses in the From: header '
+                    'are not allowed as they violate DMARC alignment and '
+                    'would be rejected by receiving domains.  If you '
+                    'think your messages are being rejected in error, '
+                    'contact the mailing list owner at ${listowner}.')
+            msgdata.setdefault('moderation_reasons', []).append(wrap(reason))
+            msgdata['dmarc_action'] = 'reject'
+            msgdata['moderation_sender'] = from_addresses[0]
+            return True
+
+        if len(from_addresses) == 1:
+            address = from_addresses[0]
+        else:
+            address = ''
+
         if maybe_mitigate(mlist, address):
             # If dmarc_mitigate_action is discard or reject, this rule fires
             # and jumps to the 'moderation' chain to do the actual discard.
