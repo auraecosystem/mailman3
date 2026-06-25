@@ -69,7 +69,8 @@ class ReadOnlyPreferences:
             resource['preferred_language'] = preferred_language.code
         # Add the self link.
         resource['self_link'] = self.api.path_to(
-            '{}/preferences'.format(self._base_url))
+            f'{self._base_url}/preferences'
+        )
         okay(response, etag(resource))
 
 

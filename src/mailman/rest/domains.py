@@ -45,6 +45,7 @@ from mailman.rest.validator import (
     Validator,
 )
 from public import public
+from urllib.parse import quote
 from zope.component import getUtility
 
 
@@ -58,8 +59,8 @@ class _DomainBase(CollectionMixin):
             description=domain.description,
             mail_host=domain.mail_host,
             base_url=domain.base_url,
-            self_link=self.api.path_to('domains/{}'.format(domain.mail_host)),
-            )
+            self_link=self.api.path_to(f'domains/{quote(domain.mail_host)}'),
+        )
 
     def _get_collection(self, request):
         """See `CollectionMixin`."""
@@ -189,7 +190,7 @@ class AllDomains(_DomainBase):
         except (BadDomainSpecificationError, ValueError) as error:
             bad_request(response, str(error))
         else:
-            location = self.api.path_to('domains/{}'.format(domain.mail_host))
+            location = self.api.path_to(f'domains/{quote(domain.mail_host)}')
             created(response, location)
 
     def on_get(self, request, response):

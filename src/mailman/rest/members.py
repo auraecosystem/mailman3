@@ -123,13 +123,13 @@ class _MemberBase(CollectionMixin):
         user = member.user
         if user:
             user_id = self.api.from_uuid(user.user_id)
-            return self.api.path_to('users/{}'.format(user_id))
+            return self.api.path_to(f'users/{quote(str(user_id))}')
         return None
 
     def _get_self_link(self, member):
         """Get self_link to member resource."""
         member_id = self.api.from_uuid(member.member_id)
-        return self.api.path_to('members/{}'.format(member_id))
+        return self.api.path_to(f'members/{quote(str(member_id))}')
 
     def _resource_as_dict(self, member, fields=None):
         """See `CollectionMixin`."""
@@ -217,7 +217,7 @@ class AMember(_MemberBase):
             return NotFound(), []
         member_id = self.api.from_uuid(self._member_id)
         child = Preferences(
-            self._member.preferences, 'members/{}'.format(member_id))
+            self._member.preferences, f'members/{quote(str(member_id))}')
         return child, []
 
     @child()
@@ -229,7 +229,7 @@ class AMember(_MemberBase):
             return NotFound(), []
         member_id = self.api.from_uuid(self._member_id)
         child = ReadOnlyPreferences(
-            self._member, 'members/{}/all'.format(member_id))
+            self._member, f'members/{quote(str(member_id))}/all')
         return child, []
 
     def on_delete(self, request, response):
@@ -424,7 +424,7 @@ class AllMembers(_MemberBase):
                 # UUIDs and need to be converted to URLs because JSON doesn't
                 # directly support UUIDs.
                 member_id = self.api.from_uuid(member.member_id)
-                location = self.api.path_to('members/{}'.format(member_id))
+                location = self.api.path_to(f'members/{quote(str(member_id))}')
                 created(response, location)
                 return
             # The member could not be directly subscribed because there are
@@ -482,7 +482,7 @@ class AllMembers(_MemberBase):
         # UUIDs and need to be converted to URLs because JSON doesn't
         # directly support UUIDs.
         member_id = self.api.from_uuid(member.member_id)
-        location = self.api.path_to('members/{}'.format(member_id))
+        location = self.api.path_to(f'members/{quote(str(member_id))}')
         created(response, location)
 
 

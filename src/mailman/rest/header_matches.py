@@ -32,6 +32,7 @@ from mailman.rest.helpers import (
 )
 from mailman.rest.validator import enum_validator, regexp_validator, Validator
 from public import public
+from urllib.parse import quote
 
 
 def lowercase(value):
@@ -46,8 +47,10 @@ class _HeaderMatchBase:
         self.header_matches = IHeaderMatchList(self._mlist)
 
     def _location(self, position):
-        return self.api.path_to('lists/{}/header-matches/{}'.format(
-            self._mlist.list_id, position))
+        return self.api.path_to(
+            f'lists/{quote(self._mlist.list_id)}'
+            f'/header-matches/{quote(str(position))}'
+        )
 
     def _resource_as_dict(self, header_match):
         """See `CollectionMixin`."""
