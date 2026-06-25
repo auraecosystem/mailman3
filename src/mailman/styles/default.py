@@ -41,7 +41,7 @@ class LegacyDefaultStyle(
     """The legacy default style."""
 
     name = 'legacy-default'
-    description = _('Ordinary discussion mailing list style.')
+    description = _('Public discussion mailing list style.')
 
     def apply(self, mailing_list):
         """See `IStyle`."""
@@ -61,7 +61,7 @@ class LegacyAnnounceOnly(
     """Similar to the legacy-default style, but for announce-only lists."""
 
     name = 'legacy-announce'
-    description = _('Announce only mailing list style.')
+    description = _('Public announce-only mailing list style.')
 
     def apply(self, mailing_list):
         """See `IStyle`."""
@@ -78,10 +78,10 @@ class LegacyAnnounceOnly(
 class PrivateDefaultStyle(
         Identity, BasicOperation, Bounces, Private, Discussion, Moderation):
 
-    """Style for mailing-lists with private archives."""
+    """Style for unadvertised mailing lists with private archives."""
 
     name = 'private-default'
-    description = _('Discussion mailing list style with private archives.')
+    description = _('Private discussion mailing list style.')
 
     def apply(self, mailing_list):
         """See `IStyle`."""
@@ -90,4 +90,23 @@ class PrivateDefaultStyle(
         Bounces.apply(self, mailing_list)
         Private.apply(self, mailing_list)
         Discussion.apply(self, mailing_list)
+        Moderation.apply(self, mailing_list)
+
+@public
+@implementer(IStyle)
+class PrivateAnnounceOnly(
+        Identity, BasicOperation, Bounces, Private, Announcement, Moderation):
+
+    """Style for unadvertised announce-only mailing lists with private archives."""
+
+    name = 'private-announce'
+    description = _('Private announce-only mailing list style.')
+
+    def apply(self, mailing_list):
+        """See `IStyle`."""
+        Identity.apply(self, mailing_list)
+        BasicOperation.apply(self, mailing_list)
+        Bounces.apply(self, mailing_list)
+        Private.apply(self, mailing_list)
+        Announcement.apply(self, mailing_list)
         Moderation.apply(self, mailing_list)
