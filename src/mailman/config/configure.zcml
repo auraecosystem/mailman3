@@ -144,4 +144,9 @@
     factory="mailman.model.member.MembershipManager"
     />
 
+  <utility
+    provides="mailman.interfaces.backup_manager.IBackupManager"
+    factory="mailman.model.backup_manager.BackupManager"
+    />
+
 </configure>
