@@ -236,11 +236,17 @@ def _at_list(mlist, action_name, addr, sender):
         if olist is None:
             msg = 'No such list'
         else:
-            if sender in [member.address.email for
-                          member in olist.members.members]:
+            # First check if the exact sender email is subscribed.
+            if olist.members.get_member(sender) is not None:
                 return True
-            else:
-                return False
+            # check if any of the sender's linked addresses are subbed.
+            user_manager = getUtility(IUserManager)
+            address_obj = user_manager.get_address(sender)
+            if address_obj and address_obj.user:
+                for linked_addr in address_obj.user.addresses:
+                    if olist.members.get_member(linked_addr.email) is not None:
+                        return True
+            return False
     log.error("Bad at_list '{}' in "
               '{}_these_nonmembers for {}: {}'
               .format(addr, action_name, mlist.list_id, msg))
