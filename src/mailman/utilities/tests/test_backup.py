@@ -17,9 +17,7 @@
 
 """Tests for the backup and export utilities."""
 
-import os
 import json
-import tempfile
 import unittest
 
 from mailman.app.lifecycle import create_list
@@ -77,16 +75,7 @@ class TestListExport(unittest.TestCase):
             admin_notify_mchanges=False,
         )
 
-        fd, self.backup_path = tempfile.mkstemp(suffix='.json')
-        os.close(fd)
-
-        export_list(self.mlist, self.backup_path)
-
-        with open(self.backup_path, 'r', encoding='utf-8') as fp:
-            self._backup = json.load(fp)
-
-    def tearDown(self):
-        os.remove(self.backup_path)
+        self._backup = export_list(self.mlist)
 
     def test_top_level_structure(self):
         self.assertEqual(
