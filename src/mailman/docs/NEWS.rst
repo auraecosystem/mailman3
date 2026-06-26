@@ -131,6 +131,11 @@ Other
   name that already exists now includes the list's name.
   (:issue:`1123`)
 
+Python Support
+--------------
+* Add support for Python 3.13.
+* Add support for Python 3.14.
+
 .. _news-3.3.10:
 
 3.3.10
@@ -216,6 +221,10 @@ Packaging
 * Migrate to using the new standard `pyproject.toml` for Python packaging
   instead of setup.py. This also moves from setuptools to pdm to be used
   as the build backend.
+
+Python Support
+--------------
+* Add support for Python 3.12.
 
 .. _news-3.3.9:
 
