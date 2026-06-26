@@ -17,7 +17,6 @@
 
 """Backup routines."""
 
-import json
 import datetime
 
 from enum import Enum

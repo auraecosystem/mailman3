@@ -17,7 +17,6 @@
 
 """Tests for the backup and export utilities."""
 
-import json
 import unittest
 
 from mailman.app.lifecycle import create_list
@@ -188,3 +187,11 @@ class TestListExport(unittest.TestCase):
         ):
             config = export_list_config(self.mlist)
         self.assertNotIn('display_name', config)
+
+    def test_restore_not_implemented(self):
+        """restore_list raises NotImplementedError until engine is built."""
+        from mailman.interfaces.backup_manager import IBackupManager
+        from zope.component import getUtility
+        manager = getUtility(IBackupManager)
+        with self.assertRaises(NotImplementedError):
+            manager.restore_list({})
