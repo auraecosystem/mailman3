@@ -21,14 +21,11 @@ import unittest
 
 from mailman.app.lifecycle import create_list
 from mailman.interfaces.archiver import ArchivePolicy
+from mailman.interfaces.backup_manager import IBackupManager
 from mailman.interfaces.member import DeliveryMode, MemberRole
 from mailman.interfaces.usermanager import IUserManager
 from mailman.testing.layers import ConfigLayer
-from mailman.utilities.backup import (
-    _coerce_for_json,
-    export_list,
-    export_list_config,
-)
+from mailman.utilities.backup import _coerce_for_json, export_list_config
 from unittest.mock import patch, PropertyMock
 from zope.component import getUtility
 
@@ -74,7 +71,8 @@ class TestListExport(unittest.TestCase):
             admin_notify_mchanges=False,
         )
 
-        self._backup = export_list(self.mlist)
+        manager = getUtility(IBackupManager)
+        self._backup = manager.export_list(self.mlist)
 
     def test_top_level_structure(self):
         self.assertEqual(
@@ -190,8 +188,6 @@ class TestListExport(unittest.TestCase):
 
     def test_restore_not_implemented(self):
         """restore_list raises NotImplementedError until engine is built."""
-        from mailman.interfaces.backup_manager import IBackupManager
-        from zope.component import getUtility
         manager = getUtility(IBackupManager)
         with self.assertRaises(NotImplementedError):
             manager.restore_list({})
