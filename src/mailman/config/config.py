@@ -264,7 +264,7 @@ class Configuration:
             lock_file = os.path.join(self.LOCK_DIR, 'mailman-cfg.lck')
             mailman_cfg = os.path.join(self.ETC_DIR, 'mailman.cfg')
             with Lock(lock_file):
-                if not os.path.exists(mailman_cfg):
+                if self.filename is None and not os.path.exists(mailman_cfg):
                     with open(mailman_cfg, 'w') as fp:
                         print(MAILMAN_CFG_TEMPLATE.format(
                             now().replace(microsecond=0)), file=fp)
