@@ -1,0 +1,1 @@
+"""Compact activity logging plugin."""
