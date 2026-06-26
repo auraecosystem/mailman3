@@ -121,9 +121,10 @@ class LMTP:
             directory = config.DATA_DIR
         lock_file = os.path.join(config.LOCK_DIR, 'mta')
         with Lock(lock_file):
-            lmtp_path = os.path.join(directory, 'postfix_lmtp')
-            with atomic(lmtp_path) as fp:
-                self._generate_lmtp_file(fp)
+            if self.transport_file_type not in ('pgsql',):
+                lmtp_path = os.path.join(directory, 'postfix_lmtp')
+                with atomic(lmtp_path) as fp:
+                    self._generate_lmtp_file(fp)
             domains_path = os.path.join(directory, 'postfix_domains')
             with atomic(domains_path) as fp:
                 self._generate_domains_file(fp)
@@ -136,11 +137,16 @@ class LMTP:
             # If the transport_file_type is 'hash' then run the postmap command
             # on newly generated file to convert them in to hash table like
             # Postfix wants.
+            # If the transport_file_type is pgsql, don't do the LMTP aliases
+            # file. ####postfix-pgsql This should go away, vhosts should be
+            # checked in the database.
             if getattr(self, 'postmap_command', False):
                 errors = []
-                files = [lmtp_path, domains_path]
+                files = [domains_path]
                 if vmap:
                     files.append(vmap_path)
+                if self.transport_file_type == 'hash':
+                    files.append(lmtp_path)
                 for path in files:
                     command = self.postmap_command
                     if self.transport_file_type == 'default':
@@ -156,6 +162,12 @@ class LMTP:
                         errors.append(msg % (command, status, errstr))
                 if errors:
                     raise RuntimeError(NL.join(errors))
+            elif self.transport_file_type in ('regex',):
+                # no postmap processing needed
+                pass
+            else:
+                msg = 'unsupported transport_file_type: %s'
+                log.warn(msg, self.transport_file_type)
 
     def _generate_lmtp_file(self, fp):
         # The format for Postfix's LMTP transport map is defined here:

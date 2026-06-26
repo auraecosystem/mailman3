@@ -1,0 +1,49 @@
+# These variables describe the PostgreSQL database, table, and query used
+# to look up the Postfix transport to Mailman's LMTP service.
+# See https://www.postfix.org/pgsql_table.5.html for documentation.
+# WARNING: THIS FILE CONTAINS CREDENTIALS FOR THE MAILMAN DATABASE.
+# It should be writable only by the Mailman site admin, and it should be
+# readable only by the site admin and the Postfix user.
+
+# Usage:
+# Copy this file to `/etc/mailman3` and edit it as needed.
+# Then add
+#     transport_maps = pgsql:/etc/mailman3/postfix-pgsql.cf
+#     local_recipient_maps = pgsql:/etc/mailman3/postfix-pgsql.cf
+# to /etc/postfix/main.cf.
+
+# `hosts` may contain multiple specs, each of which is a postgresql: URL, a
+# host:port spec, or a unix socket path.  Typically `localhost` is enough for
+# a single host installation with PostgreSQL listening on the default port.
+# Note: Postfix's trivial-rewrite utility doesn't like [] on IP addresses
+# here.  `localhost` has not actually been tested.
+# `user` and `password` are the credentials used to log in to the Mailman
+# database in PostgreSQL.
+# `database` is "mailman" in the recommended configuration of Mailman
+hosts = 127.0.0.1
+user = pg_user
+password = pg_pass
+dbname = mailman
+# `encoding` defaults to UTF8 and probably is useless.
+# encoding = UTF8
+
+# The select list must be one column but is otherwise irrelevant because the
+# result is always the Mailman LMTP port.
+query = SELECT list_name FROM mailinglist WHERE list_name = '%u' AND mail_host = '%d'
+
+# `result_format` is the transport, and is the constant 'lmtp:127.0.0.1:8024'
+# in most Mailman 3 installations.
+# This same file can be used as an alias map.  In that case use
+# result_format = %S
+# to return the key as-is in case of success, which suppresses further alias
+# lookups.
+result_format = lmtp:[127.0.0.1]:8024
+
+# `domain` is a domain list (domains or table lookups).  It may be set to
+# the domain of the mailman server to limit hits on the database.
+# domain = $mailman_var_dir/data/postfix_domains
+# pgsql_table (5) recommends that this not be stored in the SQL database.
+
+# `expansion_limit` is the maximum number results to return, 0 for no limit.
+# expansion_limit = 1
+
