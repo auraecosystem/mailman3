@@ -288,6 +288,10 @@ class Configuration:
     @property
     def plugin_configs(self):
         """Return all the plugin configuration sections."""
+        # If the config hasn't been loaded yet (e.g. during --help processing
+        # before initialize() is called), there are no plugin configs.
+        if self._config is None:
+            return
         plugin_sections = self._config.getByCategory('plugin', [])
         for section in plugin_sections:
             # 2017-08-27 barry: There's a fundamental constraint imposed by

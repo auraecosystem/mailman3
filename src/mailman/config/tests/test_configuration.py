@@ -38,6 +38,16 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from unittest import mock
 
 
+class TestConfigurationUninitialized(unittest.TestCase):
+    """Tests for Configuration before config is loaded."""
+
+    def test_plugin_configs_before_loading(self):
+        # When _config is None (i.e. before load() is called),
+        # plugin_configs should return an empty iterator, not crash.
+        config = Configuration()
+        self.assertEqual(list(config.plugin_configs), [])
+
+
 class TestConfiguration(unittest.TestCase):
     layer = ConfigLayer
 
