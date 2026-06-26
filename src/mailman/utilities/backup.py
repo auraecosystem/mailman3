@@ -173,17 +173,17 @@ def export_members(mlist):
 
 
 @public
-def export_list(mlist, output_path):
-    """Export a mailing list to a JSON backup file.
+def export_list(mlist):
+    """Export a mailing list to a JSON-serializable dictionary.
 
     :param mlist: The mailing list to export.
     :type mlist: `IMailingList`
-    :param output_path: The path to write the backup JSON file to.
-    :type output_path: str
+    :return: A dictionary of the list's configuration.
+    :rtype: dict
     """
     exported_at = datetime.datetime.now(
         datetime.timezone.utc).isoformat()
-    backup = {
+    return {
         'schema_version': '1.0',
         'fqdn_listname': mlist.fqdn_listname,
         'exported_at': exported_at,
@@ -195,6 +195,3 @@ def export_list(mlist, output_path):
             ' reasons. Reset it manually after restore.'
         ],
     }
-
-    with open(output_path, 'w', encoding='utf-8') as fp:
-        json.dump(backup, fp, indent=2)
