@@ -112,7 +112,8 @@ other than the sender of the command.
             return ContinueProcessing.yes
         joins.add(email)
         results.joins = joins
-        person = formataddr((display_name, email))                # noqa: F841
+        person = display_name + ' <' + email + '>' if display_name \
+            else email                                            # noqa: F841
         try:
             subscriber = match_subscriber(email, display_name)
         except InvalidEmailAddressError as e:

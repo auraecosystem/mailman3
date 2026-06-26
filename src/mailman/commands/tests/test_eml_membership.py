@@ -118,7 +118,7 @@ class TestJoin(unittest.TestCase):
         msg['From'] = '=?utf-8?q?J=C3=BCnk=2C_Anne?= <anne@example.com>'
         results = Results()
         self._command.process(self._mlist, msg, {}, (), results)
-        self.assertIn('Confirmation email sent to =?utf-8?b?SsO8bmssIEFubmU=?='
+        self.assertIn('Confirmation email sent to Jünk, Anne'
                       ' <anne@example.com>', str(results))
         # Check the pending confirmation.
         pendings = list(getUtility(IPendings).find(self._mlist,
@@ -252,6 +252,24 @@ class TestJoin(unittest.TestCase):
         self.assertEqual(
             str(results).splitlines()[-1],
             'anne@example.com has a pending subscription for ant@example.com')
+
+    def test_join_pending_non_ascii(self):
+        self._mlist.subscription_policy = SubscriptionPolicy.confirm
+        # Try to subscribe someone who already has a subscription pending.
+        # Anne is a real user, with a validated address, who already has a
+        # pending subscription for this mailing list.
+        anne = getUtility(IUserManager).create_user('anne@example.com')
+        set_preferred(anne)
+        # Initiate a subscription.
+        ISubscriptionManager(self._mlist).register(anne)
+        # And try to subscribe.
+        msg = Message()
+        msg['From'] = '=?utf-8?Q?=D0=90=D0=BD=D0=B5?= <anne@example.com>'
+        results = Results()
+        self._command.process(self._mlist, msg, {}, (), results)
+        self.assertEqual(
+            str(results).splitlines()[-1], 'Ане <anne@example.com> has '
+            'a pending subscription for ant@example.com')
 
     def test_join_posting_address(self):
         # Try to subscribe the list posting address.
