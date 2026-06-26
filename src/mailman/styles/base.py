@@ -76,6 +76,7 @@ class BasicOperation:
         mlist.subscription_policy = SubscriptionPolicy.confirm
         mlist.unsubscription_policy = SubscriptionPolicy.confirm
         mlist.member_roster_visibility = RosterVisibility.moderators
+        mlist.dynamic_sublists_enabled = False
         # Notify the administrator of pending requests and membership changes.
         mlist.admin_immed_notify = True
         mlist.admin_notify_mchanges = False

@@ -64,6 +64,7 @@ All readable attributes for a list are available on a sub-resource.
     dmarc_mitigate_unconditionally: False
     dmarc_moderation_notice:
     dmarc_wrapped_message_text:
+    dynamic_sublists_enabled: False
     emergency: False
     filter_action: discard
     filter_content: False
@@ -176,6 +177,7 @@ When using ``PUT``, all writable attributes must be included.
     ...             dmarc_mitigate_unconditionally=False,
     ...             dmarc_moderation_notice='Some moderation notice',
     ...             dmarc_wrapped_message_text='some message text',
+    ...             dynamic_sublists_enabled=False,
     ...             personalize='none',
     ...             preferred_language='ja',
     ...             posting_pipeline='virgin',
@@ -264,6 +266,7 @@ These values are changed permanently.
     dmarc_mitigate_unconditionally: False
     dmarc_moderation_notice: Some moderation notice
     dmarc_wrapped_message_text: some message text
+    dynamic_sublists_enabled: False
     emergency: False
     filter_action: preserve
     filter_content: True
@@ -621,3 +624,74 @@ the top resource.
     http_etag: "..."
     start: 0
     total_size: 0
+
+
+Dynamic Sublists
+================
+
+Dynamic sublist creation is controlled by a list configuration flag.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com/config'
+    ...           '/dynamic_sublists_enabled')
+    dynamic_sublists_enabled: False
+    http_etag: "..."
+
+    >>> dump_json('http://localhost:9001/3.0/lists/ant@example.com/config'
+    ...           '/dynamic_sublists_enabled',
+    ...           dict(dynamic_sublists_enabled=True),
+    ...           'PATCH')
+    date: ...
+    server: ...
+    status: 204
+
+Inherited Dynamic Sublist Configuration
+=======================================
+
+Dynamic sublists keep local nullable configuration values.  If a local value
+is absent, Mailman resolves it from the parent chain.
+
+    >>> from mailman.interfaces.archiver import ArchivePolicy 
+    >>> parent = create_list('parent@example.com')
+    >>> parent.dynamic_sublists_enabled = True
+    >>> parent.archive_policy = ArchivePolicy.private
+    >>> child = create_list('topic@example.com')
+    >>> child.parent = parent
+    >>> child.clear_configuration()
+    >>> transaction.commit()
+
+The child has no local archive policy, so it reports the inherited value.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy')
+    archive_policy: private
+    http_etag: "..."
+
+The child can override the setting locally.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy',
+    ...           dict(archive_policy='never'),
+    ...           'PATCH')
+    date: ...
+    server: ...
+    status: 204
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy')
+    archive_policy: never
+    http_etag: "..."
+
+The local override can be cleared by setting the value to ``inherit``.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy',
+    ...           dict(archive_policy='inherit'),
+    ...           'PATCH')
+    date: ...
+    server: ...
+    status: 204
+
+    >>> dump_json('http://localhost:9001/3.0/lists/topic@example.com/config'
+    ...           '/archive_policy')
+    archive_policy: private
+    http_etag: "..."

@@ -248,6 +248,21 @@ Message-ID: <argon>
         list_manager.delete(self._bee)
         self.assertEqual(pendingdb.count(), 0)
 
+    def test_sublists_are_not_automatically_deleted(self):
+        child = create_list('sub-ant@example.com')
+        child.parent = self._ant
+        list_manager = getUtility(IListManager)
+        list_manager.delete(self._ant)
+        # Parent is gone, child remains
+        config.db.store.expire(child, ['_parent'])
+        self.assertIsNone(list_manager.get('ant@example.com'))
+        sub_ant = list_manager.get('sub-ant@example.com')
+        self.assertIsNotNone(sub_ant)
+        # The parent is gone, so the child's parent reference
+        # should now be None because the foreign key was set to CASCADE/NULL
+        # or the object is now detached.
+        self.assertIsNone(sub_ant.parent)
+
 
 class TestListCreation(unittest.TestCase):
     layer = ConfigLayer

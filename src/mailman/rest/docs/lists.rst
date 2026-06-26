@@ -26,6 +26,7 @@ Create a mailing list in a domain and it's accessible via the API.
         advertised: True
         description:
         display_name: Ant
+        dynamic_sublists_enabled: False
         fqdn_listname: ant@example.com
         http_etag: "..."
         list_id: ant.example.com
@@ -33,6 +34,7 @@ Create a mailing list in a domain and it's accessible via the API.
         mail_host: example.com
         member_count: 0
         self_link: http://localhost:9001/3.0/lists/ant.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 0
@@ -45,6 +47,7 @@ You can also query for lists from a particular domain.
         advertised: True
         description:
         display_name: Ant
+        dynamic_sublists_enabled: False
         fqdn_listname: ant@example.com
         http_etag: "..."
         list_id: ant.example.com
@@ -52,6 +55,7 @@ You can also query for lists from a particular domain.
         mail_host: example.com
         member_count: 0
         self_link: http://localhost:9001/3.0/lists/ant.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 0
@@ -109,6 +113,7 @@ example, we can search for all related lists of a particular address.::
         advertised: False
         description:
         display_name: Elk
+        dynamic_sublists_enabled: False
         fqdn_listname: elk@example.com
         http_etag: "..."
         list_id: elk.example.com
@@ -116,6 +121,7 @@ example, we can search for all related lists of a particular address.::
         mail_host: example.com
         member_count: 1
         self_link: http://localhost:9001/3.1/lists/elk.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 0
@@ -135,6 +141,7 @@ You can filter lists based on specific roles of a subscriber too.::
         advertised: False
         description:
         display_name: Elk
+        dynamic_sublists_enabled: False
         fqdn_listname: elk@example.com
         http_etag: "..."
         list_id: elk.example.com
@@ -142,6 +149,7 @@ You can filter lists based on specific roles of a subscriber too.::
         mail_host: example.com
         member_count: 1
         self_link: http://localhost:9001/3.1/lists/elk.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 0
@@ -163,6 +171,7 @@ page.
         advertised: True
         description:
         display_name: Ant
+        dynamic_sublists_enabled: False
         fqdn_listname: ant@example.com
         http_etag: "..."
         list_id: ant.example.com
@@ -170,6 +179,7 @@ page.
         mail_host: example.com
         member_count: 0
         self_link: http://localhost:9001/3.0/lists/ant.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 0
@@ -181,6 +191,7 @@ page.
         advertised: False
         description:
         display_name: Elk
+        dynamic_sublists_enabled: False
         fqdn_listname: elk@example.com
         http_etag: "..."
         list_id: elk.example.com
@@ -188,6 +199,7 @@ page.
         mail_host: example.com
         member_count: 1
         self_link: http://localhost:9001/3.0/lists/elk.example.com
+        sublist_count: 0
         volume: 1
     http_etag: "..."
     start: 1
@@ -234,6 +246,7 @@ It is also available in the REST API via the location given in the response.
     advertised: True
     description:
     display_name: Bee
+    dynamic_sublists_enabled: False
     fqdn_listname: bee@example.com
     http_etag: "..."
     list_id: bee.example.com
@@ -241,6 +254,7 @@ It is also available in the REST API via the location given in the response.
     mail_host: example.com
     member_count: 0
     self_link: http://localhost:9001/3.0/lists/bee.example.com
+    sublist_count: 0
     volume: 1
 
 Normally, you access the list via its RFC 2369 list-id as shown above, but for
@@ -252,6 +266,7 @@ the posting address is not).
     advertised: True
     description:
     display_name: Bee
+    dynamic_sublists_enabled: False
     fqdn_listname: bee@example.com
     http_etag: "..."
     list_id: bee.example.com
@@ -259,6 +274,7 @@ the posting address is not).
     mail_host: example.com
     member_count: 0
     self_link: http://localhost:9001/3.0/lists/bee.example.com
+    sublist_count: 0
     volume: 1
 
 
@@ -504,3 +520,62 @@ And now the next digest to be sent will have a new volume number.
     http_etag: ...
     next_digest_number: 1
     volume: 2
+
+
+Dynamic Sublists
+================
+
+First, we create a new parent list since previous lists were deleted.
+
+    >>> mlist = create_list('parent@example.com')
+    >>> transaction.commit()
+
+Direct child lists can be queried from the parent list resource.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/parent.example.com/sublists')    
+    http_etag: "..."
+    start: 0
+    total_size: 0
+
+The parent must explicitly allow dynamic sublist creation.
+
+    >>> dump_json('http://localhost:9001/3.0/lists/parent.example.com/config'
+    ...           '/dynamic_sublists_enabled',
+    ...           dict(dynamic_sublists_enabled=True),
+    ...           method='PATCH')
+    date: ...
+    server: ...
+    status: 204
+
+    >>> dump_json('http://localhost:9001/3.0/lists/parent.example.com/sublists',
+    ...           dict(fqdn_listname='topic@example.com'),
+    ...           method='POST')
+    content-length: 0
+    content-type: application/json
+    date: ...
+    location: http://localhost:9001/3.0/lists/topic.example.com
+    server: ...
+    status: 201
+
+    >>> dump_json('http://localhost:9001/3.0/lists/parent.example.com/sublists')
+    entry 0:
+        advertised: True
+        description: 
+        display_name: Topic
+        dynamic_sublists_enabled: False
+        fqdn_listname: topic@example.com
+        http_etag: "..."
+        list_id: topic.example.com
+        list_name: topic
+        mail_host: example.com
+        member_count: 0
+        self_link: http://localhost:9001/3.0/lists/topic.example.com
+        sublist_count: 0
+        volume: 1
+    http_etag: "..."
+    start: 0
+    total_size: 1
+
+When a dynamic sublist is created via the API, its local configuration
+is automatically cleared (set to null) so that it seamlessly inherits
+settings from its parent.

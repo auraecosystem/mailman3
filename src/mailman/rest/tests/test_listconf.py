@@ -85,6 +85,7 @@ RESOURCE = dict(
     dmarc_addresses='',
     dmarc_moderation_notice='Some moderation notice',
     dmarc_wrapped_message_text='some message text',
+    dynamic_sublists_enabled=True,
     emergency=False,
     filter_action='discard',
     filter_extensions=['.exe'],
@@ -585,3 +586,34 @@ class TestConfiguration(unittest.TestCase):
         self.assertEqual(cm.exception.code, 400)
         self.assertEqual(cm.exception.reason,
                          'Attribute cannot be DELETEd: administrivia')
+
+    def test_get_dynamic_sublists_enabled(self):
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/config'
+            '/dynamic_sublists_enabled')
+        self.assertFalse(resource['dynamic_sublists_enabled'])
+
+    def test_patch_dynamic_sublists_enabled(self):
+        with transaction():
+            self._mlist.dynamic_sublists_enabled = False
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/config'
+            '/dynamic_sublists_enabled',
+            dict(dynamic_sublists_enabled=True),
+            'PATCH')
+        self.assertEqual(response.status_code, 204)
+        self.assertTrue(self._mlist.dynamic_sublists_enabled)
+
+    def test_put_dynamic_sublists_enabled(self):
+        with transaction():
+            self._mlist.dynamic_sublists_enabled = False
+        resource, response = call_api(
+            'http://localhost:9001/3.0/lists/ant.example.com/config'
+            '/dynamic_sublists_enabled',
+            dict(dynamic_sublists_enabled=True),
+            'PUT')
+        self.assertEqual(response.status_code, 204)
+        self.assertTrue(self._mlist.dynamic_sublists_enabled)
+
+    def test_dynamic_sublists_disabled_by_default(self):
+        self.assertFalse(self._mlist.dynamic_sublists_enabled)

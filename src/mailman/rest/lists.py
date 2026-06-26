@@ -131,6 +131,37 @@ def config_matcher(segments):
     return None
 
 
+def sublists_matcher(segments):
+    """A matcher for a mailing list's dynamic sublists."""
+    if len(segments) != 1 or segments[0] != 'sublists':
+        return None
+    return (), {}, ()
+
+
+def _validate_request_and_create_list(request, response):
+    """Parse request and create a list with standard error handling."""
+    try:
+        validator = Validator(fqdn_listname=str,
+                              style_name=str,
+                              _optional=('style_name',))
+        values = validator(request)
+        return create_list(**values)
+    except ValueError as error:
+        bad_request(response, str(error))
+    except ListAlreadyExistsError:
+        bad_request(response, b'Mailing list exists')
+    except BadDomainSpecificationError as error:
+        reason = 'Domain does not exist: {}'.format(error.domain)
+        bad_request(response, reason.encode('utf-8'))
+    except InvalidListNameError as error:
+        reason = 'Invalid list name: {}'.format(error.listname)
+        bad_request(response, reason.encode('utf-8'))
+    except InvalidEmailAddressError as error:
+        reason = 'Invalid list posting address: {}'.format(error.email)
+        bad_request(response, reason.encode('utf-8'))
+    return None
+
+
 class _ListBase(CollectionMixin):
     """Shared base class for mailing list representations."""
 
@@ -139,6 +170,8 @@ class _ListBase(CollectionMixin):
         return dict(
             advertised=mlist.advertised,
             display_name=mlist.display_name,
+            dynamic_sublists_enabled=mlist.dynamic_sublists_enabled,
+            sublist_count=len(mlist.sublists),
             fqdn_listname=mlist.fqdn_listname,
             list_id=mlist.list_id,
             list_name=mlist.list_name,
@@ -263,6 +296,13 @@ class AList(_ListBase):
             return NotFound(), []
         return MembersOfList(self._mlist, role)
 
+    @child(sublists_matcher)
+    def sublists(self, context, segments):
+        """Return the dynamic sublists for this mailing list."""
+        if self._mlist is None:
+            return NotFound(), []
+        return Sublists(self._mlist)
+
     @child(config_matcher)
     def config(self, context, segments, attribute=None):
         """Return a mailing list configuration object."""
@@ -330,30 +370,42 @@ class AList(_ListBase):
 
 
 @public
+class Sublists(_ListBase):
+    """The dynamic sublists of a mailing list."""
+
+    def __init__(self, mailing_list):
+        super().__init__()
+        self._mlist = mailing_list
+
+    def _get_collection(self, request):
+        return self._mlist.sublists
+
+    def on_post(self, request, response):
+        """Create a dynamic sublist under this mailing list."""
+        if not self._mlist.dynamic_sublists_enabled:
+            bad_request(response, 'Dynamic sublists are not enabled')
+            return
+        sublist = _validate_request_and_create_list(request, response)
+        if sublist is not None:
+            sublist.parent = self._mlist
+            sublist.clear_configuration()
+            location = self.api.path_to('lists/{0}'.format(sublist.list_id))
+            created(response, location)
+
+    def on_get(self, request, response):
+        """Return the collection of sublists."""
+        resource = self._make_collection(request)
+        okay(response, etag(resource))
+
+
+@public
 class AllLists(_ListBase):
     """The mailing lists."""
 
     def on_post(self, request, response):
         """Create a new mailing list."""
-        try:
-            validator = Validator(fqdn_listname=str,
-                                  style_name=str,
-                                  _optional=('style_name',))
-            mlist = create_list(**validator(request))
-        except ValueError as error:
-            bad_request(response, str(error))
-        except ListAlreadyExistsError:
-            bad_request(response, b'Mailing list exists')
-        except BadDomainSpecificationError as error:
-            reason = 'Domain does not exist: {}'.format(error.domain)
-            bad_request(response, reason.encode('utf-8'))
-        except InvalidListNameError as error:
-            reason = 'Invalid list name: {}'.format(error.listname)
-            bad_request(response, reason.encode('utf-8'))
-        except InvalidEmailAddressError as error:
-            reason = 'Invalid list posting address: {}'.format(error.email)
-            bad_request(response, reason.encode('utf-8'))
-        else:
+        mlist = _validate_request_and_create_list(request, response)
+        if mlist is not None:
             location = self.api.path_to('lists/{0}'.format(mlist.list_id))
             created(response, location)
 
